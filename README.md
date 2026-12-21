@@ -23,8 +23,6 @@ Makes the storage page's own **Auto-Sort** button smarter:
 
 On the storage page that opens from the **Gem Faceting Table**:
 
-![Facet Planner list on the faceting page](images/facet.jpg)
-
 - **A ranked list** on the right: your ores, best price first, each with the cut that pays most. Only cuts you own are used.
 - **Commissions.** For accepted gem and jewellery commissions, the list shows only ores and cuts that meet the requirements (cut shape, quality, weight and so on) and what the hand-in pays. Use the arrows at the top, or Ctrl+F8, to switch between commissions and plain selling.
 - **On the ores**: price tags, and the rank of the ores on the current page. Ore that does not fit the chosen commission is dimmed.
