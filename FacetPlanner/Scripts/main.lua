@@ -462,7 +462,7 @@ local function listRow(outer)
   local left, right = construct("VerticalBox", line), construct("VerticalBox", line)
   local row = { w = b, run = function(r) M.choose(r.id) end, glow = glow, strip = box(line, rgba(1, 1, 1)), rank = text(line, 12, GREY),
     name = text(left, T.nameSize, WHITE), cut = text(left, 10, GREY, "Medium"), price = text(right, 13, WHITE), extra = text(right, 10, GREY, "Medium") }
-  row.name:SetTextOverflowPolicy(1); row.cut:SetTextOverflowPolicy(1) -- too long: "..."
+  for _, tb in ipairs({ row.name, row.cut }) do tb:SetTextOverflowPolicy(1); tb:SetClipping(1) end -- too long: "...", but only if it is clipped
   row.rank:SetJustification(1)
   put(left, row.name); put(left, row.cut)
   put(right, row.price, { h = RIGHT }); put(right, row.extra, { h = RIGHT })
