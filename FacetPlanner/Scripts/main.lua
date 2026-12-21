@@ -1,0 +1,931 @@
+-- FacetPlanner for Abyssal Lapidary (GCMC, UE 5.7), needs UE4SS v4.
+-- On the storage page opened from the faceting table: ranks your ores by what the cut gem will bring in,
+-- using only cuts you own and, if one is chosen, only what a request accepts.
+--   list on the right   best ores first; point at a row to find the ore, click it to keep the ore marked,
+--                       double click it to start faceting; arrows: request (top), page (bottom)
+--   on the ores         the price, and the rank of those on the current list page; ores that do not fit are dimmed
+--   the ore's window    what each of your cuts would bring in
+--   picking an ore      starts with its best cut already chosen
+--   F8                  show / hide            Ctrl+F8   next request
+-- Prices are the game's own estimate for a 100 point cut, plus your sale bonus. Nothing in the save changes.
+-- The words are in texts.lua and follow the game's language.
+
+local CONFIG = {
+  Key = Key.F8,
+  Rows = 10,         -- ores per list page
+  WindowCuts = 5,    -- cuts listed in the ore's window
+  Preselect = true,  -- choose the best cut for you when you pick an ore
+  FrameMs = 2,       -- time per frame for working out prices; one ore and cut (about 3 ms) is always done
+  Width = 196, Top = 140, -- the list: it sits in the empty right margin
+}
+local ROOT = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*[\\/])[Ss]cripts[\\/]")
+local TEXTS = dofile(ROOT .. "Scripts/texts.lua")
+local T, spoken = TEXTS.en, nil -- the words in use, and the game language they are for
+local M = { CONFIG = CONFIG, texts = TEXTS }
+
+local ORE = "Voxel World Ctl" -- the table's current ore, also the ore an ore window belongs to
+local WINDOW = "WBP Storage Click Ore" -- the window the storage shows for the ore under the cursor
+local GEM_ITEM, CUT_ITEM = 3, 9 -- EItemType
+local REQUEST_GEM, REQUEST_JEWELRY = 1, 2
+local CUT_CONDITIONS = { [9] = true, [16] = true, [25] = true, [26] = true } -- exact cut (gem, main stone), tier, shape
+local AT_LEAST = { [2] = true, [4] = true, [5] = true, [11] = true, [12] = true, [18] = true, [19] = true, [21] = true, [22] = true,
+  [24] = true, [25] = true, [28] = true, [29] = true } -- conditions that name the lowest accepted value
+local ITEM_ARRAY = "ItemDatas_3_28F8F1D544E3D5116DBFFAA42FE6A953"
+local ITEM_ASSET = "Data_17_B034672D4F65A1A6CEF7DFB95097F2B0"
+local ORE_CLASS = "/Game/AGCMC/OreAndGem/BP_VoxelWorldCtl.BP_VoxelWorldCtl_C"
+local MINERALS = "/Game/AGCMC/OreAndGem/DT_MineralMaterial.DT_MineralMaterial"
+local LIBRARY = "/Game/AGCMC/Misc/FunctionLibraryGCMC.Default__FunctionLibraryGCMC_C"
+local WORDS = "/Script/GCMC.Default__RequestConditionLibrary"
+local FRAME = "/Game/AGCMC/UIMisc/WBPs/WBP_GCMCBorder.WBP_GCMCBorder_C"
+local FONTS = "/Game/AGCMC/UIMisc/Fonts/SourceHanSerifSC-"
+
+local function log(fmt, ...) print("[FacetPlanner] " .. string.format(fmt, ...) .. "\n") end
+-- Calling a method on a null object crashes the whole game, pcall does not help. Check first, always.
+local function alive(o) return type(o) == "userdata" and o:IsValid() end
+local function find(path) local o = StaticFindObject(path); if alive(o) then return o end error("not loaded: " .. path, 0) end
+local function first(class) local o = FindFirstOf(class); if alive(o) then return o end end
+local function guid(g)
+  return string.format("%08X%08X%08X%08X", g.A & 0xffffffff, g.B & 0xffffffff, g.C & 0xffffffff, g.D & 0xffffffff)
+end
+-- true when the player has changed the game's language since the last look
+local function language()
+  local code = find("/Script/Engine.Default__KismetInternationalizationLibrary"):GetCurrentLanguage():ToString()
+  if code == spoken then return false end
+  spoken, T = code, TEXTS[code] or TEXTS[code:match("^%a+") or ""] or TEXTS.en
+  return true
+end
+local function without(s, word)
+  local a, b = s:find(word, 1, true)
+  return a and word ~= "" and s:sub(1, a - 1) .. s:sub(b + 1) or s
+end
+local function money(n)
+  local s = tostring(math.floor(n + 0.5)):reverse():gsub("(%d%d%d)", "%1,"):reverse()
+  return (s:gsub("^,", ""))
+end
+-- width of a text, counted in Chinese characters
+local function width(s)
+  local w = 0
+  for _, c in utf8.codes(s) do w = w + (c > 0x2e80 and 1 or c == 32 and 0.25 or 0.5) end
+  return w
+end
+-- items side by side in lines of that width; a line ends between two items, or inside a long one after a comma. The game
+-- writes "、" between two minerals, in English too.
+local function wrap(items, room)
+  local out, used = "", 0
+  local function add(s, mark, tail) -- mark: what goes between two things, tail: what is left of it at the end of a line
+    if used > 0 and used + width(mark) + width(s) > room then out, used = out .. tail .. "\n", 0
+    elseif used > 0 then out, used = out .. mark, used + width(mark) end
+    out, used = out .. s, used + width(s)
+  end
+  for _, s in ipairs(items) do
+    local whole = s:gsub("、", T.comma)
+    if width(whole) <= room then add(whole, " · ", "") else
+      local mark, tail = " · ", ""
+      for piece in (s .. "、"):gmatch("(.-)、") do add(piece, mark, tail); mark, tail = T.comma, (T.comma:gsub("%s+$", "")) end
+    end
+  end
+  return out
+end
+
+---------------------------------------------------------------- game data
+
+local function ownedCuts()
+  local cuts, s = {}, first("BP_CharacterSubsystem_C")
+  if not s then return cuts end
+  s.Items:ForEach(function(k, v)
+    if k:get() ~= CUT_ITEM then return end
+    local list = v:get()[ITEM_ARRAY]
+    for i = 1, #list do
+      local m = list[i][ITEM_ASSET]
+      if alive(m) and m:GetClass():GetFName():ToString() == "BPPDA_Item_FacetMethod_C" then
+        local cut = { asset = m, name = m.Name:ToString(), tier = m.Tier, shape = "" }
+        m.DefaultDetails:ForEach(function(a, b) if a:get():ToString() == "FacetShape" then cut.shape = b:get():ToString() end end)
+        cut.short = cut.name:sub(-#T.dropCut) == T.dropCut and cut.name:sub(1, -#T.dropCut - 1) or cut.name
+        cuts[#cuts + 1] = cut
+      end
+    end
+  end)
+  return cuts
+end
+
+-- every ore in this room, by id
+local function actors(st)
+  local out, ores = {}, {}
+  st:GetPlacedOreActors(find(ORE_CLASS), out, false)
+  for _, ore in ipairs(out.OutActors or out) do
+    if type(ore) == "userdata" and ore.get then ore = ore:get() end
+    if alive(ore) then ores[guid(ore.Guid)] = ore end
+  end
+  return ores
+end
+
+local function describe(t, ore)
+  local name, index, mineral, quality = {}, {}, {}, {}
+  ore:GetMajorMineral(name, index, mineral)
+  ore:GetMajorMaterialDominantMineralQuality(quality)
+  local lib, q = find(LIBRARY), quality.MineralQuality
+  local label = mineral.MineralName and mineral.MineralName:ToString() or name.MineralName:ToString()
+  local grade = lib:GetText_MineralQuality(q, t):ToString()
+  local c = lib:GetMineralQualityColor(q, t)
+  c = c.SpecifiedColor or c
+  return { mineral = index.MineralIndex, quality = q, name = T.withQuality and grade ~= "" and grade .. " " .. label or label,
+    color = { R = c.R, G = c.G, B = c.B, A = 1 }, value = {}, fits = {} }
+end
+
+-- the game's sort estimate for one ore and one cut; the table's own ore is swapped in and put back at once
+local function estimate(t, ore, cut)
+  local before, power, price, valid, weight = t[ORE], {}, {}, {}, 0
+  local had = alive(before)
+  t[ORE] = ore
+  local ok, err = pcall(function()
+    t:ComputeFacetSortEstimate(cut.asset, power, price, valid)
+    if valid.Valid and alive(t.EstimateStone) then weight = t:GetEstimateWeight(cut.asset, t.EstimateStone) end
+  end)
+  if had then t[ORE] = before else t[ORE] = nil end
+  if not ok then error(err, 0) end
+  return { price = valid.Valid and price.Price or 0, weight = weight }
+end
+
+-- what you are really paid per point of estimate: selling, or handing in for a request
+local function saleFactor(t, request)
+  local final, a, b = {}, {}, {}
+  find(LIBRARY):GetFinalPrice({}, GEM_ITEM, false, 1000.0, false, request, false, t, final, a, b)
+  return final.FinalPrice1 / 1000
+end
+
+-- the game's own check behind its "compare with request" page: 1 met, 0 not met, -1 not about the gem
+local function conditions(q, t, request, gem)
+  local p, was = q.ProductionPreview, q.bProductionReference
+  if was then return nil end -- that page is open right now, leave it alone
+  local old = { Type = p.Type, MineralIndex = p.MineralIndex, NetWeight = p.NetWeight, Quality = p.Quality, FacetTier = p.FacetTier }
+  local shape, facet, result = p.FacetShape:ToString(), p.Facet, {}
+  local hadFacet = alive(facet)
+  local ok, err = pcall(function()
+    p.Type = REQUEST_GEM
+    p.MineralIndex, p.NetWeight, p.Quality = gem.mineral, gem.weight, gem.quality
+    p.FacetTier, p.FacetShape, p.Facet = gem.cut.tier, gem.cut.shape, gem.cut.asset
+    q.bProductionReference = true
+    local minerals, lib = find(MINERALS), find(LIBRARY)
+    for k = 1, #request.Conditions do
+      local c, kind = request.Conditions[k], {}
+      lib:GetRequestMineralTypeAsset(c.MineralType, t, kind)
+      result[k] = { type = c.ConditionType, met = q:EvaluateProductionCondition(c, minerals, alive(kind.Material) and kind.Material or nil) }
+    end
+  end)
+  q.bProductionReference = false
+  for k, v in pairs(old) do p[k] = v end
+  p.FacetShape = shape
+  if hadFacet then p.Facet = facet else p.Facet = nil end
+  if not ok then error(err, 0) end
+  return result
+end
+
+function M.requestById(q, id)
+  local quests = q.Quests
+  for i = 1, #quests do
+    local r = quests[i].CustomerRequest
+    if guid(r.RequestGUID) == id then return r end
+  end
+end
+
+-- one requirement in the words of the quest panel: "切法形状 方形类", "净重 ≥ 1.5 g"
+local function wish(t, c, kind)
+  local lib, k = find(WORDS), c.ConditionType
+  local label = lib:RequestConditionLabelForValue(c, FText(""), kind):ToString()
+  local value = lib:RequestConditionValueText(c, find(MINERALS), FText("")):ToString()
+  if value == "" then
+    if k == 9 or k == 16 then
+      local cut = find("/Script/Engine.Default__KismetSystemLibrary"):Conv_SoftObjectReferenceToObject(c.DataAssetValue)
+      label, value = T.cut, alive(cut) and cut.Name:ToString() or T.someCut
+    elseif k == 11 or k == 18 or k == 21 then label, value = T.weight, lib:FormatRequestNetWeight(c.FloatValue, 1.0):ToString()
+    elseif k == 12 or k == 19 or k == 22 then label, value = T.quality, find(LIBRARY):GetText_MineralQuality(c.QualityValue, t):ToString()
+    elseif k == 25 then label, value = T.grade, tostring(c.QualityValue)
+    else return end
+  end
+  for _, s in ipairs(T.drop) do label = without(label, s) end
+  return label .. (AT_LEAST[k] and " ≥ " or T.is) .. value
+end
+
+-- accepted requests that say something about the gem, those with a cut requirement first
+local function gemRequests(q, t, cuts)
+  local list, quests = {}, q.Quests
+  if #cuts == 0 then return list end
+  for i = 1, #quests do
+    local r = quests[i].CustomerRequest
+    if (r.RequestType == REQUEST_GEM or r.RequestType == REQUEST_JEWELRY) and #r.Conditions > 0 then
+      local e = { id = guid(r.RequestGUID), type = r.RequestType, factor = r.PriceFactor, order = i }
+      local onCut, onStone, unchecked = {}, {}, 0
+      for k, c in ipairs(conditions(q, t, r, { mineral = 1, weight = 1.0, quality = 1, cut = cuts[1] }) or {}) do
+        if c.met ~= -1 then
+          local into = CUT_CONDITIONS[c.type] and onCut or onStone
+          e.about, into[#into + 1] = true, wish(t, r.Conditions[k], e.type)
+        else unchecked = unchecked + 1 end
+      end
+      if e.about then
+        local name = {}
+        find(LIBRARY):GetCustomerRequestName(r, t, name)
+        e.name = name.Result and without(name.Result:ToString(), T.dropTitle) or T.commission
+        if e.type == REQUEST_JEWELRY then table.insert(onStone, 1, T.mainStone) end
+        if e.type == REQUEST_GEM and unchecked > 0 then onStone[#onStone + 1] = T.unchecked:format(unchecked) end
+        e.cut, e.stone = wrap(onCut, 11), wrap(onStone, 12.5)
+        list[#list + 1] = e
+      end
+    end
+  end
+  table.sort(list, function(a, b) if (a.cut ~= "") ~= (b.cut ~= "") then return a.cut ~= "" end return a.order < b.order end)
+  return list
+end
+
+-- what a request misses in this ore with this cut; an empty list means it fits
+local function missing(q, t, entry, i, cut, request)
+  local key = request.id .. i
+  local known = entry.fits[key]
+  if known then return known end
+  local r = M.requestById(q, request.id)
+  local res = r and conditions(q, t, r, { mineral = entry.mineral, weight = entry.value[i].weight, quality = entry.quality, cut = cut })
+  if not res then return { T.expired } end
+  known = {}
+  for _, c in ipairs(res) do if c.met == 0 then known[#known + 1] = find(WORDS):RequestConditionFailureText(c.type, false):ToString() end end
+  entry.fits[key] = known
+  return known
+end
+
+---------------------------------------------------------------- ranking (no game calls)
+
+-- one row per ore with its best paying cut among those that ok(entry, i) allows, best first
+local function rank(entries, cuts, ok)
+  local rows = {}
+  for id, e in pairs(entries) do
+    local best
+    for i in ipairs(cuts) do
+      local v = e.value[i]
+      if v and v.price > 0 and (not best or v.price > best.price or v.price == best.price and v.weight > best.weight) and ok(e, i) then
+        best = { id = id, name = e.name, color = e.color, i = i, cut = cuts[i].short, price = v.price, weight = v.weight }
+      end
+    end
+    rows[#rows + 1] = best
+  end
+  table.sort(rows, function(a, b)
+    if a.price ~= b.price then return a.price > b.price end
+    if a.weight ~= b.weight then return a.weight > b.weight end
+    return a.id < b.id
+  end)
+  return rows
+end
+
+---------------------------------------------------------------- widgets
+
+local function rgba(r, g, b, a) return { R = r, G = g, B = b, A = a or 1 } end
+local WHITE, GOLD, GREY, RED = rgba(0.86, 0.82, 0.74), rgba(1, 0.70, 0.24), rgba(0.50, 0.47, 0.42), rgba(0.85, 0.20, 0.13)
+local DARK, BRASS, CLEAR, GLOW = rgba(0.010, 0.008, 0.007, 0.90), rgba(0.30, 0.23, 0.13, 0.95), rgba(0, 0, 0, 0), rgba(1, 0.70, 0.30, 0.12)
+local VISIBLE, COLLAPSED, NO_CLICKS, NO_CLICKS_SELF = 0, 1, 3, 4 -- ESlateVisibility
+local FILL, CENTER, RIGHT = 0, 2, 3 -- alignment
+local function pad(l, t, r, b) return { Left = l, Top = t, Right = r, Bottom = b } end
+
+local function construct(class, outer)
+  local o = StaticConstructObject(find("/Script/UMG." .. class), outer)
+  if not alive(o) then error("could not create " .. class, 0) end
+  return o
+end
+
+local function paint(brush, fill, line, width, radius)
+  local r, o = radius or 0, brush.OutlineSettings
+  brush.DrawAs = 4 -- rounded box
+  brush.TintColor = { SpecifiedColor = fill, ColorUseRule = 0 }
+  o.RoundingType = 0
+  o.CornerRadii = { X = r, Y = r, Z = r, W = r }
+  o.Color = { SpecifiedColor = line or fill, ColorUseRule = 0 }
+  o.Width = line and width or 0
+end
+
+local function box(outer, fill, line, width, radius, padding)
+  local b = construct("Border", outer)
+  paint(b.Background, fill, line, width, radius)
+  b:SetPadding(padding or pad(0, 0, 0, 0))
+  return b
+end
+
+local function button(outer, normal, line)
+  local b = construct("Button", outer)
+  local s = b.WidgetStyle
+  paint(s.Normal, normal or CLEAR, line, 1, 2)
+  paint(s.Hovered, normal or GLOW, line or BRASS, 1, 2)
+  paint(s.Pressed, normal or GLOW, line or GOLD, 1, 2)
+  paint(s.Disabled, CLEAR)
+  s.NormalPadding, s.PressedPadding = pad(0, 0, 0, 0), pad(0, 0, 0, 0)
+  b.IsFocusable = false -- the keyboard stays with the game
+  return b
+end
+
+local function text(outer, size, color, weight, s)
+  local tb = construct("TextBlock", outer)
+  local name = "SourceHanSerifSC-" .. (weight or "SemiBold") .. "_Font"
+  local font = StaticFindObject(FONTS .. (weight or "SemiBold") .. "_Font." .. name)
+  if alive(font) then tb.Font.FontObject = font; tb.Font.TypefaceFontName = FName("None") end
+  tb.Font.Size = size
+  tb:SetColorAndOpacity({ SpecifiedColor = color, ColorUseRule = 0 })
+  if s then tb:SetText(FText(s)) end
+  return tb
+end
+
+-- add child to a box, button or border; o: pad, h and v (alignment), fill (take the remaining width)
+local function put(parent, child, o)
+  local class, slot = parent:GetClass():GetFName():ToString(), nil
+  if class == "HorizontalBox" then slot = parent:AddChildToHorizontalBox(child)
+  elseif class == "VerticalBox" then slot = parent:AddChildToVerticalBox(child)
+  else slot = parent:SetContent(child) end
+  if not alive(slot) then error("could not fill " .. class, 0) end
+  if o then
+    if o.pad then slot:SetPadding(o.pad) end
+    if o.h then slot:SetHorizontalAlignment(o.h) end
+    if o.v then slot:SetVerticalAlignment(o.v) end
+    if o.fill then slot:SetSize({ Value = 1, SizeRule = 1 }) end
+  end
+  return slot
+end
+
+local function sized(outer, width, height, child, o)
+  local s = construct("SizeBox", outer)
+  if width then s:SetWidthOverride(width) end
+  if height then s:SetHeightOverride(height) end
+  put(s, child, o)
+  return s
+end
+
+-- an empty full screen layer: one of the game's small widgets with its contents swapped for a canvas
+local function layer(pc, order, visibility)
+  local host = find("/Script/UMG.Default__WidgetBlueprintLibrary"):Create(pc, find(FRAME), pc)
+  if not alive(host) or not alive(host.WidgetTree) then error("could not create the layer", 0) end
+  local canvas = construct("CanvasPanel", host.WidgetTree)
+  host.WidgetTree.RootWidget = canvas
+  canvas:SetVisibility(visibility)
+  host:SetVisibility(visibility)
+  host:AddToViewport(order)
+  return host, canvas
+end
+
+---------------------------------------------------------------- the open page
+
+local table_, pc_, nextLook = nil, nil, 0
+local S -- everything about the open page
+local choice, hidden, broken -- chosen request id or "any"; hidden with F8; stopped after an error
+local undo -- the cut the table remembered before the page opened, put back if you leave without an ore
+local cache = {} -- finished prices by ore, kept while the game runs so that the page opens with them
+
+-- only touch a widget when something changed
+local function set(tb, s) if S.shown[tb] ~= s then S.shown[tb] = s; tb:SetText(FText(s)) end end
+local function tint(tb, c) if S.tints[tb] ~= c then S.tints[tb] = c; tb:SetColorAndOpacity({ SpecifiedColor = c, ColorUseRule = 0 }) end end
+local function show(w, on, how) how = on and (how or NO_CLICKS) or COLLAPSED; if S.seen[w] ~= how then S.seen[w] = how; w:SetVisibility(how) end end
+
+---------------------------------------------------------------- mouse actions
+
+function M.nextRequest(step)
+  if not S or not S.mode or #S.modes < 2 then return end
+  choice = S.modes[(S.modeAt - 1 + step) % #S.modes + 1].id
+  S.page, S.pinned, S.dirty = 1, nil, true
+end
+
+function M.turnPage(step)
+  if not S or not S.rows then return end
+  local pages = math.max(1, math.ceil(#S.rows / CONFIG.Rows))
+  S.page, S.dirty = (S.page - 1 + step) % pages + 1, true
+end
+
+-- one click on a row keeps its ore marked, a second one right after it starts faceting
+function M.choose(id)
+  local now = os.clock()
+  if S.clicked == id and now - S.clickedAt < 0.45 then S.start, S.clicked = id, nil return end
+  S.clicked, S.clickedAt = id, now
+  if S.pinned == id then S.pinned = nil else S.pinned = id end
+end
+
+local function clicked(b)
+  local was = b.down
+  b.down = b.w:IsPressed()
+  return was and not b.down and b.w:IsHovered()
+end
+
+local function mouse()
+  local ui = S.ui
+  local over = ui.back:IsHovered()
+  S.onList, S.hover = over, nil
+  for _, b in ipairs(ui.buttons) do
+    if not over then b.down = false elseif clicked(b) then b.run(b) end
+  end
+  if not over then return end
+  for _, row in ipairs(ui.rows) do if row.id and row.w:IsHovered() then S.hover = row.id end end
+end
+
+---------------------------------------------------------------- the list
+
+local function arrow(outer, sign, run)
+  local b = button(outer)
+  put(b, sized(b, 22, 22, text(b, 15, GOLD, nil, sign), { h = CENTER, v = CENTER }), { pad = pad(0, 0, 0, 0), h = FILL, v = FILL })
+  return { w = b, run = run }
+end
+
+-- quality colour | rank | name over cut | price over the sale price
+local function listRow(outer)
+  local b = button(outer)
+  local glow, line, all = box(b, GLOW, nil, 0, 2), construct("HorizontalBox", b), construct("Overlay", b)
+  local left, right = construct("VerticalBox", line), construct("VerticalBox", line)
+  local row = { w = b, run = function(r) M.choose(r.id) end, glow = glow, strip = box(line, rgba(1, 1, 1)), rank = text(line, 12, GREY),
+    name = text(left, T.nameSize, WHITE), cut = text(left, 10, GREY, "Medium"), price = text(right, 13, WHITE), extra = text(right, 10, GREY, "Medium") }
+  row.name:SetTextOverflowPolicy(1); row.cut:SetTextOverflowPolicy(1) -- too long: "..."
+  row.rank:SetJustification(1)
+  put(left, row.name); put(left, row.cut)
+  put(right, row.price, { h = RIGHT }); put(right, row.extra, { h = RIGHT })
+  put(line, sized(line, 3, nil, row.strip), { v = FILL, pad = pad(0, 3, 0, 3) })
+  put(line, sized(line, 24, nil, row.rank, { h = FILL, v = CENTER }), { v = CENTER })
+  put(line, left, { fill = true, v = CENTER })
+  put(line, right, { v = CENTER, pad = pad(4, 0, 4, 0) })
+  for _, w in ipairs({ glow, line }) do
+    local slot = all:AddChildToOverlay(w)
+    slot:SetHorizontalAlignment(FILL); slot:SetVerticalAlignment(FILL)
+  end
+  put(b, all, { pad = pad(0, 0, 0, 0), h = FILL, v = FILL })
+  put(outer, b, { pad = pad(0, 1, 0, 1) })
+  return row
+end
+
+local function buildList(pc)
+  local host, canvas = layer(pc, 0, NO_CLICKS_SELF)
+  local back = button(canvas, DARK, BRASS) -- a button, so that clicks on the list never reach the storage behind it
+  local col = construct("VerticalBox", back)
+  local head, foot = construct("HorizontalBox", col), construct("HorizontalBox", col)
+  local ui = { host = host, back = back, rows = {}, title = text(head, T.nameSize, GOLD), cut = text(col, 11, WHITE), note = text(col, 10, GREY, "Medium"), pages = text(foot, 10, WHITE, "Medium"), foot = text(col, 9, GREY, "Medium"),
+    prev = arrow(head, "‹", function() M.nextRequest(-1) end), next = arrow(head, "›", function() M.nextRequest(1) end),
+    up = arrow(foot, "‹", function() M.turnPage(-1) end), down = arrow(foot, "›", function() M.turnPage(1) end) }
+  ui.title:SetTextOverflowPolicy(1)
+  ui.cut:SetAutoWrapText(true); ui.note:SetAutoWrapText(true)
+  for _, tb in ipairs({ ui.title, ui.cut, ui.note, ui.pages, ui.foot }) do tb:SetJustification(1) end
+  put(head, ui.prev.w, { v = CENTER }); put(head, ui.title, { fill = true, v = CENTER }); put(head, ui.next.w, { v = CENTER })
+  put(foot, ui.up.w, { v = CENTER }); put(foot, ui.pages, { fill = true, v = CENTER }); put(foot, ui.down.w, { v = CENTER })
+  put(col, head); put(col, ui.cut, { pad = pad(4, 0, 4, 0) }); put(col, ui.note, { pad = pad(4, 0, 4, 3) })
+  for i = 1, CONFIG.Rows do ui.rows[i] = listRow(col) end
+  put(col, foot, { pad = pad(0, 2, 0, 0) }); put(col, ui.foot)
+  put(back, col, { pad = pad(5, 4, 5, 5), h = FILL, v = FILL })
+  ui.buttons = { ui.prev, ui.next, ui.up, ui.down, table.unpack(ui.rows) }
+  local wide = CONFIG.Width + T.wider
+  local slot = canvas:AddChildToCanvas(sized(canvas, wide, nil, back))
+  slot:SetAnchors({ Minimum = { X = 1, Y = 0 }, Maximum = { X = 1, Y = 0 } })
+  slot:SetAlignment({ X = 1, Y = 0 })
+  slot:SetPosition({ X = -4, Y = CONFIG.Top })
+  slot:SetAutoSize(true)
+  local lib = find("/Script/UMG.Default__WidgetLayoutLibrary")
+  ui.left = lib:GetViewportSize(pc).X / lib:GetViewportScale(pc) - wide -- its left edge
+  return ui
+end
+
+-- what this price is paid for: handing the gem in, or selling it
+local function pay(price)
+  local m = S.mode
+  return m.type == REQUEST_GEM and price * S.deliver * m.factor or price * S.sell
+end
+
+local function rowsFor(t, m)
+  if S.ranked[m.id] then return S.ranked[m.id] end
+  local q = m.id ~= "any" and first("BP_QuestSubsystem_C")
+  local rows = m.id == "any" and rank(S.entries, S.cuts, function() return true end)
+    or q and rank(S.entries, S.cuts, function(e, i) return #missing(q, t, e, i, S.cuts[i], m) == 0 end) or {}
+  S.ranked[m.id] = rows
+  return rows
+end
+
+-- the chosen request; by default the first one that something in here fits, else no request
+local function decide(t)
+  for i, m in ipairs(S.modes) do if m.id == choice then return m, i end end
+  for i, m in ipairs(S.modes) do if m.id == "any" or S.ready and #rowsFor(t, m) > 0 then return m, i end end
+end
+
+local function drawList(pc)
+  S.ui = S.ui or buildList(pc)
+  local ui, gem, rows = S.ui, S.mode.type == REQUEST_GEM, S.rows
+  local pages = math.max(1, math.ceil(#rows / CONFIG.Rows))
+  S.page = math.min(S.page, pages)
+  local from = (S.page - 1) * CONFIG.Rows
+  local m = S.mode
+  set(ui.title, m.name)
+  set(ui.cut, m.cut or ""); show(ui.cut, (m.cut or "") ~= "")
+  set(ui.note, m.id == "any" and (S.ready and not choice and #S.modes > 1 and T.nothingFits or T.highest) or m.stone)
+  show(ui.note, m.id == "any" or m.stone ~= "")
+  show(ui.prev.w, #S.modes > 1, VISIBLE); show(ui.next.w, #S.modes > 1, VISIBLE)
+  for i, row in ipairs(ui.rows) do
+    local r, top = rows[from + i], from + i <= 3
+    row.id = r and r.id
+    show(row.w, r, VISIBLE)
+    if r then
+      set(row.rank, tostring(from + i)); tint(row.rank, top and GOLD or GREY)
+      set(row.name, r.name); set(row.cut, r.cut)
+      set(row.price, money(pay(r.price))); tint(row.price, top and GOLD or WHITE)
+      show(row.extra, gem)
+      if gem then set(row.extra, T.sale:format(money(r.price * S.sell))) end
+      if S.tints[row.strip] ~= r.color then S.tints[row.strip] = r.color; row.strip:SetBrushColor(r.color) end
+    end
+  end
+  show(ui.up.w, pages > 1, VISIBLE); show(ui.down.w, pages > 1, VISIBLE)
+  set(ui.pages, #rows > 0 and string.format("%d - %d / %d", from + 1, math.min(#rows, from + CONFIG.Rows), #rows)
+    or not S.ready and "" or #S.cuts == 0 and T.noCuts or m.id == "any" and T.noOre or T.noMatch)
+  -- shown by mark(), which puts the mouse actions there while you point at a row
+  S.foot = not S.ready and T.working:format(S.done, S.all) or gem and T.reward100 or T.price100
+end
+
+---------------------------------------------------------------- on the ores
+
+-- a widget on the storage picture; whole: it covers its ore, otherwise it is as big as its text
+local function onStorage(canvas, w, alignX, alignY, whole)
+  local slot = canvas:AddChildToCanvas(w)
+  slot:SetAutoSize(not whole)
+  slot:SetAlignment({ X = alignX, Y = alignY })
+  w:SetRenderTransformPivot({ X = alignX, Y = alignY })
+  return slot
+end
+
+local function buildTag(canvas)
+  local g = { strip = box(canvas, rgba(0, 0, 0, 0.74), nil, 0, 3, pad(5, 0, 5, 1)), badge = box(canvas, rgba(0.02, 0.016, 0.012, 0.94), BRASS, 1, 3, pad(5, 0, 5, 1)) }
+  g.price, g.rank = text(g.strip, 10, WHITE), text(g.badge, 9, WHITE)
+  put(g.strip, g.price); put(g.badge, g.rank)
+  g.priceSlot, g.rankSlot = onStorage(canvas, g.strip, 0.5, 1), onStorage(canvas, g.badge, 0, 0)
+  return g
+end
+
+local function drawTags(pc)
+  if not S.over then
+    local host, canvas = layer(pc, -5, NO_CLICKS)
+    S.over = { host = host, canvas = canvas, veils = {} }
+  end
+  local canvas, wanted, from, room = S.over.canvas, {}, (S.page - 1) * CONFIG.Rows, 8 -- new widgets per frame
+  S.more, S.moved = false, true
+  for i, r in ipairs(S.rows) do
+    local g = S.tags[r.id]
+    wanted[r.id] = true
+    if not g and room > 0 then room = room - 1; g = buildTag(canvas); S.tags[r.id] = g end
+    if g then
+      local top, listed = S.ready and i <= 3, S.ready and i > from and i <= from + CONFIG.Rows
+      set(g.price, money(pay(r.price))); tint(g.price, top and GOLD or WHITE)
+      show(g.strip, true); show(g.badge, listed)
+      if listed then set(g.rank, tostring(i)); tint(g.rank, top and GOLD or WHITE) end
+    else S.more = true end
+  end
+  for id, g in pairs(S.tags) do if not wanted[id] then show(g.strip, false); show(g.badge, false) end end
+  for id in pairs(S.items) do
+    local v, dim = S.over.veils[id], S.mode.id ~= "any" and S.ready and #S.rows > 0 and not wanted[id]
+    if dim and not v then
+      if room > 0 then
+        room = room - 1
+        v = { w = box(canvas, rgba(0, 0, 0, 0.62)) }
+        v.slot = onStorage(canvas, v.w, 0.5, 0.5, true)
+        S.over.veils[id] = v
+      else S.more = true end
+    end
+    if v then show(v.w, dim) end
+  end
+  for id, v in pairs(S.over.veils) do if not S.items[id] then show(v.w, false) end end
+end
+
+local function draw(t, pc)
+  S.ranked, S.dirty = {}, false
+  S.done, S.all = 0, 0
+  for id in pairs(S.known) do S.all = S.all + 1; if S.entries[id] then S.done = S.done + 1 end end
+  S.ready = S.done == S.all or #S.cuts == 0
+  S.mode, S.modeAt = decide(t)
+  S.rows, S.best = rowsFor(t, S.mode), {}
+  for _, r in ipairs(S.rows) do S.best[r.id] = r end
+  drawList(pc)
+  drawTags(pc)
+end
+
+-- where the storage grid is on screen: the middle of its first cell and the steps from cell to cell
+function M.view(pc)
+  local lib, p = find("/Script/UMG.Default__WidgetLayoutLibrary"), {}
+  for i, world in ipairs({ S.from, S.to }) do
+    local out = {}
+    lib:ProjectWorldLocationToWidgetPosition(pc, world, out, false)
+    out = out.ScreenPosition or out
+    p[i] = { x = out.X, y = out.Y }
+  end
+  return { x = p[1].x, y = p[1].y, dx = (p[2].x - p[1].x) / math.max(1, S.W - 1), dy = (p[2].y - p[1].y) / math.max(1, S.H - 1) }
+end
+
+local function camera(pc) -- true when the picture moved
+  local v, o = M.view(pc), S.view
+  if o and math.abs(o.x - v.x) + math.abs(o.y - v.y) + (math.abs(o.dx - v.dx) + math.abs(o.dy - v.dy)) * 20 < 0.1 then return false end
+  S.view = v
+  return true
+end
+
+-- centre and half size of an ore on screen
+local function area(id)
+  local it, v = S.items[id], S.view
+  if not it then return end
+  return v.x + (it.x + it.w / 2 - 0.5) * v.dx, v.y + (it.y + it.h / 2 - 0.5) * v.dy, it.w / 2 * math.abs(v.dx), it.h / 2 * math.abs(v.dy)
+end
+
+local function layout()
+  S.moved = false
+  local scale = math.max(0.8, math.min(1.6, math.abs(S.view.dx) / 75))
+  local both = { X = scale, Y = scale }
+  for id, g in pairs(S.tags) do
+    local x, y, w, h = area(id)
+    if x then
+      g.priceSlot:SetPosition({ X = x, Y = y + h - 3 * scale })
+      g.rankSlot:SetPosition({ X = x - w + 3 * scale, Y = y - h + 3 * scale })
+      if g.scale ~= scale then g.scale = scale; g.strip:SetRenderScale(both); g.badge:SetRenderScale(both) end
+    end
+  end
+  for id, v in pairs(S.over.veils) do
+    local x, y, w, h = area(id)
+    if x then v.slot:SetPosition({ X = x, Y = y }); v.slot:SetSize({ X = w * 2, Y = h * 2 }) end
+  end
+end
+
+-- a pulsing frame around the ore you point at in the list, or keep marked with a click
+local function mark(now)
+  local id, f = S.hover or S.pinned, S.over.frame
+  local x, y, w, h
+  if id then x, y, w, h = area(id) end
+  if x and not f then
+    f = { w = box(S.over.canvas, CLEAR, GOLD, 3, 4) }
+    f.slot = onStorage(S.over.canvas, f.w, 0.5, 0.5, true)
+    f.slot:SetZOrder(5)
+    S.over.frame = f
+  end
+  if f then show(f.w, x) end
+  if x then
+    f.slot:SetPosition({ X = x, Y = y }); f.slot:SetSize({ X = w * 2 + 4, Y = h * 2 + 4 })
+    f.w:SetRenderOpacity(0.7 + 0.3 * math.sin(now * 7))
+  end
+  for _, row in ipairs(S.ui.rows) do show(row.glow, row.id and (row.id == S.focus or row.id == S.pinned)) end
+  set(S.ui.foot, S.hover and T.mouse or S.foot)
+end
+
+-- the list steps back while the window of an ore lies over it
+local function fade()
+  local x, _, w = area(S.focus)
+  local want, now = x and not S.onList and x + w + 330 > S.ui.left and 0.12 or 1, S.alpha or 1
+  if want == now then return end
+  now = math.abs(want - now) < 0.03 and want or now + (want - now) * 0.25
+  S.alpha = now
+  S.ui.host:SetRenderOpacity(now)
+end
+
+---------------------------------------------------------------- the ore's own window
+
+-- lines for one ore: { cut, price, colour } from the best down, or what the request finds wrong with it
+local function cutLines(t, id)
+  local e, list, least, top = S.entries[id], {}, nil, nil
+  local q = S.mode.id ~= "any" and first("BP_QuestSubsystem_C")
+  for i, c in ipairs(S.cuts) do
+    local lacks = q and missing(q, t, e, i, c, S.mode) or {}
+    if not least or #lacks < #least then least = lacks end
+    if e.value[i].price > 0 and (not top or e.value[i].price > e.value[top].price) then top = i end
+    if #lacks == 0 and e.value[i].price > 0 then list[#list + 1] = { c.name, pay(e.value[i].price) } end
+  end
+  table.sort(list, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
+  local lines = {}
+  for i = 1, math.min(#list, CONFIG.WindowCuts) do lines[i] = { list[i][1], money(list[i][2]), i == 1 and GOLD or WHITE } end
+  if #list > 0 then return lines, S.mode.type == REQUEST_GEM and T.rewards or T.prices, GREY end
+  for i, s in ipairs(least or {}) do lines[i] = { s, "", WHITE } end
+  if #lines > 0 and top then lines[#lines + 1] = { T.sell .. S.cuts[top].name, money(e.value[top].price * S.sell), GREY } end
+  return lines, #lines > 0 and T.unfit or T.noUsable, RED
+end
+
+local function hurry(id) -- work this ore out next
+  for k = S.at + 1, #S.queue do
+    if S.queue[k] == id then table.remove(S.queue, k); table.insert(S.queue, S.cut == 1 and S.at or S.at + 1, id); return end
+  end
+end
+
+local function oreWindow(t, pawn)
+  local w = pawn[WINDOW]
+  local ore = alive(w) and not w.InDestroy and w[ORE]
+  if not alive(ore) then S.focus, S.windowKey = nil, nil; return end
+  local id = guid(ore.Guid)
+  S.focus = id
+  if not S.entries[id] then if S.known[id] then hurry(id) end return end
+  local holder = w.VerticalBox_Details
+  if not alive(holder) then return end
+  local mine -- our lines in this window; the game throws old windows away, so never look at them through a kept reference
+  for i = holder:GetChildrenCount() - 1, 0, -1 do
+    local c = holder:GetChildAt(i)
+    if alive(c) and c:GetAddress() == S.extraAt then mine = c end
+  end
+  local key = w:GetAddress() .. id .. S.mode.id
+  if mine and S.windowKey == key then return end
+  if mine then mine:RemoveFromParent() end
+  S.windowKey, S.extra = key, construct("VerticalBox", w)
+  S.extraAt = S.extra:GetAddress()
+  local lines, head, color = cutLines(t, id)
+  put(S.extra, text(S.extra, 13, color, "Medium", head), { pad = pad(0, 6, 0, 2) })
+  for _, l in ipairs(lines) do
+    local line = construct("HorizontalBox", S.extra)
+    put(line, text(line, 13, l[3], "Medium", l[1]), { fill = true, v = CENTER, pad = pad(45, 1, 0, 1) }) -- below the names of the lines above
+    put(line, text(line, 13, l[3], "SemiBold", l[2]), { v = CENTER, pad = pad(10, 0, 0, 0) })
+    put(S.extra, line)
+  end
+  put(holder, S.extra)
+  S.extra = nil
+end
+
+local function remember(t, cut)
+  if alive(cut) then t.LastSelectedFacetMethod = cut else t.LastSelectedFacetMethod = nil end
+end
+
+-- the table starts with the cut it remembers: make that the best one for the ore you are about to pick
+local function preselect(t)
+  if not CONFIG.Preselect or not S.focus then return end
+  local r = S.best[S.focus]
+  if S.preset == (r and r.i) then return end
+  S.preset = r and r.i
+  remember(t, r and S.cuts[r.i].asset or S.lastCut)
+end
+
+-- the ore on the table, if there is one
+local function onTable(t) local ore = t[ORE]; return alive(ore) and guid(ore.Guid) or nil end
+
+-- nothing was picked if the table still holds what it held when the page opened
+local function restore()
+  if alive(table_) and onTable(table_) == undo.held then remember(table_, undo.cut) end
+  undo = nil
+end
+
+-- the same as clicking the ore in the storage and then its button for faceting
+local function begin(t, pawn, st)
+  local id = S.start
+  S.start = nil
+  local ore, r = actors(st)[id], S.best[id]
+  if not r or not alive(ore) or not ore:IsValidFacetTarget() then return end
+  S.preset = r.i
+  remember(t, S.cuts[r.i].asset)
+  if alive(pawn[WINDOW]) then pawn:ClearClick() end
+  pawn.VoxelWorldCtlCLicked = ore
+  pawn:TryStartFacet() -- the page is closed when this returns, unless the game refused
+  if t.bAwaitingOreSelection then pawn.VoxelWorldCtlCLicked = nil; log("the game did not start faceting") end
+end
+
+---------------------------------------------------------------- running
+
+-- the faceting table, storage pawn and player, but only while the table waits for you to pick an ore
+function M.page()
+  if not (table_ and pc_) then
+    if os.clock() < nextLook then return end
+    nextLook = os.clock() + 2
+    table_, pc_ = first("BP_FacetingTable_C"), first("BP_GCMCPlayerController_C")
+  end
+  if not alive(table_) or not alive(pc_) then table_, pc_ = nil, nil; return end
+  if not table_.bAwaitingOreSelection then return end
+  local pawn = pc_.Pawn
+  if not alive(pawn) or pawn:GetClass():GetFName():ToString() ~= "BP_OreStorage_C" or not alive(pawn.StorageMgr) then return end
+  local st = pawn.StorageMgr:GetViewedStorage()
+  if not alive(st) then return end
+  return table_, pawn, st, pc_
+end
+
+local function close()
+  if not S then return end
+  local s = S
+  S = nil
+  if s.preset then undo = { cut = s.lastCut, held = s.held, at = os.clock() + 3 } end -- by then the table has the ore, if you picked one
+  if s.ui and alive(s.ui.host) then s.ui.host:RemoveFromParent() end
+  if s.over and alive(s.over.host) then s.over.host:RemoveFromParent() end
+end
+
+local function open(t, st)
+  if undo then restore() end
+  language()
+  S = { room = st:GetFullName(), cuts = ownedCuts(), entries = {}, queue = {}, known = {}, items = {}, tags = {}, ranked = {}, shown = {}, tints = {}, seen = {},
+    at = 1, cut = 1, page = 1, slow = 0, dirty = true, sell = saleFactor(t, false), deliver = saleFactor(t, true), lastCut = t.LastSelectedFacetMethod, held = onTable(t) }
+  local names, q = {}, first("BP_QuestSubsystem_C")
+  for i, c in ipairs(S.cuts) do names[i] = c.name end
+  S.cutNames = spoken .. ":" .. table.concat(names, ",") -- finished prices are kept for these cuts, in this language
+  S.modes = q and gemRequests(q, t, S.cuts) or {}
+  S.modes[#S.modes + 1] = { id = "any", name = T.any }
+end
+
+-- four times a second: what lies where, and ores that came or went
+local function refresh(pawn, st)
+  local items, now, changed = st.PlacedItems, {}, false
+  local function world(x, y)
+    local g = pawn:GetWorldPositionByStoragePosition({ X = x, Y = y }, { X = 1, Y = 1 })
+    g = st:PositionInOwningRoom({ X = g.X, Y = g.Y, Z = g.Z })
+    return { X = g.X, Y = g.Y, Z = g.Z }
+  end
+  S.W, S.H = st.StorageSize.X, st.StorageSize.Y
+  S.from, S.to = world(0, 0), world(S.W - 1, S.H - 1)
+  for k = 1, #items do
+    local it = items[k]
+    local id = guid(it.GUID)
+    local n, o = { x = it.Position.X, y = it.Position.Y, w = it.Size.X, h = it.Size.Y }, S.items[id]
+    now[id] = n
+    if not o then changed = true elseif o.x ~= n.x or o.y ~= n.y or o.w ~= n.w or o.h ~= n.h then S.moved = true end
+  end
+  for id in pairs(S.items) do if not now[id] then changed = true end end
+  S.items = now
+  if not changed and not S.waiting then return end
+  S.dirty = S.dirty or changed
+  for id in pairs(S.known) do if not now[id] then S.known[id] = nil; S.entries[id] = nil end end
+  local later, ores = {}, actors(st)
+  S.waiting = false -- an ore that is still on its way has a place but no actor yet
+  for id in pairs(now) do if not ores[id] then S.waiting = true end end
+  for id, ore in pairs(ores) do
+    if now[id] and not S.known[id] and ore:IsValidFacetTarget() then
+      S.known[id], S.dirty = true, true
+      local c = cache[id]
+      if c and c.cuts == S.cutNames then S.entries[id] = c.entry; later[#later + 1] = id else S.queue[#S.queue + 1] = id end
+    end
+  end
+  for _, id in ipairs(later) do S.queue[#S.queue + 1] = id end -- known prices are shown at once and checked again last
+end
+
+-- have the checks of every request ready before the ranking asks for them
+local function judge(t, e)
+  local q = first("BP_QuestSubsystem_C")
+  if not q then return end
+  for _, m in ipairs(S.modes) do
+    if m.id ~= "any" then for i, c in ipairs(S.cuts) do missing(q, t, e, i, c, m) end end
+  end
+end
+
+-- the first n cuts bring in what they did before
+local function same(old, new, n)
+  for i = 1, n do
+    if not old or old.value[i].price ~= new.value[i].price or old.value[i].weight ~= new.value[i].weight then return false end
+  end
+  return true
+end
+
+-- one ore after the other, cut by cut. Of ores whose prices are known, one is worked out again completely;
+-- if that changes nothing, the first cut is enough for the others.
+function M.work(t, st)
+  if S.at > #S.queue or #S.cuts == 0 then return end
+  local stop, ores = os.clock() + CONFIG.FrameMs / 1000, actors(st)
+  repeat
+    local id = S.queue[S.at]
+    local ore = S.known[id] and ores[id]
+    if not ore then
+      if S.known[id] then S.known[id], S.waiting, S.dirty = nil, true, true end
+      S.at, S.cut = S.at + 1, 1
+    else
+      if S.cut == 1 then S.next = describe(t, ore) end
+      S.next.value[S.cut] = estimate(t, ore, S.cuts[S.cut])
+      local last, kept = S.cut == #S.cuts, same(S.entries[id], S.next, S.cut)
+      if last and kept then S.checked = true
+      elseif last then
+        judge(t, S.next)
+        S.entries[id], cache[id], S.dirty = S.next, { cuts = S.cutNames, entry = S.next }, true
+      end
+      if last or kept and S.checked then S.at, S.cut = S.at + 1, 1 else S.cut = S.cut + 1 end
+    end
+  until S.at > #S.queue or os.clock() >= stop
+end
+
+-- A widget that is no longer on the screen is thrown away by the game within a minute, and using it after that
+-- crashes. Everything of ours hangs on two layers, so look at those before touching anything else.
+local function lost(part) return part and not (alive(part.host) and part.host:IsInViewport()) end
+
+function M.tick()
+  if S and (lost(S.ui) or lost(S.over)) then close() end
+  local t, pawn, st, pc = M.page()
+  local now = os.clock()
+  if not t then
+    close(); broken = nil
+    if undo and now > undo.at then restore() end
+    return
+  end
+  if broken then return end
+  if hidden or S and (S.room ~= st:GetFullName() or now >= S.slow and language()) then close() end
+  if hidden then if undo then restore() end return end
+  if not S then open(t, st) end
+  if now >= S.slow then S.slow = now + 0.25; refresh(pawn, st) end
+  M.work(t, st)
+  if S.dirty then draw(t, pc) elseif S.more then drawTags(pc) end
+  mouse()
+  if S.start then begin(t, pawn, st) return end
+  oreWindow(t, pawn)
+  preselect(t)
+  if camera(pc) or S.moved then layout() end
+  mark(now)
+  fade()
+end
+
+function M.toggle() if M.page() then hidden = not hidden end end
+function M.state() return S end
+function M.stop() close(); if undo then restore() end end
+for k, v in pairs({ language = language, gemRequests = gemRequests, wish = wish, alive = alive, ownedCuts = ownedCuts, describe = describe, estimate = estimate, saleFactor = saleFactor, missing = missing, rank = rank, money = money, wrap = wrap, same = same, cache = cache }) do M[k] = v end
+
+if not FACET_PLANNER_LIBRARY then
+  local function safe(fn)
+    local ok, err = pcall(fn)
+    if not ok then
+      log("ERROR %s", tostring(err))
+      broken = true
+      pcall(close)
+    end
+  end
+  RegisterKeyBind(CONFIG.Key, function() ExecuteInGameThread(function() safe(M.toggle) end) end)
+  RegisterKeyBind(CONFIG.Key, { ModifierKey.CONTROL }, function() ExecuteInGameThread(function() safe(function() M.nextRequest(1) end) end) end)
+  RegisterLoadMapPreHook(function() table_, pc_, S, undo = nil, nil, nil, nil end) -- everything from the old level is gone
+  LoopInGameThreadWithDelay(1, function() safe(M.tick) end) -- every frame, so that the prices stay on their ores
+  log("ready")
+end
+return M
