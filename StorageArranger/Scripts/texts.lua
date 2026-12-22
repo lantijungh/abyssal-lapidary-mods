@@ -8,7 +8,7 @@ return {
     settings = "Auto-Sort Settings",
     undo = "Undo Sorting (Ctrl+Z)",
     redo = "Redo Sorting (Ctrl+Y)",
-    smart = "Smart Packing: Keep Free Space in One Block (Off: Original Auto-Sort)",
+    smart = "Smart Packing: Neat Rows, as Few Gaps as Possible (Off: Original Auto-Sort)",
     turn = "Allow Rotating Ore (Smart Packing Only)",
     buy = "Make Room Automatically When Purchased Ore Doesn't Fit",
     -- the new group in the settings panel
@@ -56,7 +56,7 @@ return {
     settings = "整理设置",
     undo = "撤销整理（Ctrl+Z）",
     redo = "重做整理（Ctrl+Y）",
-    smart = "智能摆放：按规则排序，并把空位集中成一整块（关闭则用原版算法）",
+    smart = "智能摆放：按规则排序，排得紧凑整齐，尽量不留空隙（关闭则用原版算法）",
     turn = "允许旋转矿石（智能摆放时）",
     buy = "买原石放不下时，自动整理腾出位置",
     group = "整理增强",

@@ -9,14 +9,14 @@ Two small UE4SS Lua mods for **Abyssal Lapidary** (Steam). [中文说明在下�
 Makes the storage page's own **Auto-Sort** button smarter:
 
 - **Same rules as the game.** It uses the settings in the game's Auto-Sort panel: stacking direction, sort rule, *Clear Space* and the cells you excluded. Ore for a current commission comes first, just like in the game.
-- **Free space in one block.** The free cells end up together, so large ore fits again. In the storage it was tested with (39 ores, 28 free cells) it left a 4×7 block, where the original Auto-Sort left 10×2.
+- **Neat rows, few gaps.** It tries many variations of the game's order and keeps the one that stays closest to your sort rule, has the fewest gaps between the ores and ends in a clean edge. No space is set aside: the free cells are simply what is left behind the last ore.
 - **Undo and redo.** Two new buttons next to Auto-Sort, or Ctrl+Z / Ctrl+Y (up to 20 steps per room).
 - **Ore slides** to its new place instead of jumping.
 - **Free-space line** below the bar, for example "28 cells free · largest space 13×2, 4×7 after sorting".
 - **Enhancements** group in the Auto-Sort settings, with three switches:
   - Smart packing. Turn it off to use the game's original Auto-Sort (undo still works).
   - Allow rotating ore.
-  - Make room when buying. If an ore you buy does not fit, but would after sorting, the storage is sorted as you pay. If no layout makes room, the purchase stops before you pay.
+  - Make room when buying. If an ore you buy does not fit, but would after sorting, the storage is sorted as you pay, with a place for the new ore. If no layout makes room, the purchase stops before you pay.
 - Hotkey: **F7** sorts, **Ctrl+F7** undoes. The switches are saved in `options.txt` in the mod's folder.
 
 ## Facet Planner (FacetPlanner)
@@ -66,14 +66,14 @@ License: MIT, see [LICENSE](LICENSE).
 让仓库页面原版的“自动整理”按钮更好用：
 
 - **规则和原版一致。** 使用原版整理面板里的设置：堆叠方向、排序规则、“腾空”和忽略整理的格子。当前委托需要的矿石排在最前，和原版相同。
-- **空位集中成一整块。** 大块原石又能放进去了。在测试用的仓库里（39 件矿石，空 28 格），新算法留出一整块 4×7，原版只有 10×2。
+- **排得整齐，空隙少。** 在原版顺序的基础上尝试很多种摆法，选出最符合排序规则、矿石之间空隙最少、边缘最整齐的一种。不会特意腾出一块空地，空位就是最后一件矿石后面剩下的地方。
 - **撤销和重做。** 按钮在“自动整理”旁边，也可以按 Ctrl+Z / Ctrl+Y（每个仓库最多 20 步）。
 - **矿石会滑动**到新位置，不是瞬间跳过去。
 - **空位提示**显示在工具栏下方，例如“空 28 格 · 最大空位 13×2，整理后 4×7”。
 - 整理设置里多了一组 **“整理增强”**，有三个开关：
   - 智能摆放。关掉就用原版算法（仍可撤销）。
   - 允许旋转矿石。
-  - 购买时自动腾位。买的原石放不下、但整理后能放下时，付款的同时自动整理。如果怎么摆都放不下，会在付款前取消购买。
+  - 购买时自动腾位。买的原石放不下、但整理后能放下时，付款的同时自动整理，并给新原石留好位置。如果怎么摆都放不下，会在付款前取消购买。
 - 快捷键：**F7** 整理，**Ctrl+F7** 撤销。开关状态保存在 mod 文件夹里的 `options.txt`。
 
 ### 刻面估价（FacetPlanner）

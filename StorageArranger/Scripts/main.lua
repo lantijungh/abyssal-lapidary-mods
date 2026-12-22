@@ -1,21 +1,20 @@
 -- StorageArranger for Abyssal Lapidary (GCMC, UE 5.7), needs UE4SS v4.
 -- Works inside the storage page's own auto-arrange:
---   Auto-Sort, F7      sorts the room the way the game's panel says and keeps the free cells together in one block
+--   Auto-Sort, F7      sorts the room the way the game's panel says, in neat rows; no space is set aside for new ore
 --   two new buttons    undo and redo, also Ctrl+Z and Ctrl+Y (Ctrl+F7 undoes too)
 --   settings panel     direction, sorting, "make room" and ignored cells are the game's own and are respected; the new
 --                      group switches smart packing (off: the game's own way), turning, making room when buying
 --   line below         free cells, the largest free block, and what arranging would make of it
---   buying             an ore that does not fit but would after packing: the storage is packed as you pay for it
+--   buying             an ore that does not fit but would after sorting: the storage is sorted as you pay for it
 -- The words are in texts.lua and follow the game's language.
 -- Save files are never touched; only the running game's storage layout changes.
 
 local CONFIG = {
   Key = Key.F7,
-  Layouts = 1200,          -- layouts tried for one arrangement, about 30 ms of work
+  Layouts = 1200,          -- layouts tried for one arrangement, about 50 ms of work for 50 ores and 200 ms for 240
   SliceMs = 2,             -- of that per frame, so that the game does not stutter
   GlideSeconds = 0.32,     -- how long ores slide to their new places, 0 = jump
   UndoSteps = 20,
-  PurchaseLayouts = 2500,  -- when buying: how hard to look before saying "no room"
 }
 
 local src = debug.getinfo(1, "S").source:gsub("^@", "")
@@ -217,12 +216,12 @@ local function fromLines(side, W, H, u, v, du, dv)
 end
 
 -- the puzzle for the packer: what may move, in the wanted order, and what has to stay.
--- need = { w=, h= } also keeps a place for an ore that is about to be added
+-- need = { w=, h= } also finds a place for an ore that is about to be added, behind the others if possible
 local function puzzle(st, infos, need)
   local W, H, side = st.StorageSize.X, st.StorageSize.Y, st.AutoArrangeStartDirection
   local upright = side == TOP or side == BOTTOM
   local o = { U = upright and H or W, V = upright and W or H, items = {}, blocked = {}, turn = OPTIONS.turn, room = st.bAutoArrangeMakeRoom,
-    layouts = need and CONFIG.PurchaseLayouts or CONFIG.Layouts, need = need and { du = need.w, dv = need.h } }
+    layouts = CONFIG.Layouts, need = need and { du = need.w, dv = need.h } }
   local now, locked, movable = readItems(st), {}, {}
   local function block(x, y) local u, v = toLines(side, W, H, x, y, 1, 1); o.blocked[#o.blocked + 1] = { u = u, v = v } end
   local cells = st.AutoArrangeIgnoredCells
