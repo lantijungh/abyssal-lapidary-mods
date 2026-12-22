@@ -352,6 +352,23 @@ local function sized(outer, width, height, child, o)
   return s
 end
 
+-- If this mod stops while the page is open, nobody takes its layers off the screen any more. So the game does it by itself ten
+-- seconds after the last call of this, and while the mod is running it is called four times a second.
+local TIMER = { 10.0, false, false, 0.0, 0.0 } -- seconds, repeat, once per frame (older engines do not have it), delay, spread
+local timer -- nil: not tried yet, false: the game does not take it
+local function expire(host)
+  if not host or timer == false then return end
+  local function start()
+    local lib = find("/Script/Engine.Default__KismetSystemLibrary")
+    lib:K2_SetTimer(host, "RemoveFromParent", table.unpack(TIMER))
+    return timer or lib:K2_IsTimerActive(host, "RemoveFromParent")
+  end
+  local ok, on = pcall(start)
+  if not ok and timer == nil then table.remove(TIMER, 3); ok, on = pcall(start) end
+  if timer == nil then log("safety timer: %s", on == true and "on" or tostring(on)) end
+  timer = ok and on == true
+end
+
 -- an empty full screen layer: one of the game's small widgets with its contents swapped for a canvas
 local function layer(pc, order, visibility)
   local host = find("/Script/UMG.Default__WidgetBlueprintLibrary"):Create(pc, find(FRAME), pc)
@@ -361,7 +378,21 @@ local function layer(pc, order, visibility)
   canvas:SetVisibility(visibility)
   host:SetVisibility(visibility)
   host:AddToViewport(order)
+  expire(host)
   return host, canvas
+end
+
+-- layers of an earlier run of this mod: a reload with the page open leaves them on the screen until the game is closed
+local swept
+local function sweep()
+  local n = 0
+  swept = true
+  for _, w in ipairs(FindAllOf("WBP_GCMCBorder_C") or {}) do
+    local tree = alive(w) and w.WidgetTree
+    local root = alive(tree) and tree.RootWidget
+    if alive(root) and root:GetClass():GetFName():ToString() == "CanvasPanel" and w:IsInViewport() then w:RemoveFromParent(); n = n + 1 end
+  end
+  if n > 0 then log("removed %d layers of an earlier run", n) end
 end
 
 ---------------------------------------------------------------- the open page
@@ -431,7 +462,7 @@ local function listRow(outer)
   local left, right = construct("VerticalBox", line), construct("VerticalBox", line)
   local row = { w = b, run = function(r) M.choose(r.id) end, glow = glow, strip = box(line, rgba(1, 1, 1)), rank = text(line, 12, GREY),
     name = text(left, T.nameSize, WHITE), cut = text(left, 10, GREY, "Medium"), price = text(right, 13, WHITE), extra = text(right, 10, GREY, "Medium") }
-  row.name:SetTextOverflowPolicy(1); row.cut:SetTextOverflowPolicy(1) -- too long: "..."
+  for _, tb in ipairs({ row.name, row.cut }) do tb:SetTextOverflowPolicy(1); tb:SetClipping(1) end -- too long: "...", but only if it is clipped
   row.rank:SetJustification(1)
   put(left, row.name); put(left, row.cut)
   put(right, row.price, { h = RIGHT }); put(right, row.extra, { h = RIGHT })
@@ -788,6 +819,7 @@ local function close()
   if s.preset then undo = { cut = s.lastCut, held = s.held, at = os.clock() + 3 } end -- by then the table has the ore, if you picked one
   if s.ui and alive(s.ui.host) then s.ui.host:RemoveFromParent() end
   if s.over and alive(s.over.host) then s.over.host:RemoveFromParent() end
+  log("list closed")
 end
 
 local function open(t, st)
@@ -800,6 +832,7 @@ local function open(t, st)
   S.cutNames = spoken .. ":" .. table.concat(names, ",") -- finished prices are kept for these cuts, in this language
   S.modes = q and gemRequests(q, t, S.cuts) or {}
   S.modes[#S.modes + 1] = { id = "any", name = T.any }
+  log("list opened")
 end
 
 -- four times a second: what lies where, and ores that came or went
@@ -884,6 +917,7 @@ end
 local function lost(part) return part and not (alive(part.host) and part.host:IsInViewport()) end
 
 function M.tick()
+  if not swept then sweep() end
   if S and (lost(S.ui) or lost(S.over)) then close() end
   local t, pawn, st, pc = M.page()
   local now = os.clock()
@@ -896,7 +930,11 @@ function M.tick()
   if hidden or S and (S.room ~= st:GetFullName() or now >= S.slow and language()) then close() end
   if hidden then if undo then restore() end return end
   if not S then open(t, st) end
-  if now >= S.slow then S.slow = now + 0.25; refresh(pawn, st) end
+  if now >= S.slow then
+    S.slow = now + 0.25
+    refresh(pawn, st)
+    expire(S.ui and S.ui.host); expire(S.over and S.over.host)
+  end
   M.work(t, st)
   if S.dirty then draw(t, pc) elseif S.more then drawTags(pc) end
   mouse()
