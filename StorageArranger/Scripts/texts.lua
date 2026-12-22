@@ -3,12 +3,12 @@
 -- translate it. %d stands for a number: keep every one of them, in the same order. Save the file as UTF-8.
 return {
   en = {
-    -- tooltips
-    arrange = "Sort Using the Current Settings (F7). Click Again to Switch Between Ascending and Descending",
+    -- tooltips; each is one line, so keep them under about 70 letters
+    arrange = "Sort by Current Settings (F7). Click Again to Reverse the Order",
     settings = "Auto-Sort Settings",
     undo = "Undo Sorting (Ctrl+Z)",
     redo = "Redo Sorting (Ctrl+Y)",
-    smart = "Smart Packing: Neat Rows, as Few Gaps as Possible (Off: Original Auto-Sort)",
+    smart = "Smart Packing: Neat Rows, Few Gaps (Off: Original Auto-Sort)",
     turn = "Allow Rotating Ore (Smart Packing Only)",
     buy = "Make Room Automatically When Purchased Ore Doesn't Fit",
     -- the new group in the settings panel
