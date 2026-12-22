@@ -72,6 +72,10 @@ To check that the mods work, open `Win64\ue4ss\UE4SS.log` and look for `[Storage
 - Language follows the game: English and Simplified Chinese. Other languages fall back to English. To translate, copy the `en` part of `Scripts\texts.lua` in each mod and name it after the game's language code (`de`, `fr`, `ja` ...).
 - The exes contain [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) (MIT license, see `ue4ss\LICENSE`) unchanged, except that its example mods are switched off in `mods.txt`. That is the setup these mods were tested with.
 
+## Feedback
+
+Report a problem or an idea [on GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/issues), or in the comments on the Steam Workshop: [Smart Auto-Sort](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996286), [Facet Planner](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996316). In the exe, **Feedback** at the bottom has the same links and copies the version info for you. If you like the mods, a thumbs-up there or a star here helps others find them.
+
 ## Building the exes
 
 ```powershell
@@ -82,7 +86,7 @@ The manager has to be [version 2.1.0 or newer](https://github.com/lantijungh/aby
 
 ## Credits
 
-The mods and the manager are by **Lanti**, [MIT license](LICENSE). The window of the exes is based on the original installer by **冬眠**, whose design and crystal artwork are used with permission and are not covered by the MIT license.
+The mods are by **Lanti**, [MIT license](LICENSE). The manager inside the exes is by Lanti too and has [its own license](https://github.com/lantijungh/abyssal-lapidary-mods-manager/blob/main/LICENSE). The window of the exes is based on the original installer by **冬眠**, whose design and crystal artwork are used with permission and are not covered by the MIT license.
 
 ---
 
@@ -160,6 +164,10 @@ exe 没有数字签名，Windows 可能提示未知发布者。发布说明里�
 - 界面语言跟随游戏，支持英文和简体中文，其他语言显示英文。想翻译的话，复制每个 mod 里 `Scripts\texts.lua` 的 `en` 部分，改成游戏的语言代码（`de`、`fr`、`ja` 等）再翻译即可。
 - exe 里包含原样的 [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)（MIT 许可，见 `ue4ss\LICENSE`），只是在 `mods.txt` 里关掉了它自带的示例 mod，这也是测试时用的设置。
 
+### 反馈
+
+遇到问题或者有建议，可以[在 GitHub 上反馈](https://github.com/lantijungh/abyssal-lapidary-mods/issues)，也可以在创意工坊留言：[智能整理](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996286)、[刻面估价](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996316)。exe 窗口下方的“反馈和评价”里有同样的链接，还能复制版本信息。觉得好用的话，在创意工坊点个赞，或者在这里点个星标，能让更多人看到。
+
 ### 自己制作 exe
 
 ```powershell
@@ -170,4 +178,4 @@ powershell -ExecutionPolicy Bypass -File one-click\build.ps1 -Manager AbyssalLap
 
 ### 署名和许可
 
-模组和管理器由 **Lanti** 制作，[MIT 许可](LICENSE)。exe 的窗口沿用了**冬眠**原安装器的界面设计和水晶画面，经本人同意使用，不在 MIT 许可范围内。
+模组由 **Lanti** 制作，[MIT 许可](LICENSE)。exe 里的管理器也由 Lanti 制作，见[它自己的许可](https://github.com/lantijungh/abyssal-lapidary-mods-manager/blob/main/LICENSE)。exe 的窗口沿用了**冬眠**原安装器的界面设计和水晶画面，经本人同意使用，不在 MIT 许可范围内。
