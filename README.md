@@ -1,6 +1,8 @@
 # Abyssal Lapidary: Smart Auto-Sort & Facet Planner
 
-Two small UE4SS Lua mods for **Abyssal Lapidary** (Steam). [中文说明在下面](#中文说明).
+Two small mods for **Abyssal Lapidary** (Steam), in one exe that installs them and starts the game. [中文说明在下面](#中文说明).
+
+**[Download the latest release](../../releases/latest)**
 
 ![Smart Auto-Sort and Facet Planner: tidy storage, best-paying ore first](images/main-en.jpg)
 
@@ -41,40 +43,53 @@ Prices are the game's own estimate for a cut with a score of 100, including your
 
 ## Install
 
-Game folder: `...\steamapps\common\Abyssal Lapidary\GCMC\Binaries\Win64` (in Steam: right-click the game > Manage > Browse local files, then open `GCMC\Binaries\Win64`).
+Download one exe from the [latest release](../../releases/latest), exit the game, open the exe and click **Play**. That is all: it finds the game, installs the mod and UE4SS, which the mod needs, and starts the game.
 
-Pick a file from [Releases](../../releases), extract it into the `Win64` folder and start the game:
+| File | Contains |
+| --- | --- |
+| `SmartAutoSort-FacetPlanner.exe` | **both mods** |
+| `SmartAutoSort.exe` | only Smart Auto-Sort |
+| `FacetPlanner.exe` | only Facet Planner |
+| `SmartAutoSort-FacetPlanner.zip` | both mods without an exe, if you have UE4SS v4 already and like to copy files yourself |
 
-| File | Contains | For |
-| --- | --- | --- |
-| `...SmartSort-FacetPlanner-...-with-UE4SS.zip` | both mods and UE4SS | **Easiest:** you don't have UE4SS yet |
-| `...SmartSort-FacetPlanner-....zip` | both mods | you already use UE4SS v4 |
-| `...SmartSort-....zip` | only Smart Auto-Sort | you already use UE4SS v4 |
-| `...FacetPlanner-....zip` | only Facet Planner | you already use UE4SS v4 |
+Each exe is the [Abyssal Lapidary Mods Manager](https://github.com/lantijungh/abyssal-lapidary-mods-manager) with the mod built in. It also switches the mod off, uninstalls it and manages your other mods. If you use the manager already, drop the exe or the zip on its window.
 
-The zips without UE4SS only add files in `ue4ss\Mods`. Each mod has an `enabled.txt`, so you don't need to edit `mods.txt`. If you want only one mod and don't have UE4SS yet, take the first file and delete the folder of the other mod.
+The exe has no digital signature, so Windows may warn you about an unknown publisher. The release notes give the SHA-256 of every file. It is made for 64-bit Windows 10 and 11 and has only been tried on Windows 11 so far.
 
-**Update:** close the game and extract a zip without UE4SS over the old files. Your switches are kept.
+**Update:** open the newer exe and click **Play**. Your switches are kept. This also works if you installed an older version by hand.
 
-To check that it works, open `Win64\ue4ss\UE4SS.log` and look for `[StorageArranger] ready` and `[FacetPlanner] ready`.
+**Uninstall:** open the exe, click **…** beside the mod and then **Uninstall**. **Uninstall all…** removes every mod, and UE4SS as well if you leave the box ticked.
 
-**Uninstall:** delete the two mod folders. If you used the package with UE4SS and want it gone too, also delete `dwmapi.dll` and the `ue4ss` folder.
+**By hand:** extract the zip into `...\steamapps\common\Abyssal Lapidary\GCMC\Binaries\Win64` (in Steam: right-click the game > Manage > Browse local files, then open `GCMC\Binaries\Win64`). It only adds files in `ue4ss\Mods`. Each mod has an `enabled.txt`, so you don't need to edit `mods.txt`. To uninstall, delete the two mod folders.
 
+To check that the mods work, open `Win64\ue4ss\UE4SS.log` and look for `[StorageArranger] ready` and `[FacetPlanner] ready`.
 ## Good to know
 
 - Tested on game version 1.0.7 (Steam build 27480323) with UE4SS v4.0.0, by one player. A game update can break it; if the game misbehaves, remove the mods first.
 - The mods never edit save files. They move ore the way you would by hand, and the game saves the result as usual.
 - Not tested much yet: several storage rooms, and making room when buying at the bazaar.
 - Language follows the game: English and Simplified Chinese. Other languages fall back to English. To translate, copy the `en` part of `Scripts\texts.lua` in each mod and name it after the game's language code (`de`, `fr`, `ja` ...).
-- The package with UE4SS contains [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) (MIT license, see `ue4ss\LICENSE`) unchanged, except that its example mods are switched off in `mods.txt`. That is the setup these mods were tested with.
+- The exes contain [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) (MIT license, see `ue4ss\LICENSE`) unchanged, except that its example mods are switched off in `mods.txt`. That is the setup these mods were tested with.
 
-License: MIT, see [LICENSE](LICENSE).
+## Building the exes
+
+```powershell
+powershell -ExecutionPolicy Bypass -File one-click\build.ps1 -Manager AbyssalLapidaryModsManager.exe
+```
+
+The manager has to be [version 2.1.0 or newer](https://github.com/lantijungh/abyssal-lapidary-mods-manager/releases). The result is in `dist`. For a new version of a mod, raise `version` in its `mod.json`, and the new exe updates older versions by itself.
+
+## Credits
+
+The mods and the manager are by **Lanti**, [MIT license](LICENSE). The window of the exes is based on the original installer by **冬眠**, whose design and crystal artwork are used with permission and are not covered by the MIT license.
 
 ---
 
 ## 中文说明
 
-《地渊珠宝匠》（Abyssal Lapidary）的两个 UE4SS Lua mod。
+《地渊珠宝匠》（Abyssal Lapidary）的两个小模组，做成了一个 exe，装好就能直接进游戏。
+
+**[下载最新版](../../releases/latest)**
 
 ![智能整理和刻面估价：矿石排整齐，先切最值钱的](images/main-zh.jpg)
 
@@ -115,31 +130,42 @@ License: MIT, see [LICENSE](LICENSE).
 
 ### 安装
 
-游戏文件夹：`...\steamapps\common\Abyssal Lapidary\GCMC\Binaries\Win64`（在 Steam 里右键游戏 > 管理 > 浏览本地文件，再打开 `GCMC\Binaries\Win64`）。
+从[最新版](../../releases/latest)下载一个 exe，退出游戏，打开它，点「**一键启动**」就行。它会自己找到游戏，装好模组和模组需要的 UE4SS，再启动游戏。
 
-从 [Releases](../../releases) 选一个文件，解压到 `Win64` 文件夹，然后启动游戏：
+| 文件 | 内容 |
+| --- | --- |
+| `SmartAutoSort-FacetPlanner.exe` | **两个模组都有** |
+| `SmartAutoSort.exe` | 只有智能整理 |
+| `FacetPlanner.exe` | 只有刻面估价 |
+| `SmartAutoSort-FacetPlanner.zip` | 两个模组，不带 exe，适合已经装了 UE4SS v4、想自己复制文件的玩家 |
 
-| 文件 | 内容 | 适合 |
-| --- | --- | --- |
-| `...SmartSort-FacetPlanner-...-with-UE4SS.zip` | 两个 mod 和 UE4SS | **最简单：** 还没装 UE4SS |
-| `...SmartSort-FacetPlanner-....zip` | 两个 mod | 已经装了 UE4SS v4 |
-| `...SmartSort-....zip` | 只有智能整理 | 已经装了 UE4SS v4 |
-| `...FacetPlanner-....zip` | 只有刻面估价 | 已经装了 UE4SS v4 |
+每个 exe 都是附带了模组的[地渊珠宝匠 Mods Manager](https://github.com/lantijungh/abyssal-lapidary-mods-manager)，也可以用来停用、卸载模组，或者管理别的模组。已经在用这个管理器的话，把 exe 或 zip 拖进它的窗口就能装。
 
-不带 UE4SS 的包只会在 `ue4ss\Mods` 里添加文件。每个 mod 都有 `enabled.txt`，不用改 `mods.txt`。如果只想要一个 mod，又还没装 UE4SS，就下载第一个文件，再删掉另一个 mod 的文件夹。
+exe 没有数字签名，Windows 可能提示未知发布者。发布说明里有每个文件的 SHA-256，可以核对。适用于 64 位的 Windows 10 和 11，目前只在 Windows 11 上试过。
 
-**更新：** 退出游戏，把不带 UE4SS 的包解压覆盖旧文件，开关设置会保留。
+**更新：** 打开新版的 exe，点「**一键启动**」，开关设置会保留。以前手动装过旧版的也一样。
+
+**卸载：** 打开 exe，点模组旁边的「**…**」，再点「**卸载**」。「**全部卸载…**」会移除所有模组，保留勾选时连 UE4SS 一起移除。
+
+**手动安装：** 把 zip 解压到 `...\steamapps\common\Abyssal Lapidary\GCMC\Binaries\Win64`（在 Steam 里右键游戏 > 管理 > 浏览本地文件，再打开 `GCMC\Binaries\Win64`）。它只会在 `ue4ss\Mods` 里添加文件。每个模组都有 `enabled.txt`，不用改 `mods.txt`。卸载时删除这两个模组文件夹。
 
 想确认是否生效，可以打开 `Win64\ue4ss\UE4SS.log`，找 `[StorageArranger] ready` 和 `[FacetPlanner] ready`。
-
-**卸载：** 删除这两个 mod 文件夹。如果用的是带 UE4SS 的包，也不想要 UE4SS 了，再删除 `dwmapi.dll` 和 `ue4ss` 文件夹。
-
 ### 注意
 
 - 只由一位玩家在游戏 1.0.7 版（Steam build 27480323）和 UE4SS v4.0.0 上测试过。游戏更新后可能失效；游戏出问题时请先移除 mod。
 - mod 从不修改存档，只是像手动拖动一样移动矿石，结果由游戏照常存档。
 - 测试还不多的情况：多个仓库房间、在集市购买时自动腾位。
 - 界面语言跟随游戏，支持英文和简体中文，其他语言显示英文。想翻译的话，复制每个 mod 里 `Scripts\texts.lua` 的 `en` 部分，改成游戏的语言代码（`de`、`fr`、`ja` 等）再翻译即可。
-- 带 UE4SS 的包里包含原样的 [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)（MIT 许可，见 `ue4ss\LICENSE`），只是在 `mods.txt` 里关掉了它自带的示例 mod，这也是测试时用的设置。
+- exe 里包含原样的 [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)（MIT 许可，见 `ue4ss\LICENSE`），只是在 `mods.txt` 里关掉了它自带的示例 mod，这也是测试时用的设置。
 
-许可：MIT，见 [LICENSE](LICENSE)。
+### 自己制作 exe
+
+```powershell
+powershell -ExecutionPolicy Bypass -File one-click\build.ps1 -Manager AbyssalLapidaryModsManager.exe
+```
+
+需要 [2.1.0 或更新的管理器](https://github.com/lantijungh/abyssal-lapidary-mods-manager/releases)，结果在 `dist` 里。模组有新版本时，提高 `mod.json` 里的 `version`，新的 exe 就会自动更新旧版本。
+
+### 署名和许可
+
+模组和管理器由 **Lanti** 制作，[MIT 许可](LICENSE)。exe 的窗口沿用了**冬眠**原安装器的界面设计和水晶画面，经本人同意使用，不在 MIT 许可范围内。

@@ -1,0 +1,10 @@
+{
+  "id": "StorageArranger",
+  "title": "智能整理",
+  "title_en": "Smart Auto-Sort",
+  "version": "1.1.0",
+  "author": "Lanti",
+  "description": "仓库自动整理、撤销重做、购买时自动腾位",
+  "description_en": "Sorts your storage, makes room for new ore",
+  "homepage": "https://github.com/lantijungh/abyssal-lapidary-mods"
+}
