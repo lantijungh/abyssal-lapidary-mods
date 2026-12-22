@@ -10,7 +10,7 @@ return {
     redo = "Redo Sorting (Ctrl+Y)",
     smart = "Smart Packing: Neat Rows, Few Gaps (Off: Original Auto-Sort)",
     turn = "Allow Rotating Ore (Smart Packing Only)",
-    buy = "Make Room Automatically When Purchased Ore Doesn't Fit",
+    buy = "Make Room Automatically When New Ore Doesn't Fit",
     -- the new group in the settings panel
     group = "Enhancements",
     -- the line below the bar
@@ -36,8 +36,10 @@ return {
     smartOff = "Smart packing: off, using the original Auto-Sort",
     turnOn = "Rotating ore: allowed",
     turnOff = "Rotating ore: not allowed",
-    buyOn = "Make room when buying: on",
-    buyOff = "Make room when buying: off",
+    buyOn = "Make room for new ore: on",
+    buyOff = "Make room for new ore: off",
+    -- the player tried to put an ore into a room that was full
+    again = "Made room in that storage room. Please try again.",
     -- why nothing happens
     noStorage = "There is no storage here",
     noRoom = "No storage room is open",
@@ -57,7 +59,7 @@ return {
     redo = "重做整理（Ctrl+Y）",
     smart = "智能摆放：按规则排序，排得紧凑整齐，尽量不留空隙（关闭则用原版算法）",
     turn = "允许旋转矿石（智能摆放时）",
-    buy = "买原石放不下时，自动整理腾出位置",
+    buy = "矿石放不进仓库时，自动整理腾出位置",
     group = "整理增强",
     free = "空 %d 格",
     full = "仓库已满",
@@ -78,8 +80,9 @@ return {
     smartOff = "智能摆放：关，使用原版算法",
     turnOn = "旋转矿石：允许",
     turnOff = "旋转矿石：不允许",
-    buyOn = "购买时自动腾位：开",
-    buyOff = "购买时自动腾位：关",
+    buyOn = "放不下时自动腾位：开",
+    buyOff = "放不下时自动腾位：关",
+    again = "已在这个仓库房间腾出位置，请再放一次",
     noStorage = "这里没有仓库",
     noRoom = "没有打开仓库房间",
     holding = "先放下手里的矿石",

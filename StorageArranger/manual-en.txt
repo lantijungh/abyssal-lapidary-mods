@@ -1,4 +1,4 @@
-Smart Auto-Sort   v1.1.0   Lanti
+Smart Auto-Sort   v1.2.0   Lanti
 
 F7                  Sort the storage, press again to reverse the order. The game's own Auto-Sort button does the same
 Ctrl+F7 / Ctrl+Z    Undo sorting
@@ -6,9 +6,10 @@ Ctrl+Y              Redo
 
 - It uses the sort rule, the stacking direction and "Clear Space" from the game's Auto-Sort settings. Ore for a
   current commission comes first.
-- The settings have a new group "Enhancements": smart packing, allow rotating ore, make room when buying. Turn smart
+- The settings have a new group "Enhancements": smart packing, allow rotating ore, make room for new ore. Turn smart
   packing off to get the original Auto-Sort back.
-- Make room when buying: if ore you buy does not fit, but would after sorting, the storage is sorted as you pay.
-  If no layout makes room, the purchase stops before you pay.
+- Make room for new ore: when ore does not fit into the storage, but would after sorting, the storage is sorted first.
+  This works for buying, the workbench, the machines, the display cabinets, auctions, and ore that people bring you.
+  If no layout makes room, the game refuses as usual; a purchase stops before you pay.
 - The switches are saved in options.txt in the folder of the mod. An update does not change them.
 - It never edits save files. It moves ore the way you would by hand.

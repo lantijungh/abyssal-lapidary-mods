@@ -21,7 +21,7 @@ Makes the storage page's own **Auto-Sort** button smarter:
 - **Enhancements** group in the Auto-Sort settings, with three switches:
   - Smart packing. Turn it off to use the game's original Auto-Sort (undo still works).
   - Allow rotating ore.
-  - Make room when buying. If an ore you buy does not fit, but would after sorting, the storage is sorted as you pay, with a place for the new ore. If no layout makes room, the purchase stops before you pay.
+  - Make room for new ore. When an ore is about to go into the storage and does not fit, but would after sorting, the storage is sorted first, with a place for the new ore. This works for everything that puts ore into the storage: buying, the workbench, the machines, the display cabinets, auctions, and ore that people bring you. If no layout makes room, the game refuses as usual; a purchase stops before you pay. Undo works here, too.
 - Hotkey: **F7** sorts, **Ctrl+F7** undoes. The switches are saved in `options.txt` in the mod's folder.
 
 ![The Auto-Sort bar and settings in the game, with undo, redo and the Enhancements group](images/sort-en.jpg)
@@ -67,7 +67,8 @@ To check that the mods work, open `Win64\ue4ss\UE4SS.log` and look for `[Storage
 
 - Tested on game version 1.0.7 (Steam build 27480323) with UE4SS v4.0.0, by one player. A game update can break it; if the game misbehaves, remove the mods first.
 - The mods never edit save files. They move ore the way you would by hand, and the game saves the result as usual.
-- Not tested much yet: several storage rooms, and making room when buying at the bazaar.
+- Not tested much yet: several storage rooms, and making room for new ore.
+- Making room has one gap: when you swap the ore on the workbench for another one while loose pieces lie around it, the game decides on its own what fits. Put the ore back into the storage first, then take the other one.
 - Language follows the game: English and Simplified Chinese. Other languages fall back to English. To translate, copy the `en` part of `Scripts\texts.lua` in each mod and name it after the game's language code (`de`, `fr`, `ja` ...).
 - The exes contain [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) (MIT license, see `ue4ss\LICENSE`) unchanged, except that its example mods are switched off in `mods.txt`. That is the setup these mods were tested with.
 
@@ -108,7 +109,7 @@ The mods and the manager are by **Lanti**, [MIT license](LICENSE). The window of
 - 整理设置里多了一组 **“整理增强”**，有三个开关：
   - 智能摆放。关掉就用原版算法（仍可撤销）。
   - 允许旋转矿石。
-  - 购买时自动腾位。买的原石放不下、但整理后能放下时，付款的同时自动整理，并给新原石留好位置。如果怎么摆都放不下，会在付款前取消购买。
+  - 放不下时自动腾位。矿石要放进仓库、放不下、但整理后能放下时，会先自动整理，给新矿石留好位置。所有往仓库里放东西的途径都有效：买原石、工作台、各种机器、展示柜、拍卖，还有别人送来的矿石。如果怎么摆都放不下，就和原版一样放不进去；买原石的话会在付款前取消。这样的整理同样可以撤销。
 - 快捷键：**F7** 整理，**Ctrl+F7** 撤销。开关状态保存在 mod 文件夹里的 `options.txt`。
 
 ![游戏里的自动整理工具栏，带撤销和重做按钮](images/sort-zh.jpg)
@@ -154,7 +155,8 @@ exe 没有数字签名，Windows 可能提示未知发布者。发布说明里�
 
 - 只由一位玩家在游戏 1.0.7 版（Steam build 27480323）和 UE4SS v4.0.0 上测试过。游戏更新后可能失效；游戏出问题时请先移除 mod。
 - mod 从不修改存档，只是像手动拖动一样移动矿石，结果由游戏照常存档。
-- 测试还不多的情况：多个仓库房间、在集市购买时自动腾位。
+- 测试还不多的情况：多个仓库房间、放不下时自动腾位。
+- 自动腾位有一个例外：工作台上的矿石旁边还有切下来的小块时，如果直接换另一块矿石，放不放得下由游戏自己决定。先把工作台上的矿石放回仓库，再拿另一块就行。
 - 界面语言跟随游戏，支持英文和简体中文，其他语言显示英文。想翻译的话，复制每个 mod 里 `Scripts\texts.lua` 的 `en` 部分，改成游戏的语言代码（`de`、`fr`、`ja` 等）再翻译即可。
 - exe 里包含原样的 [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)（MIT 许可，见 `ue4ss\LICENSE`），只是在 `mods.txt` 里关掉了它自带的示例 mod，这也是测试时用的设置。
 

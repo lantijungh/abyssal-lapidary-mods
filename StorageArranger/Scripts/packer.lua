@@ -8,10 +8,12 @@
 --
 -- solve{ U=, V=, items = { {id=, du=, dv=, key=}, ... }, blocked = { {u=, v=}, ... },
 --        turn     = may items be turned by 90 degrees,
---        need     = { du=, dv= } a new item that has to fit in as well, at the end if possible (optional),
+--        need     = { {du=, dv=}, ... } new items that have to fit in as well, at the end if possible (optional),
 --        layouts  = how many layouts to try, up to three times as many while nothing fits,
---        pause    = called after each of them (both optional) }
---   -> { placed = { [id] = {u=, v=, du=, dv=, turned=} }, need = {u=, v=, du=, dv=}, cost=, layouts= }   or nil, reason
+--        seed     = another number gives other layouts,
+--        pause    = called after each of them (all three optional) }
+--   -> { placed = { [id] = {u=, v=, du=, dv=, turned=} }, need = { {u=, v=, du=, dv=}, ... }, cost=, layouts= }
+--      or nil, reason
 -- key: number, low values belong close to line 0. Items with equal keys may trade places over the whole stretch of lines
 -- they share; among equal footprints the order of the list decides then.
 
@@ -65,7 +67,7 @@ function M.solve(o)
 
   local items, area = {}, 0
   for i, it in ipairs(o.items) do items[i] = { it = it, a = it.du, b = it.dv, key = it.key, seq = i, turn = o.turn } end
-  if o.need then items[#items + 1] = { a = o.need.du, b = o.need.dv, key = math.huge, seq = #items + 1, turn = true, new = true } end
+  for k, w in ipairs(o.need or {}) do items[#items + 1] = { a = w.du, b = w.dv, key = math.huge, seq = #items + 1, turn = true, new = k } end
   local n = #items
   for _, e in ipairs(items) do
     if e.turn and e.a < e.b then e.a, e.b = e.b, e.a end
@@ -91,7 +93,7 @@ function M.solve(o)
     local lo, hi = line(before), line(before + sum)
     for k = i, j - 1 do
       local e = items[k]
-      local id = e.new and "new" or e.a * 100 + e.b
+      local id = (e.new and "new " or "") .. e.a .. "x" .. e.b
       local kind = kinds[id]
       if not kind then
         C = C + 1
@@ -193,7 +195,7 @@ function M.solve(o)
     sequence(function(e) return math.max(e.a, e.b) * 100 + math.min(e.a, e.b) end),
     sequence(function(e) return math.min(e.a, e.b) * 100 + math.max(e.a, e.b) end),
   }
-  local state = 20261221
+  local state = 20261221 + (o.seed or 0)
   local function rnd(k) state = (state * 1103515245 + 12345) & 0x7fffffff; return (state >> 8) % k + 1 end
 
   -- the best of the plain orders, each with free, crosswise and lengthwise pieces
@@ -235,7 +237,7 @@ function M.solve(o)
   if not best then return nil, "no layout found" end
   lay(bestSeq, bestTurn)
 
-  local placed, new = {}, nil
+  local placed, new = {}, {}
   for c = 1, C do
     local kind = list[c]
     local slots = {}
@@ -243,7 +245,7 @@ function M.solve(o)
     table.sort(slots, function(a, b) if a.u ~= b.u then return a.u < b.u end return a.v < b.v end)
     for s, e in ipairs(kind.items) do
       local p = slots[s]
-      if e.new then new = p else p.turned = p.du ~= e.it.du; placed[e.it.id] = p end
+      if e.new then new[e.new] = p else p.turned = p.du ~= e.it.du; placed[e.it.id] = p end
     end
   end
   return { placed = placed, need = new, cost = best, layouts = count }
@@ -253,23 +255,27 @@ end
 function M.verify(o, r)
   local used, n = {}, 0
   for _, c in ipairs(o.blocked or {}) do used[c.u * o.V + c.v] = "blocked" end
+  local function put(p, id)
+    if p.u < 0 or p.v < 0 or p.u + p.du > o.U or p.v + p.dv > o.V then return "out of bounds: " .. id end
+    for u = p.u, p.u + p.du - 1 do for v = p.v, p.v + p.dv - 1 do
+      if used[u * o.V + v] then return "overlap at " .. u .. "," .. v end
+      used[u * o.V + v] = id
+    end end
+  end
   for _, it in ipairs(o.items) do
     local p = r.placed[it.id]
     if not p then return "missing: " .. tostring(it.id) end
     n = n + 1
     local same, turned = p.du == it.du and p.dv == it.dv, p.du == it.dv and p.dv == it.du
     if not (p.turned and turned and o.turn or not p.turned and same) then return "size changed: " .. tostring(it.id) end
-    if p.u < 0 or p.v < 0 or p.u + p.du > o.U or p.v + p.dv > o.V then return "out of bounds: " .. tostring(it.id) end
-    for u = p.u, p.u + p.du - 1 do for v = p.v, p.v + p.dv - 1 do
-      if used[u * o.V + v] then return "overlap at " .. u .. "," .. v end
-      used[u * o.V + v] = it.id
-    end end
+    local bad = put(p, tostring(it.id))
+    if bad then return bad end
   end
-  local p, w = r.need, o.need
-  if w then
-    if not p or not (p.du == w.du and p.dv == w.dv or p.du == w.dv and p.dv == w.du) then return "no place for the new item" end
-    if p.u < 0 or p.v < 0 or p.u + p.du > o.U or p.v + p.dv > o.V then return "out of bounds: new item" end
-    for u = p.u, p.u + p.du - 1 do for v = p.v, p.v + p.dv - 1 do if used[u * o.V + v] then return "overlap at " .. u .. "," .. v end end end
+  for k, w in ipairs(o.need or {}) do
+    local p = r.need[k]
+    if not p or not (p.du == w.du and p.dv == w.dv or p.du == w.dv and p.dv == w.du) then return "no place for new item " .. k end
+    local bad = put(p, "new item " .. k)
+    if bad then return bad end
   end
   local placed = 0
   for _ in pairs(r.placed) do placed = placed + 1 end
