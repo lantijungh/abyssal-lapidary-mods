@@ -51,7 +51,6 @@ To check that it works, open `Win64\ue4ss\UE4SS.log` and look for `[StorageArran
 - Not tested much yet: several storage rooms, and making room when buying at the bazaar.
 - Language follows the game: English and Simplified Chinese. Other languages fall back to English. To translate, copy the `en` part of `Scripts\texts.lua` in each mod and name it after the game's language code (`de`, `fr`, `ja` ...).
 - The package with UE4SS contains [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) (MIT license, see `ue4ss\LICENSE`) unchanged, except that its example mods are switched off in `mods.txt`. That is the setup these mods were tested with.
-- These mods were written with Claude Code, an AI coding tool, and tested in the game.
 
 License: MIT, see [LICENSE](LICENSE).
 
@@ -108,6 +107,5 @@ License: MIT, see [LICENSE](LICENSE).
 - 测试还不多的情况：多个仓库房间、在集市购买时自动腾位。
 - 界面语言跟随游戏，支持英文和简体中文，其他语言显示英文。想翻译的话，复制每个 mod 里 `Scripts\texts.lua` 的 `en` 部分，改成游戏的语言代码（`de`、`fr`、`ja` 等）再翻译即可。
 - 带 UE4SS 的包里包含原样的 [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)（MIT 许可，见 `ue4ss\LICENSE`），只是在 `mods.txt` 里关掉了它自带的示例 mod，这也是测试时用的设置。
-- 这两个 mod 是用 AI 编程工具 Claude Code 编写的，并在游戏里实际测试过。
 
 许可：MIT，见 [LICENSE](LICENSE)。
