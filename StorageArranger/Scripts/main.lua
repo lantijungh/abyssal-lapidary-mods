@@ -1,21 +1,21 @@
 -- StorageArranger for Abyssal Lapidary (GCMC, UE 5.7), needs UE4SS v4.
 -- Works inside the storage page's own auto-arrange:
---   Auto-Sort, F7      sorts the room the way the game's panel says and keeps the free cells together in one block
+--   Auto-Sort, F7      sorts the room the way the game's panel says, in neat rows; no space is set aside for new ore
+--                      again on a sorted room: the other way round, ascending and descending in turn
 --   two new buttons    undo and redo, also Ctrl+Z and Ctrl+Y (Ctrl+F7 undoes too)
 --   settings panel     direction, sorting, "make room" and ignored cells are the game's own and are respected; the new
 --                      group switches smart packing (off: the game's own way), turning, making room when buying
---   line below         free cells, the largest free block, and what arranging would make of it
---   buying             an ore that does not fit but would after packing: the storage is packed as you pay for it
+--   line below         free cells, and what the last click did
+--   buying             an ore that does not fit but would after sorting: the storage is sorted as you pay for it
 -- The words are in texts.lua and follow the game's language.
 -- Save files are never touched; only the running game's storage layout changes.
 
 local CONFIG = {
   Key = Key.F7,
-  Layouts = 1200,          -- layouts tried for one arrangement, about 30 ms of work
+  Layouts = 1200,          -- layouts tried for one arrangement, about 50 ms of work for 50 ores and 200 ms for 240
   SliceMs = 2,             -- of that per frame, so that the game does not stutter
   GlideSeconds = 0.32,     -- how long ores slide to their new places, 0 = jump
   UndoSteps = 20,
-  PurchaseLayouts = 2500,  -- when buying: how hard to look before saying "no room"
 }
 
 local src = debug.getinfo(1, "S").source:gsub("^@", "")
@@ -58,7 +58,7 @@ end
 
 ---------------------------------------------------------------- options, kept in a small file next to this mod
 
-local OPTIONS = { smart = true, turn = true, buy = true }
+local OPTIONS = { smart = true, turn = true, buy = true, down = false } -- down: the last sorting was a descending one
 M.options = OPTIONS
 
 local function loadOptions()
@@ -73,7 +73,7 @@ end
 local function saveOptions()
   local f = io.open(ROOT .. "options.txt", "w")
   if not f then log("could not save the options") return end
-  for _, k in ipairs({ "smart", "turn", "buy" }) do f:write(k, "=", OPTIONS[k] and "1" or "0", "\n") end
+  for _, k in ipairs({ "smart", "turn", "buy", "down" }) do f:write(k, "=", OPTIONS[k] and "1" or "0", "\n") end
   f:close()
 end
 
@@ -132,22 +132,30 @@ function M.overlaps(W, H, list)
 end
 local overlaps = M.overlaps
 
--- free cells and the most useful free block (width, height) of a layout
-function M.freeBlock(W, H, list)
-  local rows, free = {}, W * H
-  for x = 0, W - 1 do rows[x] = 0 end
-  for _, it in ipairs(list) do
-    free = free - it.w * it.h
-    for x = it.x, it.x + it.w - 1 do rows[x] = rows[x] | ((1 << it.h) - 1) << it.y end
-  end
-  local _, w, h = packer.emptyBlock(rows, W, H)
-  return free, w, h
+function M.freeCells(W, H, list)
+  local free = W * H
+  for _, it in ipairs(list) do free = free - it.w * it.h end
+  return free
+end
+
+local history = {} -- by room: { undo = { layout, ... }, redo = { layout, ... }, rule = the last sorting's }
+local function past(st)
+  local room = st:GetFullName()
+  history[room] = history[room] or { undo = {}, redo = {} }
+  return history[room]
+end
+
+-- true: descending. The way of the last sorting stays until a click finds nothing left to do, see M.plan and work; a rule
+-- that was just chosen starts with ascending.
+local function direction(st)
+  local rule = past(st).rule
+  return OPTIONS.down and (rule == nil or rule == st.AutoArrangeRule)
 end
 
 -- everything that decides how the room would be arranged
 local function signature(st, extra)
   local t = { st:GetFullName(), st.StorageSize.X, st.StorageSize.Y, st.AutoArrangeRule, st.AutoArrangeStartDirection,
-    tostring(st.bAutoArrangeMakeRoom), tostring(OPTIONS.turn), extra or "" }
+    tostring(st.bAutoArrangeMakeRoom), tostring(OPTIONS.turn), tostring(direction(st)), extra or "" }
   for _, it in ipairs(readItems(st)) do t[#t + 1] = it.id .. it.x .. "," .. it.y .. "," .. it.w .. "," .. it.h end
   local cells = st.AutoArrangeIgnoredCells
   for k = 1, #cells do t[#t + 1] = cells[k].X .. ":" .. cells[k].Y end
@@ -176,15 +184,17 @@ local function compare(a, b)
 end
 
 -- The game's order, read off its own arrangements: ores for the present request (low priority numbers) first, then size
--- if "make room" is on, then the chosen rule. Ties go by name, quality and price, so that arranging twice changes
+-- if "make room" is on, then the chosen rule. The game sorts colors and minerals up and everything else down; here down
+-- decides, and only about the rule. Ties go by name, quality and price, so that arranging twice the same way changes
 -- nothing. Returns the list sorted; items that are equal by the rule itself share a key.
-function M.sort(list, infos, rule, room)
+function M.sort(list, infos, rule, room, down)
   for _, it in ipairs(list) do
     local e, area = infos[it.id] or NOTHING, it.w * it.h
-    local by = rule == QUALITY and -e.quality or rule == GEM_RANK and -e.rank or rule == HUE and e.color
-      or rule == MINERAL and e.mineral or rule == PRICE and -e.price or -area
-    it.main = { e.priority, room and -area or 0, by }
-    it.rest = { rule == HUE and e.hue or 0, rule == PRICE and -area or 0, e.name, -e.quality, -e.price, it.id }
+    local by = rule == QUALITY and e.quality or rule == GEM_RANK and e.rank or rule == HUE and e.color
+      or rule == MINERAL and e.mineral or rule == PRICE and e.price or area
+    local sign = down and -1 or 1
+    it.main = { e.priority, room and rule ~= SIZE and -area or 0, sign * by }
+    it.rest = { rule == HUE and sign * e.hue or 0, rule == PRICE and -area or 0, e.name, -e.quality, -e.price, it.id }
   end
   table.sort(list, function(a, b)
     local r = compare(a.main, b.main)
@@ -217,12 +227,12 @@ local function fromLines(side, W, H, u, v, du, dv)
 end
 
 -- the puzzle for the packer: what may move, in the wanted order, and what has to stay.
--- need = { w=, h= } also keeps a place for an ore that is about to be added
-local function puzzle(st, infos, need)
+-- need = { w=, h= } also finds a place for an ore that is about to be added, behind the others if possible
+local function puzzle(st, infos, down, need)
   local W, H, side = st.StorageSize.X, st.StorageSize.Y, st.AutoArrangeStartDirection
   local upright = side == TOP or side == BOTTOM
-  local o = { U = upright and H or W, V = upright and W or H, items = {}, blocked = {}, turn = OPTIONS.turn, room = st.bAutoArrangeMakeRoom,
-    layouts = need and CONFIG.PurchaseLayouts or CONFIG.Layouts, need = need and { du = need.w, dv = need.h } }
+  local o = { U = upright and H or W, V = upright and W or H, items = {}, blocked = {}, turn = OPTIONS.turn,
+    layouts = CONFIG.Layouts, need = need and { du = need.w, dv = need.h } }
   local now, locked, movable = readItems(st), {}, {}
   local function block(x, y) local u, v = toLines(side, W, H, x, y, 1, 1); o.blocked[#o.blocked + 1] = { u = u, v = v } end
   local cells = st.AutoArrangeIgnoredCells
@@ -234,11 +244,11 @@ local function puzzle(st, infos, need)
       for y = it.y, it.y + it.h - 1 do for x = it.x, it.x + it.w - 1 do if not locked[y * W + x] then block(x, y) end end end
     else movable[#movable + 1] = { id = it.id, w = it.w, h = it.h } end
   end
-  for k, it in ipairs(M.sort(movable, infos, st.AutoArrangeRule, o.room)) do
+  for k, it in ipairs(M.sort(movable, infos, st.AutoArrangeRule, st.bAutoArrangeMakeRoom, down)) do
     local _, _, du, dv = toLines(side, W, H, 0, 0, it.w, it.h)
     o.items[k] = { id = it.id, du = du, dv = dv, key = it.key }
   end
-  return { o = o, now = now, W = W, H = H, side = side }
+  return { o = o, now = now, W = W, H = H, side = side, down = down }
 end
 
 -- the packer's answer as places in the grid
@@ -258,22 +268,27 @@ local function read(c, r, why)
   end
   bad = overlaps(c.W, c.H, target)
   if bad then return nil, "invalid plan: " .. bad end
-  local free, w, h = M.freeBlock(c.W, c.H, target)
-  return { now = c.now, target = target, moved = moved, free = free, w = w, h = h }
+  return { now = c.now, target = target, moved = moved, down = c.down, free = M.freeCells(c.W, c.H, target) }
 end
 
 -- in one go: when buying, and for F7 away from the storage page
 function M.plan(st, pawn, need)
   local infos, rule = {}, st.AutoArrangeRule
   for id, ore in pairs(actors(st)) do infos[id] = sortInfo(pawn, ore, rule) end
-  local c = puzzle(st, infos, need)
-  return read(c, packer.solve(c.o))
+  local function try(down)
+    local c = puzzle(st, infos, down, need)
+    return read(c, packer.solve(c.o))
+  end
+  local down = direction(st)
+  local p, why = try(down)
+  if need or p and p.moved > 0 then return p, why end
+  return try(not down) or p, why -- sorted that way already: turn it round
 end
 
 -- a little per frame: first the game's opinion on every ore, then the packing. Only the packing runs in a coroutine,
 -- because UE4SS functions cannot be called from inside one.
 local function startJob(st, sig)
-  S.job = { sig = sig, st = st, rule = st.AutoArrangeRule, infos = {} }
+  S.job = { sig = sig, st = st, rule = st.AutoArrangeRule, down = direction(st), infos = {} }
 end
 local function work(ms)
   local j = S.job
@@ -288,7 +303,7 @@ local function work(ms)
     j.asked = true
   end
   if not j.co then
-    j.c = puzzle(j.st, j.infos)
+    j.c = puzzle(j.st, j.infos, j.down)
     j.c.o.pause = function() if os.clock() > j.stop then coroutine.yield() end end
     j.co = coroutine.create(packer.solve)
   end
@@ -296,6 +311,11 @@ local function work(ms)
   if not ok then error(r, 0) end
   if coroutine.status(j.co) ~= "dead" then return end
   local plan, reason = read(j.c, r, why)
+  if not j.first and not (plan and plan.moved > 0) then -- sorted that way already: turn it round
+    j.first, j.down, j.co = { plan, reason }, not j.down, nil
+    return
+  end
+  if not plan and j.first then plan, reason = j.first[1], j.first[2] end
   S.job, S.plan, S.reason, S.planned = nil, plan, reason, j.sig
 end
 
@@ -388,12 +408,6 @@ end
 
 ---------------------------------------------------------------- arrange, undo, redo
 
-local history = {} -- by room: { undo = { layout, ... }, redo = { layout, ... } }
-local function past(st)
-  local room = st:GetFullName()
-  history[room] = history[room] or { undo = {}, redo = {} }
-  return history[room]
-end
 local function remember(st, layout)
   local h = past(st)
   h.redo = {}
@@ -408,14 +422,16 @@ local function say(s, bad)
   if S then S.note = { text = s, bad = bad, till = os.clock() + (bad and 5 or 3.5) } end
 end
 
-local function rest(free, w, h) return free == 0 and T.noneLeft or T.largest:format(w, h) end
+local function rest(free) return free == 0 and T.noneLeft or "" end
 
 local function carryOut(st, pawn, p, smooth)
-  if p.moved == 0 then say(T.sorted .. rest(p.free, p.w, p.h)) return end
+  if p.moved == 0 then say(T.sorted .. rest(p.free)) return end
   local ok, why = M.apply(st, pawn, p.target, smooth)
   if not ok then say(why, true) return end
   remember(st, p.now)
-  say(T.moved:format(p.moved) .. rest(p.free, p.w, p.h))
+  past(st).rule = st.AutoArrangeRule
+  if OPTIONS.down ~= p.down then OPTIONS.down = p.down; saveOptions() end
+  say((p.down and T.movedDown or T.movedUp):format(p.moved) .. rest(p.free))
 end
 
 -- the game's own arrangement, with undo and the slide added
@@ -432,7 +448,7 @@ local function original(st, pawn)
   if moved == 0 then say(T.originalSame) return end
   remember(st, before)
   if S then startGlide(st, pawn, actors(st), from, after, steps) end
-  say(T.originalMoved:format(moved) .. rest(M.freeBlock(st.StorageSize.X, st.StorageSize.Y, after)))
+  say(T.originalMoved:format(moved) .. rest(M.freeCells(st.StorageSize.X, st.StorageSize.Y, after)))
 end
 
 function M.arrange()
@@ -696,13 +712,7 @@ local function refresh(now)
   if S.note and now > S.note.till then S.note = nil end
   local s, color = "", CREAM
   if S.note then s, color = S.note.text, S.note.bad and RED or GOLD
-  elseif S.free then
-    if S.free == 0 then s = T.full else
-      s = T.free:format(S.free, S.w, S.h)
-      local p = OPTIONS.smart and S.planned == S.sig and S.plan
-      if p and p.moved > 0 and packer.usefulness(p.w, p.h, 0) > packer.usefulness(S.w, S.h, 0) * 1.02 then s = s .. T.better:format(p.w, p.h) end
-    end
-  end
+  elseif S.free then s = S.free == 0 and T.full or T.free:format(S.free) end
   show("line", s, function(v) S.line:SetText(FText(v)) end)
   show("color", color, function(v) S.line:SetColorAndOpacity({ SpecifiedColor = v, ColorUseRule = 0 }) end)
   show("box", s == "" and COLLAPSED or NO_CLICKS, function(v) S.lineBox:SetVisibility(v) end)
@@ -777,7 +787,7 @@ function M.tick()
       if sig ~= S.sig then
         S.sig, S.since, S.room = sig, now, st:GetFullName()
         if S.job and S.job.sig ~= sig then S.job = nil end
-        S.free, S.w, S.h = M.freeBlock(st.StorageSize.X, st.StorageSize.Y, readItems(st))
+        S.free = M.freeCells(st.StorageSize.X, st.StorageSize.Y, readItems(st))
       end
       if OPTIONS.smart and S.planned ~= sig and not S.job and (S.go or now - S.since > 0.4 and not glide) then startJob(st, sig) end
     end
