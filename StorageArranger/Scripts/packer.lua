@@ -41,12 +41,6 @@ local function low(x) -- place of the lowest set bit
 end
 local function ones(x) local n = 0; while x ~= 0 do x = x & (x - 1); n = n + 1 end; return n end
 
--- A long thin strip has many cells but takes no rock, so blocks count fully only from 4 cells width.
-function M.usefulness(du, dv, V)
-  local s, l = math.min(du, dv), math.max(du, dv)
-  return du * dv * math.min(1, s / 4) * (1 + 0.04 * s / l) * (dv == V and s >= 3 and 1.06 or 1)
-end
-
 -- first place, counted from line 0, where du lines have dv free cells next to each other
 local function find(rows, U, full, first, du, dv)
   for u = first, U - du do
@@ -56,23 +50,6 @@ local function find(rows, U, full, first, du, dv)
     for _ = 2, dv do f = f & (f >> 1) end
     if f ~= 0 then return u, low(f) end
   end
-end
-
--- the most useful empty rectangle; rows[u] has a bit set for every used cell of line u
-function M.emptyBlock(rows, U, V)
-  local full, best, bu, bv = (1 << V) - 1, 0, 0, 0
-  for u0 = 0, U - 1 do
-    local used = 0
-    for u1 = u0, U - 1 do
-      used = used | rows[u1]
-      local f, run = ~used & full, 0
-      if f == 0 then break end
-      while f ~= 0 do f = f & (f >> 1); run = run + 1 end
-      local s = M.usefulness(u1 - u0 + 1, run, V)
-      if s > best then best, bu, bv = s, u1 - u0 + 1, run end
-    end
-  end
-  return best, bu, bv
 end
 
 function M.solve(o)

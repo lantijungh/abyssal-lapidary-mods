@@ -4,7 +4,7 @@
 --   two new buttons    undo and redo, also Ctrl+Z and Ctrl+Y (Ctrl+F7 undoes too)
 --   settings panel     direction, sorting, "make room" and ignored cells are the game's own and are respected; the new
 --                      group switches smart packing (off: the game's own way), turning, making room when buying
---   line below         free cells, the largest free block, and what arranging would make of it
+--   line below         free cells, and what the last click did
 --   buying             an ore that does not fit but would after sorting: the storage is sorted as you pay for it
 -- The words are in texts.lua and follow the game's language.
 -- Save files are never touched; only the running game's storage layout changes.
@@ -131,16 +131,10 @@ function M.overlaps(W, H, list)
 end
 local overlaps = M.overlaps
 
--- free cells and the most useful free block (width, height) of a layout
-function M.freeBlock(W, H, list)
-  local rows, free = {}, W * H
-  for x = 0, W - 1 do rows[x] = 0 end
-  for _, it in ipairs(list) do
-    free = free - it.w * it.h
-    for x = it.x, it.x + it.w - 1 do rows[x] = rows[x] | ((1 << it.h) - 1) << it.y end
-  end
-  local _, w, h = packer.emptyBlock(rows, W, H)
-  return free, w, h
+function M.freeCells(W, H, list)
+  local free = W * H
+  for _, it in ipairs(list) do free = free - it.w * it.h end
+  return free
 end
 
 -- everything that decides how the room would be arranged
@@ -257,8 +251,7 @@ local function read(c, r, why)
   end
   bad = overlaps(c.W, c.H, target)
   if bad then return nil, "invalid plan: " .. bad end
-  local free, w, h = M.freeBlock(c.W, c.H, target)
-  return { now = c.now, target = target, moved = moved, free = free, w = w, h = h }
+  return { now = c.now, target = target, moved = moved, free = M.freeCells(c.W, c.H, target) }
 end
 
 -- in one go: when buying, and for F7 away from the storage page
@@ -407,14 +400,14 @@ local function say(s, bad)
   if S then S.note = { text = s, bad = bad, till = os.clock() + (bad and 5 or 3.5) } end
 end
 
-local function rest(free, w, h) return free == 0 and T.noneLeft or T.largest:format(w, h) end
+local function rest(free) return free == 0 and T.noneLeft or "" end
 
 local function carryOut(st, pawn, p, smooth)
-  if p.moved == 0 then say(T.sorted .. rest(p.free, p.w, p.h)) return end
+  if p.moved == 0 then say(T.sorted .. rest(p.free)) return end
   local ok, why = M.apply(st, pawn, p.target, smooth)
   if not ok then say(why, true) return end
   remember(st, p.now)
-  say(T.moved:format(p.moved) .. rest(p.free, p.w, p.h))
+  say(T.moved:format(p.moved) .. rest(p.free))
 end
 
 -- the game's own arrangement, with undo and the slide added
@@ -431,7 +424,7 @@ local function original(st, pawn)
   if moved == 0 then say(T.originalSame) return end
   remember(st, before)
   if S then startGlide(st, pawn, actors(st), from, after, steps) end
-  say(T.originalMoved:format(moved) .. rest(M.freeBlock(st.StorageSize.X, st.StorageSize.Y, after)))
+  say(T.originalMoved:format(moved) .. rest(M.freeCells(st.StorageSize.X, st.StorageSize.Y, after)))
 end
 
 function M.arrange()
@@ -695,13 +688,7 @@ local function refresh(now)
   if S.note and now > S.note.till then S.note = nil end
   local s, color = "", CREAM
   if S.note then s, color = S.note.text, S.note.bad and RED or GOLD
-  elseif S.free then
-    if S.free == 0 then s = T.full else
-      s = T.free:format(S.free, S.w, S.h)
-      local p = OPTIONS.smart and S.planned == S.sig and S.plan
-      if p and p.moved > 0 and packer.usefulness(p.w, p.h, 0) > packer.usefulness(S.w, S.h, 0) * 1.02 then s = s .. T.better:format(p.w, p.h) end
-    end
-  end
+  elseif S.free then s = S.free == 0 and T.full or T.free:format(S.free) end
   show("line", s, function(v) S.line:SetText(FText(v)) end)
   show("color", color, function(v) S.line:SetColorAndOpacity({ SpecifiedColor = v, ColorUseRule = 0 }) end)
   show("box", s == "" and COLLAPSED or NO_CLICKS, function(v) S.lineBox:SetVisibility(v) end)
@@ -776,7 +763,7 @@ function M.tick()
       if sig ~= S.sig then
         S.sig, S.since, S.room = sig, now, st:GetFullName()
         if S.job and S.job.sig ~= sig then S.job = nil end
-        S.free, S.w, S.h = M.freeBlock(st.StorageSize.X, st.StorageSize.Y, readItems(st))
+        S.free = M.freeCells(st.StorageSize.X, st.StorageSize.Y, readItems(st))
       end
       if OPTIONS.smart and S.planned ~= sig and not S.job and (S.go or now - S.since > 0.4 and not glide) then startJob(st, sig) end
     end

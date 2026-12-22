@@ -14,15 +14,13 @@ return {
     -- the new group in the settings panel
     group = "Enhancements",
     -- the line below the bar
-    free = "%d cells free · largest space %d×%d",
-    better = ", %d×%d after sorting",
+    free = "%d cells free",
     full = "Storage is full",
-    -- after arranging; one of the first four with one of the last two behind it
+    -- after arranging; the storage may be full as well
     moved = "Moved %d",
     sorted = "Already sorted",
     originalMoved = "Original Auto-Sort: moved %d",
     originalSame = "Original Auto-Sort: nothing changed",
-    largest = " · largest space %d×%d",
     noneLeft = " · storage is full",
     noBetter = "No better layout found, nothing moved",
     -- after undo and redo
@@ -60,14 +58,12 @@ return {
     turn = "允许旋转矿石（智能摆放时）",
     buy = "买原石放不下时，自动整理腾出位置",
     group = "整理增强",
-    free = "空 %d 格 · 最大空位 %d×%d",
-    better = "，整理后 %d×%d",
+    free = "空 %d 格",
     full = "仓库已满",
     moved = "已整理 %d 件",
     sorted = "已经整理好了",
     originalMoved = "原版整理：移动 %d 件",
     originalSame = "原版整理：没有变化",
-    largest = " · 最大空位 %d×%d",
     noneLeft = "，仓库是满的",
     noBetter = "没有找到更好的摆法，保持原样",
     undoDone = "已撤销",

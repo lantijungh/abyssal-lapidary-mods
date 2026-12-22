@@ -12,7 +12,7 @@ Makes the storage page's own **Auto-Sort** button smarter:
 - **Neat rows, few gaps.** It tries many variations of the game's order and keeps the one that stays closest to your sort rule, has the fewest gaps between the ores and ends in a clean edge. No space is set aside: the free cells are simply what is left behind the last ore.
 - **Undo and redo.** Two new buttons next to Auto-Sort, or Ctrl+Z / Ctrl+Y (up to 20 steps per room).
 - **Ore slides** to its new place instead of jumping.
-- **Free-space line** below the bar, for example "28 cells free · largest space 13×2, 4×7 after sorting".
+- **Free-space line** below the bar, for example "28 cells free".
 - **Enhancements** group in the Auto-Sort settings, with three switches:
   - Smart packing. Turn it off to use the game's original Auto-Sort (undo still works).
   - Allow rotating ore.
@@ -69,7 +69,7 @@ License: MIT, see [LICENSE](LICENSE).
 - **排得整齐，空隙少。** 在原版顺序的基础上尝试很多种摆法，选出最符合排序规则、矿石之间空隙最少、边缘最整齐的一种。不会特意腾出一块空地，空位就是最后一件矿石后面剩下的地方。
 - **撤销和重做。** 按钮在“自动整理”旁边，也可以按 Ctrl+Z / Ctrl+Y（每个仓库最多 20 步）。
 - **矿石会滑动**到新位置，不是瞬间跳过去。
-- **空位提示**显示在工具栏下方，例如“空 28 格 · 最大空位 13×2，整理后 4×7”。
+- **空位提示**显示在工具栏下方，例如“空 28 格”。
 - 整理设置里多了一组 **“整理增强”**，有三个开关：
   - 智能摆放。关掉就用原版算法（仍可撤销）。
   - 允许旋转矿石。
