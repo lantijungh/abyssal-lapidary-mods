@@ -10,6 +10,7 @@ Makes the storage page's own **Auto-Sort** button smarter:
 
 - **Same rules as the game.** It uses the settings in the game's Auto-Sort panel: stacking direction, sort rule, *Clear Space* and the cells you excluded. Ore for a current commission comes first, just like in the game.
 - **Neat rows, few gaps.** It tries many variations of the game's order and keeps the one that stays closest to your sort rule, has the fewest gaps between the ores and ends in a clean edge. No space is set aside: the free cells are simply what is left behind the last ore.
+- **Ascending and descending.** Click Auto-Sort once for ascending, again for descending, and so on. When something has changed in between, for example a new ore, the next click tidies up in the same direction first. Ore for a commission stays in front, and with *Clear Space* on, large ore stays ahead of small ore unless you sort by size. Smart packing has to be on.
 - **Undo and redo.** Two new buttons next to Auto-Sort, or Ctrl+Z / Ctrl+Y (up to 20 steps per room).
 - **Ore slides** to its new place instead of jumping.
 - **Free-space line** below the bar, for example "28 cells free".
@@ -67,6 +68,7 @@ License: MIT, see [LICENSE](LICENSE).
 
 - **规则和原版一致。** 使用原版整理面板里的设置：堆叠方向、排序规则、“腾空”和忽略整理的格子。当前委托需要的矿石排在最前，和原版相同。
 - **排得整齐，空隙少。** 在原版顺序的基础上尝试很多种摆法，选出最符合排序规则、矿石之间空隙最少、边缘最整齐的一种。不会特意腾出一块空地，空位就是最后一件矿石后面剩下的地方。
+- **升序和降序。** 点一次“自动整理”是升序，再点一次是降序，循环切换。中间仓库有变化时（比如放进了新矿石），下一次点击会先按原来的方向整理好。委托需要的矿石始终在最前；打开“腾空”时，除非按大小排序，大件始终排在小件前面。需要打开“智能摆放”。
 - **撤销和重做。** 按钮在“自动整理”旁边，也可以按 Ctrl+Z / Ctrl+Y（每个仓库最多 20 步）。
 - **矿石会滑动**到新位置，不是瞬间跳过去。
 - **空位提示**显示在工具栏下方，例如“空 28 格”。

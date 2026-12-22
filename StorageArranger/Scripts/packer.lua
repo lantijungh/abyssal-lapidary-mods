@@ -8,7 +8,6 @@
 --
 -- solve{ U=, V=, items = { {id=, du=, dv=, key=}, ... }, blocked = { {u=, v=}, ... },
 --        turn     = may items be turned by 90 degrees,
---        room     = a compact layout matters more than the order,
 --        need     = { du=, dv= } a new item that has to fit in as well, at the end if possible (optional),
 --        layouts  = how many layouts to try, up to three times as many while nothing fits,
 --        pause    = called after each of them (both optional) }
@@ -24,7 +23,7 @@ local DEPTH = 1.5 -- a cell farther out than necessary
 local GAP = 3 -- a free cell between the items instead of behind them
 local LOOSE = 1 -- a small piece without small neighbours
 local MIXED = 0.25 -- a cell of a piece that lies crosswise to the others of its size
-local JUMP = 2 -- a piece that was taken out of turn; keeps the order when the gain is not worth it
+local JUMP = 1 -- a cell of a piece that was taken out of turn; keeps the order when the gain is not worth it
 local EDGE = 1 -- a line that is in use, for each of its cells; keeps single pieces from sticking out
 local HEAT = 2 -- how much worse a layout may get at first while the search looks around
 local SMALL = 2 -- cells; pieces up to this size should lie next to each other
@@ -114,7 +113,7 @@ function M.solve(o)
     count = count + 1
     for u = 0, U - 1 do rows[u] = base[u]; small[u] = 0 end
     for c = 1, C do local kind = list[c]; kind.used, kind.from1, kind.from2 = 0, 0, 0 end
-    local failed, jumps, last = 0, 0, 0
+    local failed, jumps, last, size = 0, 0, 0, 0 -- last, size: key and cells of the piece before
     for k = 1, n do
       local kind, t = list[seq[k]], turn[k]
       local a, b = kind.a, kind.b
@@ -137,8 +136,8 @@ function M.solve(o)
         q[s + 1], q[s + 2], q[s + 3], q[s + 4] = u, v, du, dv
         kind.used = s + 4
         local key = kind.items[s // 4 + 1].key
-        if key < last then jumps = jumps + 1 end
-        last = key
+        if key < last then jumps = jumps + math.max(size, kind.area) end
+        last, size = key, kind.area
       else failed = failed + kind.area end
     end
     if failed > 0 then return nil, failed end
@@ -172,7 +171,7 @@ function M.solve(o)
       end
     end
     local loose = pieces < 2 and 0 or math.max(0, 1 - pairs_ / (2 * pieces - 2 * math.sqrt(pieces))) * pieces
-    return ORDER * far + (o.room and 2 or 1) * (DEPTH * deep + GAP * gaps + EDGE * V * lines) + LOOSE * loose + MIXED * mixed + JUMP * jumps
+    return ORDER * far + DEPTH * deep + GAP * gaps + EDGE * V * lines + LOOSE * loose + MIXED * mixed + JUMP * jumps
   end
 
   local function sequence(first)

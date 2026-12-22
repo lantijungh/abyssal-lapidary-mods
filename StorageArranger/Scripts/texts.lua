@@ -4,7 +4,7 @@
 return {
   en = {
     -- tooltips
-    arrange = "Sort Using the Current Settings (F7)",
+    arrange = "Sort Using the Current Settings (F7). Click Again to Switch Between Ascending and Descending",
     settings = "Auto-Sort Settings",
     undo = "Undo Sorting (Ctrl+Z)",
     redo = "Redo Sorting (Ctrl+Y)",
@@ -17,7 +17,8 @@ return {
     free = "%d cells free",
     full = "Storage is full",
     -- after arranging; the storage may be full as well
-    moved = "Moved %d",
+    movedUp = "Ascending: moved %d",
+    movedDown = "Descending: moved %d",
     sorted = "Already sorted",
     originalMoved = "Original Auto-Sort: moved %d",
     originalSame = "Original Auto-Sort: nothing changed",
@@ -50,7 +51,7 @@ return {
   },
 
   zh = {
-    arrange = "按设置整理仓库（F7）",
+    arrange = "按设置整理仓库（F7），再点一次切换升序和降序",
     settings = "整理设置",
     undo = "撤销整理（Ctrl+Z）",
     redo = "重做整理（Ctrl+Y）",
@@ -60,7 +61,8 @@ return {
     group = "整理增强",
     free = "空 %d 格",
     full = "仓库已满",
-    moved = "已整理 %d 件",
+    movedUp = "升序：已整理 %d 件",
+    movedDown = "降序：已整理 %d 件",
     sorted = "已经整理好了",
     originalMoved = "原版整理：移动 %d 件",
     originalSame = "原版整理：没有变化",
