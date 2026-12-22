@@ -2,11 +2,13 @@
 
 Two small UE4SS Lua mods for **Abyssal Lapidary** (Steam). [中文说明在下面](#中文说明).
 
-![Storage page with the new Auto-Sort controls](images/storage.jpg)
+![Smart Auto-Sort and Facet Planner: tidy storage, best-paying ore first](images/main-en.jpg)
 
 ## Smart Auto-Sort (StorageArranger)
 
 Makes the storage page's own **Auto-Sort** button smarter:
+
+![Illustration, sorted by size: before, ascending after the first click, descending after the second](images/order-en.jpg)
 
 - **Same rules as the game.** It uses the settings in the game's Auto-Sort panel: stacking direction, sort rule, *Clear Space* and the cells you excluded. Ore for a current commission comes first, just like in the game.
 - **Neat rows, few gaps.** It tries many variations of the game's order and keeps the one that stays closest to your sort rule, has the fewest gaps between the ores and ends in a clean edge. No space is set aside: the free cells are simply what is left behind the last ore.
@@ -20,6 +22,8 @@ Makes the storage page's own **Auto-Sort** button smarter:
   - Make room when buying. If an ore you buy does not fit, but would after sorting, the storage is sorted as you pay, with a place for the new ore. If no layout makes room, the purchase stops before you pay.
 - Hotkey: **F7** sorts, **Ctrl+F7** undoes. The switches are saved in `options.txt` in the mod's folder.
 
+![The Auto-Sort bar and settings in the game, with undo, redo and the Enhancements group](images/sort-en.jpg)
+
 ## Facet Planner (FacetPlanner)
 
 On the storage page that opens from the **Gem Faceting Table**:
@@ -30,6 +34,8 @@ On the storage page that opens from the **Gem Faceting Table**:
 - **In an ore's info window**: what each of your cuts would bring in.
 - **Best cut preselected** when you pick an ore. **Double-click** a row to start faceting it.
 - **F8** hides or shows everything.
+
+![The price list in the game: each ore with its best cut and price](images/facet-en.jpg)
 
 Prices are the game's own estimate for a cut with a score of 100, including your sale bonus. Your actual cutting score changes the final price. In testing, a real hand-in paid exactly the predicted amount.
 
@@ -62,9 +68,13 @@ License: MIT, see [LICENSE](LICENSE).
 
 《地渊珠宝匠》（Abyssal Lapidary）的两个 UE4SS Lua mod。
 
+![智能整理和刻面估价：矿石排整齐，先切最值钱的](images/main-zh.jpg)
+
 ### 智能整理（StorageArranger）
 
 让仓库页面原版的“自动整理”按钮更好用：
+
+![示意图，按大小排序：整理前、点一次升序、再点一次降序](images/order-zh.jpg)
 
 - **规则和原版一致。** 使用原版整理面板里的设置：堆叠方向、排序规则、“腾空”和忽略整理的格子。当前委托需要的矿石排在最前，和原版相同。
 - **排得整齐，空隙少。** 在原版顺序的基础上尝试很多种摆法，选出最符合排序规则、矿石之间空隙最少、边缘最整齐的一种。不会特意腾出一块空地，空位就是最后一件矿石后面剩下的地方。
@@ -78,6 +88,8 @@ License: MIT, see [LICENSE](LICENSE).
   - 购买时自动腾位。买的原石放不下、但整理后能放下时，付款的同时自动整理，并给新原石留好位置。如果怎么摆都放不下，会在付款前取消购买。
 - 快捷键：**F7** 整理，**Ctrl+F7** 撤销。开关状态保存在 mod 文件夹里的 `options.txt`。
 
+![游戏里的自动整理工具栏，带撤销和重做按钮](images/sort-zh.jpg)
+
 ### 刻面估价（FacetPlanner）
 
 在**宝石刻面台**打开的仓库页面里：
@@ -88,6 +100,8 @@ License: MIT, see [LICENSE](LICENSE).
 - **矿石信息窗口**里列出每种切法的价格。
 - 选矿石时**自动选好最佳切法**；**双击**列表中的一行直接开始刻面。
 - **F8** 显示或隐藏。
+
+![游戏里的估价列表：每块矿石的最佳切法和价格](images/facet-zh.jpg)
 
 价格是游戏自己对 100 分切割的估价，已经算上你的售价加成；实际切割分数会影响最终价格。测试中一次真实交付拿到的钱和预测的完全一样。
 
