@@ -43,9 +43,18 @@ Prices are the game's own estimate for a cut with a score of 100, including your
 
 Game folder: `...\steamapps\common\Abyssal Lapidary\GCMC\Binaries\Win64` (in Steam: right-click the game > Manage > Browse local files, then open `GCMC\Binaries\Win64`).
 
-**Easiest: you don't have UE4SS yet.** Download `...-with-UE4SS.zip` from [Releases](../../releases) and extract it into the `Win64` folder. Start the game.
+Pick a file from [Releases](../../releases), extract it into the `Win64` folder and start the game:
 
-**You already use UE4SS v4.** Download the zip without UE4SS and extract it into the `Win64` folder as well. It only adds `ue4ss\Mods\StorageArranger` and `ue4ss\Mods\FacetPlanner`. Each has an `enabled.txt`, so you don't need to edit `mods.txt`.
+| File | Contains | For |
+| --- | --- | --- |
+| `...SmartSort-FacetPlanner-...-with-UE4SS.zip` | both mods and UE4SS | **Easiest:** you don't have UE4SS yet |
+| `...SmartSort-FacetPlanner-....zip` | both mods | you already use UE4SS v4 |
+| `...SmartSort-....zip` | only Smart Auto-Sort | you already use UE4SS v4 |
+| `...FacetPlanner-....zip` | only Facet Planner | you already use UE4SS v4 |
+
+The zips without UE4SS only add files in `ue4ss\Mods`. Each mod has an `enabled.txt`, so you don't need to edit `mods.txt`. If you want only one mod and don't have UE4SS yet, take the first file and delete the folder of the other mod.
+
+**Update:** close the game and extract a zip without UE4SS over the old files. Your switches are kept.
 
 To check that it works, open `Win64\ue4ss\UE4SS.log` and look for `[StorageArranger] ready` and `[FacetPlanner] ready`.
 
@@ -109,9 +118,18 @@ License: MIT, see [LICENSE](LICENSE).
 
 游戏文件夹：`...\steamapps\common\Abyssal Lapidary\GCMC\Binaries\Win64`（在 Steam 里右键游戏 > 管理 > 浏览本地文件，再打开 `GCMC\Binaries\Win64`）。
 
-**还没装 UE4SS（最简单）：** 从 [Releases](../../releases) 下载带 `with-UE4SS` 的 zip，解压到 `Win64` 文件夹，然后启动游戏。
+从 [Releases](../../releases) 选一个文件，解压到 `Win64` 文件夹，然后启动游戏：
 
-**已经装了 UE4SS v4：** 下载不带 UE4SS 的 zip，同样解压到 `Win64` 文件夹。它只会添加 `ue4ss\Mods\StorageArranger` 和 `ue4ss\Mods\FacetPlanner`。两个文件夹里都有 `enabled.txt`，不用改 `mods.txt`。
+| 文件 | 内容 | 适合 |
+| --- | --- | --- |
+| `...SmartSort-FacetPlanner-...-with-UE4SS.zip` | 两个 mod 和 UE4SS | **最简单：** 还没装 UE4SS |
+| `...SmartSort-FacetPlanner-....zip` | 两个 mod | 已经装了 UE4SS v4 |
+| `...SmartSort-....zip` | 只有智能整理 | 已经装了 UE4SS v4 |
+| `...FacetPlanner-....zip` | 只有刻面估价 | 已经装了 UE4SS v4 |
+
+不带 UE4SS 的包只会在 `ue4ss\Mods` 里添加文件。每个 mod 都有 `enabled.txt`，不用改 `mods.txt`。如果只想要一个 mod，又还没装 UE4SS，就下载第一个文件，再删掉另一个 mod 的文件夹。
+
+**更新：** 退出游戏，把不带 UE4SS 的包解压覆盖旧文件，开关设置会保留。
 
 想确认是否生效，可以打开 `Win64\ue4ss\UE4SS.log`，找 `[StorageArranger] ready` 和 `[FacetPlanner] ready`。
 
