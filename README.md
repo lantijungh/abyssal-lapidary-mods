@@ -8,7 +8,7 @@ Small mods for **Abyssal Lapidary** (Steam), as a plain zip or with a manager th
 
 ## Much better smart auto-sort (StorageArranger)
 
-Makes the storage page's own **Auto-Sort** button smarter:
+The game already has Auto-Sort, with sort rules, commission ore first and *Clear Space*. All of that stays. The mod adds **undo and redo**, **ascending or descending order** and **room for new ore** when it only fits after sorting.
 
 ![Illustration, sorted by size: before, ascending after the first click, descending after the second](images/order-en.jpg)
 
@@ -27,6 +27,8 @@ Makes the storage page's own **Auto-Sort** button smarter:
 ![The Auto-Sort bar and settings in the game, with undo, redo and the Enhancements group](images/sort-en.jpg)
 
 ## Facet Planner (FacetPlanner)
+
+The game already estimates what each cut of an ore is worth. The mod puts **all your ores in one list**, best price first, and picks **the right ore for a commission**, with the hand-in price.
 
 On the storage page that opens from the **Gem Faceting Table**:
 
@@ -109,7 +111,7 @@ The mods are by **Lanti**, [MIT license](LICENSE). The manager in the one-click 
 
 ### 智能整理（StorageArranger）
 
-让仓库页面原版的“自动整理”按钮更好用：
+游戏自带整理，能选排序规则，委托要的矿石排在前面，还能“腾空”。这些都保留，模组再加上**撤销和重做**、**升序降序切换**，以及**放不下时自动腾位**。
 
 ![示意图，按大小排序：整理前、点一次升序、再点一次降序](images/order-zh.jpg)
 
@@ -128,6 +130,8 @@ The mods are by **Lanti**, [MIT license](LICENSE). The manager in the one-click 
 ![游戏里的自动整理工具栏，带撤销和重做按钮](images/sort-zh.jpg)
 
 ### 刻面估价（FacetPlanner）
+
+游戏自带估价，能看一块矿石用各种切法值多少钱。模组把**所有矿石放在一张表里比**，最值钱的排在最前面，还能**按委托挑矿石**，并显示交付价。
 
 在**宝石刻面台**打开的仓库页面里：
 
