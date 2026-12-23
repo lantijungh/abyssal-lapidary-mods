@@ -1,0 +1,34 @@
+地渊珠宝匠：智能整理 & 刻面估价（已带 UE4SS，不含 exe）
+
+安装：
+1. 完全退出游戏。
+2. 打开游戏文件夹：在 Steam 库里右键游戏，选“管理”，再选“浏览本地文件”。里面有 GCMC.exe。
+3. 把这个压缩包里的 GCMC 文件夹解压到那里，和已有的 GCMC 文件夹合并。
+4. 从 Steam 正常启动游戏。
+
+- 已经装过 UE4SS，或者已经装了别的 UE4SS 模组，请改用 SmartAutoSort-FacetPlanner.zip，它只有两个模组。用这一个会把你的 UE4SS 设置和 mods.txt 换掉。
+- 只想要一个模组：删掉 GCMC\Binaries\Win64\ue4ss\Mods 里的 StorageArranger（智能整理）或 FacetPlanner（刻面估价）文件夹。
+- 卸载：删掉 GCMC\Binaries\Win64 里的 dwmapi.dll 和 ue4ss 文件夹。别的模组也用 UE4SS 时，只删上面那两个文件夹。
+- 怎么用，看这两个文件夹里的 manual.txt。
+
+作者：Lanti
+主页：https://github.com/lantijungh/abyssal-lapidary-mods
+UE4SS v4.0.0 是开源软件，许可证在 GCMC\Binaries\Win64\ue4ss\LICENSE。
+
+
+Abyssal Lapidary: Smart Auto-Sort & Facet Planner (with UE4SS, without any exe)
+
+To install:
+1. Close the game completely.
+2. Open the game folder: right-click the game in your Steam library, "Manage", "Browse local files". GCMC.exe is in it.
+3. Unpack the folder GCMC from this zip there, so that it merges with the GCMC folder you have.
+4. Start the game from Steam as usual.
+
+- If you have UE4SS or other UE4SS mods already, use SmartAutoSort-FacetPlanner.zip instead, which has only the two mods. This one would replace your UE4SS settings and mods.txt.
+- To have only one of the mods, delete the folder StorageArranger (Smart Auto-Sort) or FacetPlanner (Facet Planner) in GCMC\Binaries\Win64\ue4ss\Mods.
+- To uninstall, delete dwmapi.dll and the folder ue4ss in GCMC\Binaries\Win64. If other mods use UE4SS, delete only the two folders above.
+- How to use them: see manual-en.txt in those two folders.
+
+Author: Lanti
+Home: https://github.com/lantijungh/abyssal-lapidary-mods
+UE4SS v4.0.0 is open source, its license is in GCMC\Binaries\Win64\ue4ss\LICENSE.
