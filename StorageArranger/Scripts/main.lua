@@ -907,6 +907,7 @@ local function open(pawn, pc)
   local page = pawn.WBP_Storage
   if not alive(page) then return end
   S = { pawn = pawn, pc = pc, page = page, pawnAt = pawn:GetAddress(), pageAt = page:GetAddress(), shown = {}, look = 0 }
+  pcall(function() ModRef:SetSharedVariable("StorageArranger", true) end) -- SortAnimation leaves the ores to us then
   language()
   takeOver(true)
   build()
