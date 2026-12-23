@@ -73,12 +73,19 @@ local function money(n)
   local s = tostring(math.floor(n + 0.5)):reverse():gsub("(%d%d%d)", "%1,"):reverse()
   return (s:gsub("^,", ""))
 end
--- width of a text, counted in Chinese characters
+-- width of a text in the game's font, counted in Chinese characters (rounded up a little)
+local WIDE = {}
+for w, letters in pairs({ [0.25] = " '", [0.35] = "!|j(),-./:;[\\]il·", [0.45] = '"IJft{}1?`r', [0.55] = "*sz$_acevxy", [0.6] = "#+<=>023456789SZ^gkoq~",
+  [0.7] = "EFLPTbdhnpuBCVXY", [0.8] = "AGKOQR&DNU", [0.85] = "Hw", [1] = "%@Mm", [1.1] = "W" }) do
+  for _, c in utf8.codes(letters) do WIDE[c] = w end
+end
 local function width(s)
   local w = 0
-  for _, c in utf8.codes(s) do w = w + (c > 0x2e80 and 1 or c == 32 and 0.25 or 0.5) end
+  for _, c in utf8.codes(s) do w = w + (WIDE[c] or c >= 0x2000 and 1 or 0.6) end
   return w
 end
+-- what fits into one line of the list in letters of this size, next to things that take up so much
+local function lineRoom(size, taken) return (CONFIG.Width + T.wider - 12 - taken) / (size * 4 / 3) end
 -- items side by side in lines of that width; a line ends between two items, or inside a long one after a comma. The game
 -- writes "、" between two minerals, in English too.
 local function wrap(items, room)
@@ -96,6 +103,13 @@ local function wrap(items, room)
     end
   end
   return out
+end
+
+-- the name of a request, between the two arrows; if it is too long there, what follows the colon goes below
+local function heading(s)
+  if width(s) <= lineRoom(T.nameSize, 44) then return s end
+  for _, colon in ipairs({ ":", "：" }) do s = s:gsub(colon .. "%s*", colon .. "\n", 1) end
+  return s
 end
 
 ---------------------------------------------------------------- game data
@@ -238,7 +252,7 @@ local function gemRequests(q, t, cuts)
         e.name = name.Result and without(name.Result:ToString(), T.dropTitle) or T.commission
         if e.type == REQUEST_JEWELRY then table.insert(onStone, 1, T.mainStone) end
         if e.type == REQUEST_GEM and unchecked > 0 then onStone[#onStone + 1] = T.unchecked:format(unchecked) end
-        e.cut, e.stone = wrap(onCut, 11), wrap(onStone, 12.5)
+        e.cut, e.stone = wrap(onCut, lineRoom(11, 8)), wrap(onStone, lineRoom(10, 8))
         list[#list + 1] = e
       end
     end
@@ -498,8 +512,7 @@ local function buildList(pc)
   local ui = { host = host, back = back, rows = {}, title = text(head, T.nameSize, GOLD), cut = text(col, 11, WHITE), note = text(col, 10, GREY, "Medium"), pages = text(foot, 10, WHITE, "Medium"), foot = text(col, 9, GREY, "Medium"),
     prev = arrow(head, "‹", function() M.nextRequest(-1) end), next = arrow(head, "›", function() M.nextRequest(1) end),
     up = arrow(foot, "‹", function() M.turnPage(-1) end), down = arrow(foot, "›", function() M.turnPage(1) end) }
-  ui.title:SetTextOverflowPolicy(1)
-  ui.cut:SetAutoWrapText(true); ui.note:SetAutoWrapText(true)
+  for _, tb in ipairs({ ui.title, ui.cut, ui.note }) do tb:SetAutoWrapText(true) end
   for _, tb in ipairs({ ui.title, ui.cut, ui.note, ui.pages, ui.foot }) do tb:SetJustification(1) end
   put(head, ui.prev.w, { v = CENTER }); put(head, ui.title, { fill = true, v = CENTER }); put(head, ui.next.w, { v = CENTER })
   put(foot, ui.up.w, { v = CENTER }); put(foot, ui.pages, { fill = true, v = CENTER }); put(foot, ui.down.w, { v = CENTER })
@@ -547,7 +560,7 @@ local function drawList(pc)
   S.page = math.min(S.page, pages)
   local from = (S.page - 1) * CONFIG.Rows
   local m = S.mode
-  set(ui.title, m.name)
+  set(ui.title, heading(m.name))
   set(ui.cut, m.cut or ""); show(ui.cut, (m.cut or "") ~= "")
   set(ui.note, m.id == "any" and (S.ready and not choice and #S.modes > 1 and T.nothingFits or T.highest) or m.stone)
   show(ui.note, m.id == "any" or m.stone ~= "")
@@ -960,7 +973,7 @@ end
 function M.toggle() if M.page() then hidden = not hidden end end
 function M.state() return S end
 function M.stop() close(); if undo then restore() end end
-for k, v in pairs({ language = language, gemRequests = gemRequests, wish = wish, alive = alive, ownedCuts = ownedCuts, describe = describe, estimate = estimate, saleFactor = saleFactor, missing = missing, rank = rank, money = money, wrap = wrap, same = same, cache = cache }) do M[k] = v end
+for k, v in pairs({ language = language, gemRequests = gemRequests, wish = wish, alive = alive, ownedCuts = ownedCuts, describe = describe, estimate = estimate, saleFactor = saleFactor, missing = missing, rank = rank, money = money, wrap = wrap, heading = heading, lineRoom = lineRoom, same = same, cache = cache }) do M[k] = v end
 
 if not FACET_PLANNER_LIBRARY then
   local function safe(fn)
