@@ -1,19 +1,19 @@
-# Makes the downloads. Nothing in them is packed into an exe: every file lies in the zip as it is.
-#   .\one-click\build.ps1 -Manager <AbyssalLapidaryModsManager.exe> [-OutDir <folder>], default ..\dist
-# The manager has to be 2.3.0 or newer, in the folder it was unpacked to: https://github.com/lantijungh/abyssal-lapidary-mods-manager/releases
-#   SmartAutoSort-FacetPlanner-with-UE4SS.zip   both mods and UE4SS, to be unpacked into the game folder; no exe
-#   SmartAutoSort-FacetPlanner.zip              both mods, for players who have UE4SS already
-#   SortAnimation.zip                           the sort animation alone, likewise; Smart Auto-Sort has it built in
-#   *-OneClick.zip                              the manager, UE4SS and the mod or mods in one folder: unpack it, open the manager and click Play
+# Makes the downloads: plain zips without any exe.
+#   .\packaging\build.ps1 -UE4SS <folder> [-OutDir <folder>], default ..\dist
+# UE4SS is the folder of that name beside AbyssalLapidaryModsManager.exe, from https://github.com/lantijungh/abyssal-lapidary-mods-manager/releases
+#   SmartAutoSort.zip, FacetPlanner.zip, SortAnimation.zip   one mod each, for the manager or for players who have UE4SS already
+#   SmartAutoSort-FacetPlanner.zip                           two mods in one, likewise; SortAnimation is not in it, StorageArranger has that built in
+#   SmartAutoSort-FacetPlanner-with-UE4SS.zip                the same two and UE4SS, to be unpacked into the game folder
 # For a new version of a mod, raise "version" in its mod.json: the manager then updates older versions without asking.
-# built-in.txt lists the versions from before there was a mod.json. unpack-me.txt goes into the zip without an exe.
+# unpack-me.txt goes into the zip with UE4SS.
 # ASCII only on purpose: Windows PowerShell reads scripts without BOM in the system code page.
-param([Parameter(Mandatory = $true)][string]$Manager, [string]$OutDir)
+param([Parameter(Mandatory = $true)][string]$UE4SS, [string]$OutDir)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
 $root = Split-Path $PSScriptRoot
 if (-not $OutDir) { $OutDir = Join-Path $root 'dist' }
-$Manager = (Resolve-Path -LiteralPath $Manager).ProviderPath
+$UE4SS = (Resolve-Path -LiteralPath $UE4SS).ProviderPath
+if (-not (Test-Path -LiteralPath "$UE4SS\dwmapi.dll")) { throw "dwmapi.dll is not in $UE4SS" }
 $OutDir = (New-Item -ItemType Directory -Force $OutDir).FullName
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ('lapidary-mods-' + [Guid]::NewGuid().ToString('N'))
 
@@ -35,26 +35,17 @@ try {
   # with UE4SS, laid out like the game folder
   $win = "$tmp\full\GCMC\Binaries\Win64"
   New-Item -ItemType Directory $win | Out-Null
-  Copy-Item -Path "$(Split-Path $Manager)\UE4SS\*" -Destination $win -Recurse
+  Copy-Item -Path "$UE4SS\*" -Destination $win -Recurse
   foreach ($id in $both) { Copy-Mod $id "$win\ue4ss\Mods" }
   $text = [IO.File]::ReadAllText("$PSScriptRoot\unpack-me.txt").Replace("`r`n", "`n").Replace("`n", "`r`n")
   [IO.File]::WriteAllText("$tmp\full\SmartAutoSort-FacetPlanner-README.txt", $text, (New-Object Text.UTF8Encoding $true))
   New-Zip "$tmp\full" "$OutDir\SmartAutoSort-FacetPlanner-with-UE4SS.zip"
 
   # the mods alone
-  foreach ($id in $both) { Copy-Mod $id "$tmp\mods\ue4ss\Mods" }
-  New-Zip "$tmp\mods" "$OutDir\SmartAutoSort-FacetPlanner.zip"
-  Copy-Mod 'SortAnimation' "$tmp\animation\ue4ss\Mods"
-  New-Zip "$tmp\animation" "$OutDir\SortAnimation.zip"
-
-  # with the manager
   foreach ($e in @('SmartAutoSort', 'StorageArranger'), @('FacetPlanner', 'FacetPlanner'), @('SortAnimation', 'SortAnimation'), @('SmartAutoSort-FacetPlanner', 'StorageArranger', 'FacetPlanner')) {
     $name, $mods = $e
-    $stage = "$tmp\$name"
-    foreach ($id in $mods) { Copy-Mod $id "$stage\ue4ss\Mods" }
-    Copy-Item -LiteralPath "$PSScriptRoot\built-in.txt" -Destination $stage
-    $said = & $Manager /pack $stage "$OutDir\$name-OneClick.zip" /one-click | Out-String
-    if ($LASTEXITCODE -ne 0) { throw "the manager says: $said" }
+    foreach ($id in $mods) { Copy-Mod $id "$tmp\$name\ue4ss\Mods" }
+    New-Zip "$tmp\$name" "$OutDir\$name.zip"
   }
   Get-ChildItem -LiteralPath $OutDir -Filter *.zip | Select-Object Name, Length, @{ n = 'SHA256'; e = { (Get-FileHash -LiteralPath $_.FullName).Hash.ToLower() } } | Format-List
 }
