@@ -8,8 +8,6 @@ Small mods for **Abyssal Lapidary** (Steam), as a plain zip or with a manager th
 
 ## Much better smart auto-sort (StorageArranger)
 
-The mod manager lists it as Smart Auto-Sort.
-
 Makes the storage page's own **Auto-Sort** button smarter:
 
 ![Illustration, sorted by size: before, ascending after the first click, descending after the second](images/order-en.jpg)

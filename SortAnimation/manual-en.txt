@@ -5,6 +5,6 @@ Click the game's own Auto-Sort button in the storage: the ore slides to its new 
 - It only adds the animation. The sorting is the game's own, with the same result as without the mod.
 - No keys, no new buttons. It never edits save files.
 - To make it faster or slower, change "seconds" in options.txt in the folder of the mod. An update does not change it.
-- Together with Smart Auto-Sort: they do not conflict, and nothing slides twice. Smart Auto-Sort has the same animation
-  built in. While it is switched on it plays the animation, and this mod does nothing. Switch it off or uninstall it, and
-  this mod takes over. So one of the two is enough.
+- Together with Much better smart auto-sort: they do not conflict, and nothing slides twice. Much better smart auto-sort
+  has the same animation built in. While it is switched on it plays the animation, and this mod does nothing. Switch it
+  off or uninstall it, and this mod takes over. So one of the two is enough.

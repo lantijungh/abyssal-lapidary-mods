@@ -1,7 +1,7 @@
 {
   "id": "StorageArranger",
   "title": "智能整理",
-  "title_en": "Smart Auto-Sort",
+  "title_en": "Much better smart auto-sort",
   "version": "1.2.1",
   "author": "Lanti",
   "description": "仓库自动整理、撤销重做、放不下时自动腾位",

@@ -16,7 +16,7 @@
 UE4SS v4.0.0 是开源软件，许可证在 GCMC\Binaries\Win64\ue4ss\LICENSE。
 
 
-Abyssal Lapidary: Smart Auto-Sort & Facet Planner (with UE4SS, without any exe)
+Abyssal Lapidary: Much better smart auto-sort & Facet Planner (with UE4SS, without any exe)
 
 To install:
 1. Close the game completely.
@@ -25,7 +25,7 @@ To install:
 4. Start the game from Steam as usual.
 
 - If you have UE4SS or other UE4SS mods already, use SmartAutoSort-FacetPlanner.zip instead, which has only the two mods. This one would replace your UE4SS settings and mods.txt.
-- To have only one of the mods, delete the folder StorageArranger (Smart Auto-Sort) or FacetPlanner (Facet Planner) in GCMC\Binaries\Win64\ue4ss\Mods.
+- To have only one of the mods, delete the folder StorageArranger (Much better smart auto-sort) or FacetPlanner (Facet Planner) in GCMC\Binaries\Win64\ue4ss\Mods.
 - To uninstall, delete dwmapi.dll and the folder ue4ss in GCMC\Binaries\Win64. If other mods use UE4SS, delete only the two folders above.
 - How to use them: see manual-en.txt in those two folders.
 
