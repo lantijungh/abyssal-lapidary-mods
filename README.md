@@ -28,7 +28,7 @@ The game already has Auto-Sort, with sort rules, commission ore first and *Clear
 
 ## Facet Planner (FacetPlanner)
 
-The game already estimates what each cut of an ore is worth. The mod puts **all your ores in one list**, best price first, and picks **the right ore for a commission**, with the hand-in price.
+The game already estimates what each cut of an ore is worth. The mod puts **the ores of the storage room you are looking at in one list**, best price first, and picks **the right ore for a commission**, with the hand-in price.
 
 On the storage page that opens from the **Gem Faceting Table**:
 
@@ -131,7 +131,7 @@ The mods are by **Lanti**, [MIT license](LICENSE). The manager in the one-click 
 
 ### 刻面估价（FacetPlanner）
 
-游戏自带估价，能看一块矿石用各种切法值多少钱。模组把**所有矿石放在一张表里比**，最值钱的排在最前面，还能**按委托挑矿石**，并显示交付价。
+游戏自带估价，能看一块矿石用各种切法值多少钱。模组把**当前仓库里的矿石放在一张表里比**，最值钱的排在最前面，还能**按委托挑矿石**，并显示交付价。
 
 在**宝石刻面台**打开的仓库页面里：
 
