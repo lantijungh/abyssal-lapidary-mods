@@ -19,6 +19,17 @@ local CONFIG = {
   Width = 196, Top = 140, -- the list: it sits in the empty right margin
 }
 local ROOT = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*[\\/])[Ss]cripts[\\/]")
+-- Started from the Workshop folder, where another mod such as WorkshopLoader runs what the player has subscribed to? Then
+-- a copy in the game folder comes first, also one that is switched off or of an older version: twice at a time is no good.
+do
+  local library = ROOT:match("^(.*[\\/])workshop[\\/]content[\\/]3797790[\\/]")
+  local copy = library and io.open(library .. "common/Abyssal Lapidary/GCMC/Binaries/Win64/ue4ss/Mods/FacetPlanner/Scripts/main.lua", "r")
+  if copy then
+    copy:close()
+    print("[FacetPlanner] the copy in the game folder is used, the one from the Workshop stays off\n")
+    return
+  end
+end
 local TEXTS = dofile(ROOT .. "Scripts/texts.lua")
 local T, spoken = TEXTS.en, nil -- the words in use, and the game language they are for
 local M = { CONFIG = CONFIG, texts = TEXTS }
