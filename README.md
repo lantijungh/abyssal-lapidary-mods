@@ -1,12 +1,14 @@
-# Abyssal Lapidary: Smart Auto-Sort & Facet Planner
+# Abyssal Lapidary: Much better smart auto-sort & Facet Planner
 
 Small mods for **Abyssal Lapidary** (Steam), as a plain zip or with a manager that installs them and starts the game. [中文说明在下面](#中文说明).
 
 **[Download the latest release](../../releases/latest)**
 
-![Smart Auto-Sort and Facet Planner: tidy storage, best-paying ore first](images/main-en.jpg)
+![Much better smart auto-sort and Facet Planner: tidy storage, best-paying ore first](images/main-en.jpg)
 
-## Smart Auto-Sort (StorageArranger)
+## Much better smart auto-sort (StorageArranger)
+
+The mod manager lists it as Smart Auto-Sort.
 
 Makes the storage page's own **Auto-Sort** button smarter:
 
@@ -45,7 +47,7 @@ Prices are the game's own estimate for a cut with a score of 100, including your
 
 For players who want to keep the game's own Auto-Sort. It changes one thing: the ore slides to its new place instead of jumping there. The result is the same as without the mod, and there are no new buttons and no keys. To make it faster or slower, change `seconds` in `options.txt` in the mod's folder.
 
-**Together with Smart Auto-Sort:** one of the two is enough, because Smart Auto-Sort has this animation built in. If you install both, they do not conflict and nothing slides twice. While Smart Auto-Sort is switched on it plays the animation, and Auto-Sort Animation does nothing. This works with every version of Smart Auto-Sort.
+**Together with Much better smart auto-sort:** one of the two is enough, because Much better smart auto-sort has this animation built in. If you install both, they do not conflict and nothing slides twice. While Much better smart auto-sort is switched on it plays the animation, and Auto-Sort Animation does nothing. This works with every version of Much better smart auto-sort.
 
 ## Install
 
@@ -83,7 +85,7 @@ To check that the mods work, open `Win64\ue4ss\UE4SS.log` and look for `[Storage
 
 ## Feedback
 
-Report a problem or an idea [on GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/issues), or in the comments on the Steam Workshop: [Smart Auto-Sort](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996286), [Facet Planner](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996316). In the manager, **Feedback** at the bottom has the same links and copies the version info for you. If you like the mods, a thumbs-up there or a star here helps others find them.
+Report a problem or an idea [on GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/issues), or in the comments on the Steam Workshop: [Much better smart auto-sort](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996286), [Facet Planner](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996316). In the manager, **Feedback** at the bottom has the same links and copies the version info for you. If you like the mods, a thumbs-up there or a star here helps others find them.
 
 ## Building the downloads
 
