@@ -24,7 +24,7 @@ The game already has Auto-Sort, with sort rules, commission ore first and *Clear
   - Make room for new ore. When an ore is about to go into the storage and does not fit, but would after sorting, the storage is sorted first, with a place for the new ore. This works for everything that puts ore into the storage: buying, the workbench, the machines, the display cabinets, auctions, and ore that people bring you. If no layout makes room, the game refuses as usual; a purchase stops before you pay. Undo works here, too.
 - Hotkey: **F7** sorts, **Ctrl+F7** undoes. The switches are saved in `options.txt` in the mod's folder.
 
-![The Auto-Sort bar and settings in the game, with undo, redo and the Enhancements group](images/sort-en.jpg)
+![The Auto-Sort settings in the game: the Enhancements group on the right is added by the mod](images/sort-en.jpg)
 
 ## Facet Planner (FacetPlanner)
 
@@ -39,7 +39,9 @@ On the storage page that opens from the **Gem Faceting Table**:
 - **Best cut preselected** when you pick an ore. **Double-click** a row to start faceting it.
 - **F8** hides or shows everything.
 
-![The price list in the game: each ore with its best cut and price](images/facet-en.jpg)
+![In the game: prices and ranks on the ores, and the list with the best cut for each](images/facet-en.jpg)
+
+![In the game: with a commission chosen, ores that don't fit are dimmed; the window of an ore lists the price of each cut](images/facet-request-en.jpg)
 
 Prices are the game's own estimate for a cut with a score of 100, including your sale bonus. Your actual cutting score changes the final price. In testing, a real hand-in paid exactly the predicted amount.
 
@@ -132,7 +134,7 @@ The mods are by **Lanti**, [MIT license](LICENSE).
   - 放不下时自动腾位。矿石要放进仓库、放不下、但整理后能放下时，会先自动整理，给新矿石留好位置。所有往仓库里放东西的途径都有效：买原石、工作台、各种机器、展示柜、拍卖，还有别人送来的矿石。如果怎么摆都放不下，就和原版一样放不进去；买原石的话会在付款前取消。这样的整理同样可以撤销。
 - 快捷键：**F7** 整理，**Ctrl+F7** 撤销。开关状态保存在 mod 文件夹里的 `options.txt`。
 
-![游戏里的自动整理工具栏，带撤销和重做按钮](images/sort-zh.jpg)
+![游戏里的整理设置，最右边的“整理增强”是模组加的](images/sort-zh.jpg)
 
 ### 刻面估价（FacetPlanner）
 
@@ -147,7 +149,9 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 - 选矿石时**自动选好最佳切法**；**双击**列表中的一行直接开始刻面。
 - **F8** 显示或隐藏。
 
-![游戏里的估价列表：每块矿石的最佳切法和价格](images/facet-zh.jpg)
+![游戏里的画面：矿石上标着价格和名次，右侧列表写出每块矿石最值钱的切法](images/facet-zh.jpg)
+
+![游戏里的画面：按委托筛选的列表，和一块矿石各种切法的售价](images/facet-request-zh.jpg)
 
 价格是游戏自己对 100 分切割的估价，已经算上你的售价加成；实际切割分数会影响最终价格。测试中一次真实交付拿到的钱和预测的完全一样。
 
