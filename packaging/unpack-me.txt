@@ -1,4 +1,4 @@
-地渊珠宝匠：智能整理 & 刻面估价（已带 UE4SS，不含 exe）
+地渊珠宝匠：更好的整理 & 刻面估价（已带 UE4SS，不含 exe）
 
 安装：
 1. 完全退出游戏。
@@ -7,7 +7,7 @@
 4. 从 Steam 正常启动游戏。
 
 - 已经装过 UE4SS，或者已经装了别的 UE4SS 模组，请改用 SmartAutoSort-FacetPlanner.zip，它只有两个模组。用这一个会把你的 UE4SS 设置和 mods.txt 换掉。
-- 只想要一个模组：删掉 GCMC\Binaries\Win64\ue4ss\Mods 里的 StorageArranger（智能整理）或 FacetPlanner（刻面估价）文件夹。
+- 只想要一个模组：删掉 GCMC\Binaries\Win64\ue4ss\Mods 里的 StorageArranger（更好的整理）或 FacetPlanner（刻面估价）文件夹。
 - 卸载：删掉 GCMC\Binaries\Win64 里的 dwmapi.dll 和 ue4ss 文件夹。别的模组也用 UE4SS 时，只删上面那两个文件夹。
 - 怎么用，看这两个文件夹里的 manual.txt。
 

@@ -6,6 +6,7 @@ Ctrl+Y              Redo
 
 - It uses the sort rule, the stacking direction and "Clear Space" from the game's Auto-Sort settings. Ore for a
   current commission comes first.
+- Sorting is animated: the ore slides to its new place.
 - The settings have a new group "Enhancements": smart packing, allow rotating ore, make room for new ore. Turn smart
   packing off to get the original Auto-Sort back.
 - Make room for new ore: when ore does not fit into the storage, but would after sorting, the storage is sorted first.

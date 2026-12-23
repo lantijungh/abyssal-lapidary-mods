@@ -8,7 +8,7 @@ Small mods for **Abyssal Lapidary** (Steam), best installed with the [Mods Manag
 
 ## Much better smart auto-sort (StorageArranger)
 
-The game already has Auto-Sort, with sort rules, commission ore first and *Clear Space*. All of that stays. The mod adds **undo and redo**, **ascending or descending order** and **room for new ore** when it only fits after sorting.
+The game already has Auto-Sort, with sort rules, commission ore first and *Clear Space*. All of that stays. The mod adds **undo and redo**, **ascending or descending order**, **room for new ore** when it only fits after sorting, and **an animation**: the ore slides to its new place.
 
 ![Illustration, sorted by size: before, ascending after the first click, descending after the second](images/order-en.jpg)
 
@@ -114,11 +114,11 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 
 **[下载最新版](../../releases/latest)**
 
-![智能整理和刻面估价：矿石排整齐，先切最值钱的](images/main-zh.jpg)
+![更好的整理和刻面估价：矿石排整齐，先切最值钱的](images/main-zh.jpg)
 
-### 智能整理（StorageArranger）
+### 更好的整理（StorageArranger）
 
-游戏自带整理，能选排序规则，委托要的矿石排在前面，还能“腾空”。这些都保留，模组再加上**撤销和重做**、**升序降序切换**，以及**放不下时自动腾位**。
+游戏自带整理，能选排序规则，委托要的矿石排在前面，还能“腾空”。这些都保留，模组再加上**撤销和重做**、**升序降序切换**、**放不下时自动腾位**，还有**整理动画**：矿石会滑到新位置。
 
 ![示意图，按大小排序：整理前、点一次升序、再点一次降序](images/order-zh.jpg)
 
@@ -159,7 +159,7 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 
 适合想继续用原版“自动整理”的玩家。它只改一处：矿石会滑到新位置，不再一下子跳过去。整理结果和不装模组时一样，没有新按钮，也没有按键。想快一点或慢一点，改模组文件夹里 `options.txt` 的 `seconds`。
 
-**和智能整理一起装：** 装一个就够了，智能整理自带这个动画。两个都装也不会冲突，矿石不会滑两次：智能整理开着时由它来放动画，整理动画什么都不做。智能整理的每个版本都适用。
+**和“更好的整理”一起装：** 装一个就够了，“更好的整理”自带这个动画。两个都装也不会冲突，矿石不会滑两次：“更好的整理”开着时由它来放动画，“整理动画”什么都不做。“更好的整理”的每个版本都适用。
 
 ### 安装
 
@@ -175,7 +175,7 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 
 | 文件 | 适合谁 |
 | --- | --- |
-| `SmartAutoSort.zip`、`FacetPlanner.zip`、`SortAnimation.zip` | 每个只有一个模组：智能整理、刻面估价、整理动画。在用管理器，或者已经装了 UE4SS v4 |
+| `SmartAutoSort.zip`、`FacetPlanner.zip`、`SortAnimation.zip` | 每个只有一个模组：更好的整理、刻面估价、整理动画。在用管理器，或者已经装了 UE4SS v4 |
 | `SmartAutoSort-FacetPlanner.zip` | 前两个模组放在一起，其他同上 |
 | `SmartAutoSort-FacetPlanner-with-UE4SS.zip` | 不想用管理器，也没有装过别的模组。前两个模组加 UE4SS |
 
@@ -202,7 +202,7 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 
 ### 反馈
 
-遇到问题或者有建议，可以[在 GitHub 上反馈](https://github.com/lantijungh/abyssal-lapidary-mods/issues)，也可以在创意工坊留言：[智能整理](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996286)、[刻面估价](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996316)。管理器窗口下方的“反馈和评价”里有同样的链接，还能复制版本信息。觉得好用的话，在创意工坊点个赞，或者在这里点个星标，能让更多人看到。
+遇到问题或者有建议，可以[在 GitHub 上反馈](https://github.com/lantijungh/abyssal-lapidary-mods/issues)，也可以在创意工坊留言：[更好的整理](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996286)、[刻面估价](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996316)。管理器窗口下方的“反馈和评价”里有同样的链接，还能复制版本信息。觉得好用的话，在创意工坊点个赞，或者在这里点个星标，能让更多人看到。
 
 ### 自己制作这些文件
 
