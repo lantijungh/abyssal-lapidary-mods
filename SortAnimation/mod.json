@@ -1,0 +1,11 @@
+{
+  "id": "SortAnimation",
+  "title": "整理动画",
+  "title_en": "Auto-Sort Animation",
+  "version": "1.0.0",
+  "author": "Lanti",
+  "description": "点原版的自动整理，矿石会滑到新位置。智能整理已自带",
+  "description_en": "Ore slides when you auto-sort. Smart Auto-Sort has it too",
+  "homepage": "https://github.com/lantijungh/abyssal-lapidary-mods",
+  "settings": ["options.txt"]
+}

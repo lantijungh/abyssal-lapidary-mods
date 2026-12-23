@@ -1,0 +1,4 @@
+# 矿石滑到新位置用的秒数。数字越小越快，0 就是没有动画。保存后重新打开仓库页面就生效。
+# How many seconds the ore takes to slide into place. Smaller is faster, 0 means no animation.
+# Save this file and open the storage page again.
+seconds=0.32

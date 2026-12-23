@@ -3,7 +3,8 @@
 # The manager has to be 2.3.0 or newer, in the folder it was unpacked to: https://github.com/lantijungh/abyssal-lapidary-mods-manager/releases
 #   SmartAutoSort-FacetPlanner-with-UE4SS.zip   both mods and UE4SS, to be unpacked into the game folder; no exe
 #   SmartAutoSort-FacetPlanner.zip              both mods, for players who have UE4SS already
-#   *-OneClick.zip                              the manager, UE4SS and the mods in one folder: unpack it, open the manager and click Play
+#   SortAnimation.zip                           the sort animation alone, likewise; Smart Auto-Sort has it built in
+#   *-OneClick.zip                              the manager, UE4SS and the mod or mods in one folder: unpack it, open the manager and click Play
 # For a new version of a mod, raise "version" in its mod.json: the manager then updates older versions without asking.
 # built-in.txt lists the versions from before there was a mod.json. unpack-me.txt goes into the zip without an exe.
 # ASCII only on purpose: Windows PowerShell reads scripts without BOM in the system code page.
@@ -43,9 +44,11 @@ try {
   # the mods alone
   foreach ($id in $both) { Copy-Mod $id "$tmp\mods\ue4ss\Mods" }
   New-Zip "$tmp\mods" "$OutDir\SmartAutoSort-FacetPlanner.zip"
+  Copy-Mod 'SortAnimation' "$tmp\animation\ue4ss\Mods"
+  New-Zip "$tmp\animation" "$OutDir\SortAnimation.zip"
 
   # with the manager
-  foreach ($e in @('SmartAutoSort', 'StorageArranger'), @('FacetPlanner', 'FacetPlanner'), @('SmartAutoSort-FacetPlanner', 'StorageArranger', 'FacetPlanner')) {
+  foreach ($e in @('SmartAutoSort', 'StorageArranger'), @('FacetPlanner', 'FacetPlanner'), @('SortAnimation', 'SortAnimation'), @('SmartAutoSort-FacetPlanner', 'StorageArranger', 'FacetPlanner')) {
     $name, $mods = $e
     $stage = "$tmp\$name"
     foreach ($id in $mods) { Copy-Mod $id "$stage\ue4ss\Mods" }
