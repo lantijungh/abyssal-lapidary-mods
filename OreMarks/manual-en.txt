@@ -8,8 +8,9 @@ Right click   on an ore in the storage: a menu with all labels. Click one to put
               or add labels of your own at the bottom, up to nine in all. You can also right click a label in the line at
               the bottom of the storage to rename it
 
-- The keys work at the merchant's, in the storage and on the workbench. If several ores are selected in the storage, all
-  of them get the label.
+- The keys work in the storage and on the workbench. If several ores are selected in the storage, all of them get the
+  label.
+- At the merchants the keys do not work properly yet: buy the ore first, then label it in the storage.
 - In the storage every labelled ore shows its label in the upper right corner. The line at the bottom has all labels and
   counts their ores. Click a label to see only its ores, click it again to see all.
 - Leave the name empty when you rename a label: the first four get their old name back, one of your own is deleted.

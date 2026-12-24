@@ -57,9 +57,9 @@ Prices are the game's own estimate for a cut with a score of 100, including your
 
 ## Ore Marks (OreMarks)
 
-Put a label on an ore when you buy it, and in the storage you still know what it was for.
+Put a label on your ore, and you still know later what you bought it for.
 
-- **Four labels:** `1` Crush, `2` Careful, `3` Commission, `4` Keep. Point at an ore and press the key. Press it again to take the label off. The keys work at the merchant's, in the storage and on the workbench.
+- **Four labels:** `1` Crush, `2` Careful, `3` Commission, `4` Keep. Point at an ore and press the key. Press it again to take the label off. The keys work in the storage and on the workbench. At the merchants they do not work properly yet: buy the ore first, then label it in the storage.
 - **Right click** an ore in the storage for a menu with all labels. You can rename them there and add your own, up to nine in all.
 - **In the storage** every label is shown on its ore. The line at the bottom counts them. Click a label there to see only its ores.
 - **Cut an ore**, and the pieces keep its label. Pieces from the crusher lose "Crush".
@@ -118,7 +118,7 @@ To check that the mods work, open `Win64\ue4ss\UE4SS.log` and look for `[Storage
 - Tested on game version 1.0.7 (Steam build 27480323) with UE4SS v4.0.0, by one player. A game update can break it; if the game misbehaves, remove the mods first.
 - The mods never edit save files. They move ore the way you would by hand, and the game saves the result as usual.
 - Not tested much yet: several storage rooms, making room for new ore, Ore Marks and Jewellery Lock, which are new.
-- Not seen in the game yet: the Russian, Korean and Traditional Chinese texts.
+- Not tried in the game yet: the Russian, Korean and Traditional Chinese texts, and labelling an ore on the workbench.
 - Making room has one gap: when you swap the ore on the workbench for another one while loose pieces lie around it, the game decides on its own what fits. Put the ore back into the storage first, then take the other one.
 - Language follows the game: English, Simplified and Traditional Chinese, Russian and Korean. Other languages fall back to English. To translate, copy the `en` part of `Scripts\texts.lua` in each mod and name it after the game's language code (`de`, `fr`, `ja` ...). Corrections are welcome too, please open an issue.
 - `SmartAutoSort-FacetPlanner-with-UE4SS.zip` contains [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) (MIT license, see `ue4ss\LICENSE`) unchanged, except that its example mods are switched off in `mods.txt`. That is the setup these mods were tested with.
@@ -200,9 +200,9 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 
 ### 矿石标记（OreMarks）
 
-买矿时贴个标签，放进仓库以后还知道当初买来做什么。
+给矿石贴个标签，过多久都知道当初买来做什么。
 
-- **自带四个标签：** 1 粉碎、2 精雕、3 委托、4 收藏。鼠标指着矿石按数字键就贴上，再按一次撕掉。矿商那里、仓库里、矿石加工台上都能用。
+- **自带四个标签：** 1 粉碎、2 精雕、3 委托、4 收藏。鼠标指着矿石按数字键就贴上，再按一次撕掉。仓库里、矿石加工台上都能用。在商人那里还不好用：先买下，放进仓库再贴。
 - **右键点仓库里的矿石**，弹出标签菜单。可以改名，也可以加自己的标签，一共最多九个。
 - **仓库里**，标签直接显示在矿石上。底下一排写着每种有几块，点一个就只亮出这一类。
 - **矿石切开以后**，碎块还带着原来的标签。从破碎机里出来的会去掉“粉碎”。
@@ -261,7 +261,7 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 - 只由一位玩家在游戏 1.0.7 版（Steam build 27480323）和 UE4SS v4.0.0 上测试过。游戏更新后可能失效；游戏出问题时请先移除 mod。
 - mod 从不修改存档，只是像手动拖动一样移动矿石，结果由游戏照常存档。
 - 测试还不多的情况：多个仓库房间、放不下时自动腾位，还有刚做好的矿石标记和首饰上锁。
-- 还没在游戏里看过的：俄语、韩语和繁体中文的界面。
+- 还没在游戏里试过的：俄语、韩语和繁体中文的界面，还有在矿石加工台上贴标签。
 - 自动腾位有一个例外：工作台上的矿石旁边还有切下来的小块时，如果直接换另一块矿石，放不放得下由游戏自己决定。先把工作台上的矿石放回仓库，再拿另一块就行。
 - 界面语言跟随游戏，支持英文、简体中文、繁体中文、俄语和韩语，其他语言显示英文。想翻译的话，复制每个 mod 里 `Scripts\texts.lua` 的 `en` 部分，改成游戏的语言代码（`de`、`fr`、`ja` 等）再翻译即可。发现译得不对，也欢迎开 issue 告诉我。
 - `SmartAutoSort-FacetPlanner-with-UE4SS.zip` 里有原样的 [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)（MIT 许可，见 `ue4ss\LICENSE`），只是在 `mods.txt` 里关掉了它自带的示例 mod，这也是测试时用的设置。
