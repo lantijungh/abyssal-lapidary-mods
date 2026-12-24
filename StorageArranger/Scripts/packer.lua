@@ -11,7 +11,8 @@
 --        need     = { {du=, dv=}, ... } new items that have to fit in as well, at the end if possible (optional),
 --        layouts  = how many layouts to try, up to three times as many while nothing fits,
 --        seed     = another number gives other layouts,
---        pause    = called after each of them, with the cost of the best one so far, nil while nothing fits (all three optional) }
+--        pause    = called after each of them, with the cost of the best one so far, nil while nothing fits; when it returns
+--                   true, that is the result (all three optional) }
 --   -> { placed = { [id] = {u=, v=, du=, dv=, turned=} }, need = { {u=, v=, du=, dv=}, ... }, cost=, layouts= }
 --      or nil, reason
 -- key: number, low values belong close to line 0. Items with equal keys may trade places over the whole stretch of lines
@@ -199,21 +200,22 @@ function M.solve(o)
   local function rnd(k) state = (state * 1103515245 + 12345) & 0x7fffffff; return (state >> 8) % k + 1 end
 
   -- the best of the plain orders, each with free, crosswise and lengthwise pieces
-  local seq, turn, cost, left
+  local seq, turn, cost, left, enough
   for t = 0, 2 do
     local same = {}
     for k = 1, n do same[k] = t end
     for _, s in ipairs(starts) do
+      if enough then break end
       local c, f = lay(s, same)
       if c and (not cost or c < cost) or not c and not cost and (not left or f < left) then seq, turn, cost, left = s, same, c, f end
-      pause(cost)
+      enough = pause(cost)
     end
   end
   -- then small changes: worse ones are taken now and then in the beginning, less and less towards the end
   local best, bestSeq, bestTurn = cost, seq, turn
   local tries = n > 1 and (o.layouts or 1200) or 0
   for e = 1, tries * 3 do
-    if e > tries and best then break end -- look longer only while nothing fits
+    if enough or e > tries and best then break end -- look longer only while nothing fits
     local s2, t2 = table.move(seq, 1, n, 1, {}), table.move(turn, 1, n, 1, {})
     for _ = 1, rnd(3) do
       local a, b, what = rnd(n), rnd(n), rnd(6)
@@ -232,7 +234,7 @@ function M.solve(o)
       seq, turn, cost, left = s2, t2, c, f
       if c and (not best or c < best) then best, bestSeq, bestTurn = c, s2, t2 end
     end
-    pause(best)
+    enough = pause(best)
   end
   if not best then return nil, "no layout found" end
   lay(bestSeq, bestTurn)

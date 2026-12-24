@@ -14,6 +14,7 @@
 local CONFIG = {
   Layouts = 1200,          -- layouts tried for one arrangement, about 50 ms of work for 50 ores and 200 ms for 240
   SliceMs = 2,             -- of that per frame, so that the game does not stutter
+  NeatMs = 60,             -- making room: once there is a layout with room, look for a neater one for so long; more makes no visible difference
   GlideSeconds = 0.32,     -- how long ores slide to their new places, 0 = jump
   UndoSteps = 20,
 }
@@ -407,14 +408,13 @@ local function askRoom(st, pawn, need)
   if need.leaving then table.insert(list, 1, puzzle(st, infos, down, need, stuck, need.leaving)) end
   return list, any
 end
--- The second one does not touch the game, so it can go on over several frames; for pause see packer.solve.
--- Returns the plan, or nil and the reason.
-local function planRoom(list, need, pause)
+-- The second one does not touch the game, so it can go on over several frames; watch gives the pause for one run of
+-- packer.solve, watch(true) for one to the end. Returns the plan, or nil and the reason.
+local function planRoom(list, need, watch)
   local why
   for _, c in ipairs(list) do
-    c.o.pause = pause
-    for seed = 0, #need > 1 and 3 or 0 do
-      c.o.seed = seed
+    for run = 0, #need > 1 and 7 or 0 do -- four short ones first, that is mostly enough
+      c.o.seed, c.o.pause = run % 4, watch(run > 3)
       local p, reason = read(c, packer.solve(c.o))
       if not p then why = reason break end
       -- the game finds the places for several ores in its own way, and that has to work out
@@ -678,35 +678,66 @@ local function owner()
 end
 
 -- How to make room, worked out once for each layout: { plan = the plan, false if there is none, nil while the search goes on,
--- found = true as soon as it is clear that there is a way }. The search takes a tenth of a second or two, longest when there is
--- no way. The first layout with room mostly comes up within two milliseconds, the rest of the time makes it a neat one.
+-- found = true as soon as there is a layout with room. For one ore that is a yes; several are put in one after the other, and
+-- only the end shows whether that works }. The first layout with room mostly comes up within two milliseconds, some more time
+-- makes it a neat one. That there is no way is certain only after some tenths of a second.
 local answers, answerCount = {}, 0
 local function search(a, ms) -- goes on for so many milliseconds, or to the end
-  a.stop = ms and os.clock() + ms / 1000 or math.huge
+  a.last = os.clock()
+  a.stop = ms and a.last + ms / 1000 or math.huge
   local ok, plan, why = coroutine.resume(a.co)
   if ok and coroutine.status(a.co) ~= "dead" then return end
-  a.co, a.plan, a.till = nil, ok and plan or false, ok and not plan and a.later and os.clock() + 1 or math.huge
+  a.co, a.plan, a.found = nil, ok and plan or false, ok and plan ~= nil
+  a.till = ok and not plan and a.later and os.clock() + 1 or math.huge
   if not ok then error(plan, 0) end
   if not plan then log("%s: no room even after packing (%s)", a.words, why) end
 end
-local function answer(st, pawn, need, ms)
+local function answer(st, pawn, need)
   if st.bIsDragging then return { plan = false } end
   local key = signature(st, inWords(need) .. " " .. (need.leaving or ""))
   local a = answers[key]
-  if not a or not a.co and os.clock() >= a.till then
-    local list, later = askRoom(st, pawn, need)
-    a = { words = inWords(need), later = later }
-    a.co = coroutine.create(function()
-      return planRoom(list, need, function(cost)
-        a.found = a.found or cost ~= nil and #need == 1 -- several ores are put in one after the other, that is tested at the end
-        if os.clock() > a.stop then coroutine.yield() end
-      end)
-    end)
-    if answerCount >= 50 then answers, answerCount = {}, 0 end
-    answers[key], answerCount = a, answerCount + 1
+  if a and (a.co or os.clock() < a.till) then return a end
+  local list, later = askRoom(st, pawn, need)
+  a = { words = inWords(need), later = later }
+  local function watch(whole)
+    local left = whole and math.huge or CONFIG.NeatMs / 1000 -- of work, the frames in between do not count
+    return function(cost)
+      local now = os.clock()
+      if cost then a.found, left = true, left - (now - a.last) end
+      if left <= 0 then return true end
+      a.last = now
+      if now > a.stop then coroutine.yield() end
+    end
   end
-  if a.co then search(a, ms) end
+  a.co = coroutine.create(function() return planRoom(list, need, watch) end)
+  if answerCount >= 50 then answers, answerCount = {}, 0 end
+  answers[key], answerCount = a, answerCount + 1
   return a
+end
+-- A short look at one room after the other, until there is one with a way. Returns the answers so far, by room.
+local function ask(rooms, pawn, need)
+  local list = {}
+  for i, st in ipairs(rooms) do
+    local a = answer(st, pawn, need)
+    list[i] = a
+    if a.co and not a.found then search(a, 8) end
+    if a.found then break end
+  end
+  return list
+end
+-- Goes on with them by turns, because a room without a way takes longest: until there is one, or for so many milliseconds.
+-- Returns the number of the room, nil if there is none so far.
+local function seek(list, ms)
+  local stop, open = os.clock() + ms / 1000, true
+  for i, a in ipairs(list) do if a.found then return i end end
+  while open and os.clock() < stop do
+    open = false
+    for i, a in ipairs(list) do
+      if a.co then search(a, 8) end
+      if a.found then return i end
+      open = open or a.co ~= nil
+    end
+  end
 end
 
 local function carryOutRoom(st, pawn, need, p)
@@ -721,32 +752,38 @@ local function carryOutRoom(st, pawn, need, p)
   return true
 end
 
-local function clearRoom(pawn, rooms, need) -- in the first of the rooms where it can be done
-  for _, st in ipairs(rooms) do
-    local p = answer(st, pawn, need).plan
-    if p then
-      local ok, why = carryOutRoom(st, pawn, need, p)
+-- In the first of the rooms where it can be done; ms = give up after that time if there is no way so far
+local function clearRoom(pawn, rooms, need, ms)
+  while #rooms > 0 do
+    local list = ask(rooms, pawn, need)
+    local i = seek(list, ms or math.huge)
+    if not i then return false end
+    local a = list[i]
+    if a.co then search(a) end
+    if a.plan then
+      local ok, why = carryOutRoom(rooms[i], pawn, need, a.plan)
       if ok then return true end
       log("could not make room for %s: %s", inWords(need), why)
     end
+    table.remove(rooms, i)
   end
   return false
 end
 
--- For ores that are going into the storage right now, see askRoom for need; room = the one they can go to.
+-- For ores that are going into the storage right now, see askRoom for need; room = the one they can go to, ms: see clearRoom.
 -- Does nothing if they fit anyway. Returns true when it made room.
-function M.makeRoom(need, room)
+function M.makeRoom(need, room, ms)
   local pawn = #need > 0 and owner()
   if not pawn then return false end
   local rooms = room and { room } or depositRooms(pawn)
-  return not anyFits(rooms, need) and clearRoom(pawn, rooms, need)
+  return not anyFits(rooms, need) and clearRoom(pawn, rooms, need, ms)
 end
 
 -- Pieces that are about to be cut off an ore. Their sizes are not known yet, only that they are not larger than the ore;
--- so make room for a block of its size, or for a smaller one if that is all there is.
+-- so make room for a block of its size, or for a smaller one if a larger one does not turn up soon.
 function M.makeRoomForPieces(size)
   for _, part in ipairs({ 1, 0.7, 0.5 }) do
-    if M.makeRoom({ { w = math.ceil(size.w * part), h = math.ceil(size.h * part) } }) then return true end
+    if M.makeRoom({ { w = math.ceil(size.w * part), h = math.ceil(size.h * part) } }, nil, part > 0.5 and 60 or nil) then return true end
   end
   return false
 end
@@ -769,38 +806,50 @@ function M.makeRoomInFullRoom(need)
   return true
 end
 
--- Buying happens in two steps, because the game charges before it stores the ore, and because the
--- bazaar asks "can this be bought?" every frame for whatever is under the cursor.
+-- Buying happens in two steps, because the game charges before it stores the ore.
 --   1. M.offer    the game said no: work out on paper whether packing would make room. Moves nothing.
 --   2. M.commit   the money check just passed: carry it out. If that fails, the payment is refused.
+-- When the player pays, both come in the same frame. In the bazaar the game asks 1. before that, too, once, when the mouse gets
+-- to an ore. So the first look is a short one, and M.think goes on while nobody asks: then all is ready when the player pays.
 local pending -- the ore that may be bought because of 1.
-local offers = {} -- what the bazaar was told, by size: { a = the answer that says so, till = when to look at the storage again }
+local offers = {} -- by size: the answers of the rooms, till = when to look at the storage again; last = the one that was asked last
+
+-- true when the card of an ore is open: then it is the player who wants to buy, not the mouse that has come by
+local function paying()
+  local pc = only("BP_GCMCPlayerController_C")
+  local pawn = pc and pc.Pawn
+  return alive(pawn) and alive(pawn.CurrentClickedOre)
+end
 
 function M.offer(ore)
   pending = nil
-  if not alive(ore) then return false end -- the bazaar asks even with nothing under the cursor
+  if not alive(ore) then return false end
   local size, now = footprint(ore), os.clock()
   if not size then return false end
-  local key, need = size.w .. "x" .. size.h, { size }
+  local need = { size }
+  local key = inWords(need)
   local o = offers[key]
-  local a = o and o.a
-  if o and now < o.till and not (a and a.plan == false) then
-    if a and a.co then search(a, a.found and 3 or 8) end
-  else
-    a, o = nil, { till = now + 1 }
+  if not o or now >= o.till then
     local pawn = owner()
     local rooms = pawn and depositRooms(pawn) or {}
-    if not anyFits(rooms, need) then -- otherwise it was refused for some other reason, not our business
-      for _, st in ipairs(rooms) do
-        a = answer(st, pawn, need, 8)
-        if a.plan ~= false then o.a = a break end
-      end
-    end
-    offers[key] = o
+    if anyFits(rooms, need) then rooms = {} end -- it was refused for some other reason, that is not our business
+    o = ask(rooms, pawn, need)
+    o.till, offers[key] = now + 1, o
   end
-  if not a or not (a.plan or a.found) then return false end
+  offers.last = o
+  if not seek(o, 60) and not (paying() and seek(o, 200)) then return false end -- a wrong no is worse than a short pause then
   pending = need
   return true
+end
+
+-- in every frame: a bit more work on the last answer
+function M.think()
+  local way
+  for _, a in ipairs(offers.last or {}) do
+    if a.found then way = a break end
+    way = way or a.co and a
+  end
+  if way and way.co then search(way, CONFIG.SliceMs) else offers.last = nil end
 end
 
 -- true: go ahead with the payment, false: stop it
@@ -1066,7 +1115,7 @@ function M.tick()
     nextLook = now + 0.1
     if not alive(pc_) then
       nextLook = now + 1
-      pc_ = first("BP_GCMCPlayerController_C")
+      pc_ = only("BP_GCMCPlayerController_C")
       if not pc_ then return end
     end
     local pawn = pc_.Pawn
@@ -1157,6 +1206,7 @@ local function onPage(key, fn) return guarded(key, function() if S then fn() end
 -- object; the later one also gets the result before them. Returning a value there replaces the result, nil keeps it.
 -- Only plain functions: those that go on over several frames, or take a delegate, are not safe to hook.
 local busy = false -- this mod is at work, and the calls it makes itself do not count
+local spent = 0 -- seconds of that since the last frame, the game waits for so long
 local asked = false -- the game is storing an ore, and will ask next whether it fits
 local armed = false -- a button for storing was clicked in this frame
 local wanted -- what the click is about to store
@@ -1165,8 +1215,9 @@ local NO_GUID = ("0"):rep(32)
 local function quietly(name, fn, ...)
   if busy then return end
   busy = true
+  local start = os.clock()
   local ok, result = pcall(fn, ...)
-  busy = false
+  busy, spent = false, spent + os.clock() - start
   if ok then return result end
   log("ERROR %s: %s", name, tostring(result))
 end
@@ -1270,6 +1321,9 @@ if not STORAGE_ARRANGER_NO_KEYS then
   end)
   LoopInGameThreadWithDelay(1, function()
     asked, armed, wanted = false, false, nil
+    if spent >= 0.05 then log("the game had to wait for %.0f ms", spent * 1000) end
+    spent = 0
+    if offers.last then quietly("thinking", M.think) end
     if failures >= 3 then return end
     local ok, err = pcall(M.tick)
     if ok then return end
