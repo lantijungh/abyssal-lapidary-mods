@@ -12,7 +12,7 @@ Small mods for **Abyssal Lapidary** (Steam), best installed with the [Mods Manag
 | [Auto-Sort Animation](#auto-sort-animation-sortanimation) | Only the animation, for the game's own Auto-Sort |
 | [Jewellery Lock (Beta)](#jewellery-lock-jewelrylock-beta) | Jewellery and gems you want to keep are not sold by accident |
 
-**Beta** means that a mod has not been tried in the real game yet. Back up your save before you use it: the manager has a button for it, **Back up saves**.
+**Beta** means that a mod has only been tried a little in the real game so far. Back up your save before you use it: the manager has a button for it, **Back up saves**.
 
 ![Much better smart auto-sort and Facet Planner: tidy storage, best-paying ore first](images/main-en.jpg)
 
@@ -67,7 +67,7 @@ Put a label on an ore when you buy it, and in the storage you still know what it
 
 ## Jewellery Lock (JewelryLock, Beta)
 
-**This is a beta, not tried in the real game yet. Back up your save first.** With a valuable piece, still have a look yourself before you sell.
+**This is a beta, only tried a little in the real game so far. Back up your save first.** With a valuable piece, still have a look yourself before you sell.
 
 Puts a lock on the jewellery and faceted gems you want to keep, so that you do not sell them or hand them in by accident.
 
@@ -117,8 +117,8 @@ To check that the mods work, open `Win64\ue4ss\UE4SS.log` and look for `[Storage
 
 - Tested on game version 1.0.7 (Steam build 27480323) with UE4SS v4.0.0, by one player. A game update can break it; if the game misbehaves, remove the mods first.
 - The mods never edit save files. They move ore the way you would by hand, and the game saves the result as usual.
-- Not tested much yet: several storage rooms, making room for new ore, and Ore Marks, which is new.
-- Not seen in the game yet: Jewellery Lock, the Russian, Korean and Traditional Chinese texts, and the new way Ore Marks dims the storage when you pick one label.
+- Not tested much yet: several storage rooms, making room for new ore, Ore Marks and Jewellery Lock, which are new.
+- Not seen in the game yet: the Russian, Korean and Traditional Chinese texts, and the new way Ore Marks dims the storage when you pick one label.
 - Making room has one gap: when you swap the ore on the workbench for another one while loose pieces lie around it, the game decides on its own what fits. Put the ore back into the storage first, then take the other one.
 - Language follows the game: English, Simplified and Traditional Chinese, Russian and Korean. Other languages fall back to English. To translate, copy the `en` part of `Scripts\texts.lua` in each mod and name it after the game's language code (`de`, `fr`, `ja` ...). Corrections are welcome too, please open an issue.
 - `SmartAutoSort-FacetPlanner-with-UE4SS.zip` contains [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) (MIT license, see `ue4ss\LICENSE`) unchanged, except that its example mods are switched off in `mods.txt`. That is the setup these mods were tested with.
@@ -155,7 +155,7 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 | [整理动画](#整理动画sortanimation) | 只要动画，整理还用原版的 |
 | [首饰上锁（测试版）](#首饰上锁jewelrylock测试版) | 想留着的首饰和宝石，免得误卖误交 |
 
-**测试版**就是还没在真游戏里测过。用之前先备份存档，管理器里有「备份存档」。
+**测试版**就是在真游戏里只简单试过。用之前先备份存档，管理器里有「备份存档」。
 
 ![更好的整理和刻面估价：矿石排整齐，先切最值钱的](images/main-zh.jpg)
 
@@ -210,7 +210,7 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 
 ### 首饰上锁（JewelryLock，测试版）
 
-**这是测试版，还没在真游戏里测过。用之前先备份存档。** 贵重的首饰，卖之前还是自己看一眼。
+**这是测试版，在真游戏里只简单试过。用之前先备份存档。** 贵重的首饰，卖之前还是自己看一眼。
 
 给想留着的首饰和刻面宝石上锁，免得一不小心卖掉、交出去。
 
@@ -260,8 +260,8 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 
 - 只由一位玩家在游戏 1.0.7 版（Steam build 27480323）和 UE4SS v4.0.0 上测试过。游戏更新后可能失效；游戏出问题时请先移除 mod。
 - mod 从不修改存档，只是像手动拖动一样移动矿石，结果由游戏照常存档。
-- 测试还不多的情况：多个仓库房间、放不下时自动腾位，还有刚做好的矿石标记。
-- 还没在游戏里看过的：首饰上锁，俄语、韩语和繁体中文的界面，还有矿石标记只亮出一类时新的变暗效果。
+- 测试还不多的情况：多个仓库房间、放不下时自动腾位，还有刚做好的矿石标记和首饰上锁。
+- 还没在游戏里看过的：俄语、韩语和繁体中文的界面，还有矿石标记只亮出一类时新的变暗效果。
 - 自动腾位有一个例外：工作台上的矿石旁边还有切下来的小块时，如果直接换另一块矿石，放不放得下由游戏自己决定。先把工作台上的矿石放回仓库，再拿另一块就行。
 - 界面语言跟随游戏，支持英文、简体中文、繁体中文、俄语和韩语，其他语言显示英文。想翻译的话，复制每个 mod 里 `Scripts\texts.lua` 的 `en` 部分，改成游戏的语言代码（`de`、`fr`、`ja` 等）再翻译即可。发现译得不对，也欢迎开 issue 告诉我。
 - `SmartAutoSort-FacetPlanner-with-UE4SS.zip` 里有原样的 [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)（MIT 许可，见 `ue4ss\LICENSE`），只是在 `mods.txt` 里关掉了它自带的示例 mod，这也是测试时用的设置。
