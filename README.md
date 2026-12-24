@@ -32,7 +32,7 @@ The game already has Auto-Sort, with sort rules, commission ore first and *Clear
 - **Enhancements** group in the Auto-Sort settings, with three switches:
   - Smart packing. Turn it off to use the game's original Auto-Sort (undo still works).
   - Allow rotating ore.
-  - Make room for new ore. When an ore is about to go into the storage and does not fit, but would after sorting, the storage is sorted first, with a place for the new ore. This works for everything that puts ore into the storage: buying, the workbench, the machines, the display cabinets, auctions, and ore that people bring you. If no layout makes room, the game refuses as usual; a purchase stops before you pay. Undo works here, too.
+  - Make room for new ore. When an ore is about to go into the storage and does not fit, but would after sorting, the storage is sorted first, with a place for the new ore. This works for everything that puts ore into the storage: buying, the workbench, the machines, the display cabinets, auctions, and ore that people bring you. If no layout makes room, the game refuses as usual; a purchase stops before you pay. To undo it, take the new ore out of the storage first.
 - Hotkey: **F7** sorts, **Ctrl+F7** undoes. The switches are saved in `options.txt` in the mod's folder. To use another key, change `key_sort=F7` there and restart the game.
 
 ![The Auto-Sort settings in the game: the Enhancements group on the right is added by the mod](images/sort-en.jpg)
@@ -191,7 +191,7 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 - 整理设置里多了一组 **“整理增强”**，有三个开关：
   - 智能摆放。关掉就用原版算法（仍可撤销）。
   - 允许旋转矿石。
-  - 放不下时自动腾位。矿石要放进仓库、放不下、但整理后能放下时，会先自动整理，给新矿石留好位置。所有往仓库里放东西的途径都有效：买原石、工作台、各种机器、展示柜、拍卖，还有别人送来的矿石。如果怎么摆都放不下，就和原版一样放不进去；买原石的话会在付款前取消。这样的整理同样可以撤销。
+  - 放不下时自动腾位。矿石要放进仓库、放不下、但整理后能放下时，会先自动整理，给新矿石留好位置。所有往仓库里放东西的途径都有效：买原石、工作台、各种机器、展示柜、拍卖，还有别人送来的矿石。如果怎么摆都放不下，就和原版一样放不进去；买原石的话会在付款前取消。想撤销的话，要先把新放进来的矿石拿出仓库。
 - 快捷键：**F7** 整理，**Ctrl+F7** 撤销。开关状态保存在 mod 文件夹里的 `options.txt`。想换键，就改里面的 `key_sort=F7`，再重启游戏。
 
 ![游戏里的整理设置，最右边的“整理增强”是模组加的](images/sort-zh.jpg)
