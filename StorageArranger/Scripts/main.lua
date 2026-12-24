@@ -1,7 +1,7 @@
 -- StorageArranger for Abyssal Lapidary (GCMC, UE 5.7), needs UE4SS v4.
 -- Works inside the storage page's own auto-arrange:
 --   Auto-Sort, F7      sorts the room the way the game's panel says, in neat rows; no space is set aside for new ore
---                      again on a sorted room: the other way round, ascending and descending in turn
+--                      again on a sorted room: the other way round, ascending and descending in turn. Another key: key_sort in options.txt
 --   two new buttons    undo and redo, also Ctrl+Z and Ctrl+Y (Ctrl+F7 undoes too)
 --   settings panel     direction, sorting, "make room" and ignored cells are the game's own and are respected; the new
 --                      group switches smart packing (off: the game's own way), turning, making room
@@ -12,7 +12,6 @@
 -- Save files are never touched; only the running game's storage layout changes.
 
 local CONFIG = {
-  Key = Key.F7,
   Layouts = 1200,          -- layouts tried for one arrangement, about 50 ms of work for 50 ores and 200 ms for 240
   SliceMs = 2,             -- of that per frame, so that the game does not stutter
   GlideSeconds = 0.32,     -- how long ores slide to their new places, 0 = jump
@@ -73,21 +72,50 @@ end
 -- buy: make room for new ore, not only when buying; down: the last sorting was a descending one
 local OPTIONS = { smart = true, turn = true, buy = true, down = false }
 M.options = OPTIONS
+-- the hotkey: any name from UE4SS's table Key. The Mods Manager reads this line and options.txt too, keep the form of both.
+local KEYS = { key_sort = "F7" }
+local KEY_NOTE = "# 快捷键，改好后重启游戏。The hotkey, restart the game after a change: F1 - F12, A - Z, NUM_ONE, HOME ..."
+local hotkey = KEYS.key_sort -- the one in use
 
-local function loadOptions()
+-- the lines of options.txt; nil if there is no such file
+local function optionLines()
   local f = io.open(ROOT .. "options.txt", "r")
   if not f then return end
-  for line in f:lines() do
-    local k, v = line:match("^(%w+)=(%d)")
-    if k and OPTIONS[k] ~= nil then OPTIONS[k] = v == "1" end
-  end
+  local lines = {}
+  for line in f:lines() do lines[#lines + 1] = #lines == 0 and line:gsub("^\239\187\191", "") or line end -- some editors put a mark in front
   f:close()
+  return lines
 end
+local function option(line) return line:match("^%s*([%w_]+)%s*=%s*([%w_]*)") end
+
+-- Switches change while the game runs, and the player or the manager may have changed the file in the meantime. So only
+-- the switches are written anew; everything else stays as it is in the file.
 local function saveOptions()
+  local lines, there = optionLines() or {}, {}
+  for i, line in ipairs(lines) do
+    local k = option(line)
+    if k then there[k] = true end
+    if k and OPTIONS[k] ~= nil then lines[i] = k .. "=" .. (OPTIONS[k] and "1" or "0") end
+  end
+  for _, k in ipairs({ "smart", "turn", "buy", "down" }) do
+    if not there[k] then lines[#lines + 1] = k .. "=" .. (OPTIONS[k] and "1" or "0") end
+  end
+  if not there.key_sort then lines[#lines + 1] = KEY_NOTE; lines[#lines + 1] = "key_sort=" .. KEYS.key_sort end
   local f = io.open(ROOT .. "options.txt", "w")
   if not f then log("could not save the options") return end
-  for _, k in ipairs({ "smart", "turn", "buy", "down" }) do f:write(k, "=", OPTIONS[k] and "1" or "0", "\n") end
+  f:write(table.concat(lines, "\n"), "\n")
   f:close()
+end
+local function loadOptions()
+  local lines, name = optionLines(), nil
+  for _, line in ipairs(lines or {}) do
+    local k, v = option(line)
+    if k == "key_sort" then name = v
+    elseif k and OPTIONS[k] ~= nil and v:find("^%d") then OPTIONS[k] = v:sub(1, 1) == "1" end
+  end
+  if not name then saveOptions() return end -- the first start, or a file of a version without this setting
+  if Key[name:upper()] then hotkey = name:upper()
+  else log("options.txt: there is no key called \"%s\", using %s", name, hotkey) end
 end
 
 ---------------------------------------------------------------- the storage
@@ -325,7 +353,7 @@ local function askAll(pawn, ores, rule)
   return infos
 end
 
--- in one go, for F7 away from the storage page
+-- in one go, for the hotkey away from the storage page
 function M.plan(st, pawn)
   local infos = askAll(pawn, actors(st), st.AutoArrangeRule)
   local function try(down)
@@ -786,7 +814,7 @@ end
 local function build()
   local page = S.page
   S.buttons = { { w = page.Button_AutoArrange, inner = page.Button_AutoArrange.Button, run = M.arrange } }
-  explain(page.Button_AutoArrange, T.arrange) -- these two have no tooltip in the game
+  explain(page.Button_AutoArrange, T.arrange:format(hotkey)) -- these two have no tooltip in the game
   explain(page["Button_自动整理设置"], T.settings)
   -- the bar: undo and redo behind the game's button
   local bar = page.AutoArrangeControls_0
@@ -977,9 +1005,27 @@ function M.state() return S, glide end
 
 ---------------------------------------------------------------- start
 
-local function guarded(fn)
+-- UE4SS looks at the keyboard itself, so a hotkey also fires while the player writes into a text field, such as the search
+-- box of the storage's filter. There Ctrl+Z and letters belong to the text. F1 to F12 write nothing and always work.
+local TEXT_FIELDS = { "EditableTextBox", "EditableText", "MultiLineEditableTextBox", "MultiLineEditableText" }
+local function typing()
+  for _, class in ipairs(TEXT_FIELDS) do
+    for _, o in ipairs(FindAllOf(class) or {}) do if alive(o) and o:HasKeyboardFocus() then return true end end
+  end
+  return false
+end
+local unsure = false
+local function forText(key)
+  if key:find("^F%d+$") then return false end
+  local ok, yes = pcall(typing)
+  if not ok and not unsure then unsure = true; log("ERROR %s", tostring(yes)) end
+  return ok and yes -- when in doubt the hotkey works
+end
+
+local function guarded(key, fn)
   return function()
     ExecuteInGameThread(function()
+      if forText(key) then return end
       if not S then pcall(language) end -- on the page, the page itself notices a new language and rebuilds
       local ok, err = pcall(fn)
       if not ok then log("ERROR %s", tostring(err)) end
@@ -987,7 +1033,7 @@ local function guarded(fn)
   end
 end
 -- Ctrl+Z and Ctrl+Y belong to the storage page only
-local function onPage(fn) return guarded(function() if S then fn() end end) end
+local function onPage(key, fn) return guarded(key, function() if S then fn() end end) end
 
 -- Listening to the game's own functions, which its blueprints call. The callbacks get the parameters wrapped, after the
 -- object; the later one also gets the result before them. Returning a value there replaces the result, nil keeps it.
@@ -1095,10 +1141,10 @@ end
 
 loadOptions()
 if not STORAGE_ARRANGER_NO_KEYS then
-  RegisterKeyBind(CONFIG.Key, guarded(M.arrange))
-  RegisterKeyBind(CONFIG.Key, { ModifierKey.CONTROL }, guarded(M.undo))
-  RegisterKeyBind(Key.Z, { ModifierKey.CONTROL }, onPage(M.undo))
-  RegisterKeyBind(Key.Y, { ModifierKey.CONTROL }, onPage(M.redo))
+  RegisterKeyBind(Key[hotkey], guarded(hotkey, M.arrange))
+  if hotkey ~= "Z" and hotkey ~= "Y" then RegisterKeyBind(Key[hotkey], { ModifierKey.CONTROL }, guarded(hotkey, M.undo)) end -- those two are taken, see below
+  RegisterKeyBind(Key.Z, { ModifierKey.CONTROL }, onPage("Z", M.undo))
+  RegisterKeyBind(Key.Y, { ModifierKey.CONTROL }, onPage("Y", M.redo))
   hooks()
   RegisterLoadMapPreHook(function() S, glide, pc_, pending, history, answers = nil, nil, nil, nil, {}, {} end) -- everything from the old level is gone
   LoopInGameThreadWithDelay(1, function()
@@ -1110,7 +1156,7 @@ if not STORAGE_ARRANGER_NO_KEYS then
     log("ERROR %s", tostring(err))
     pcall(M.close)
     nextLook = os.clock() + 5
-    if failures >= 3 then log("the buttons on the storage page are off after 3 errors; F7 and making room still work") end
+    if failures >= 3 then log("the buttons on the storage page are off after 3 errors; %s and making room still work", hotkey) end
   end)
   log("ready")
 end

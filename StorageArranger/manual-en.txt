@@ -1,4 +1,4 @@
-Much better smart auto-sort   v1.2.1   Lanti
+Much better smart auto-sort   v1.3.0   Lanti
 
 F7                  Sort the storage, press again to reverse the order. The game's own Auto-Sort button does the same
 Ctrl+F7 / Ctrl+Z    Undo sorting
@@ -13,4 +13,7 @@ Ctrl+Y              Redo
   This works for buying, the workbench, the machines, the display cabinets, auctions, and ore that people bring you.
   If no layout makes room, the game refuses as usual; a purchase stops before you pay.
 - The switches are saved in options.txt in the folder of the mod. An update does not change them.
+- To use another key than F7, change key_sort=F7 in options.txt, for example to key_sort=F9, and restart the game. The
+  shortcut with Ctrl changes with it.
+- While you type in a text field, Ctrl+Z, Ctrl+Y and a letter chosen as the hotkey do nothing. F1 to F12 always work.
 - It never edits save files. It moves ore the way you would by hand.

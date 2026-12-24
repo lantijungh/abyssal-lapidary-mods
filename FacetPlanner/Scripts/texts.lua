@@ -1,6 +1,6 @@
 -- Everything this mod says, by language. The game's language decides; languages that are missing here get English.
 -- To add one, copy the "en" part, name it after the game's language code (de, es, fr, ja, ko, pt-BR, ru, zh-Hant) and
--- translate it. %d stands for a number: keep every one of them, in the same order. Save the file as UTF-8.
+-- translate it. %d stands for a number, %s for a price or a key: keep every one of them, in the same order. Save the file as UTF-8.
 return {
   en = {
     -- the list: its title, and what stands below it
@@ -13,8 +13,8 @@ return {
     sale = "sale %s",
     -- the bottom of the list; there is room for about 30 letters
     working = "Calculating %d / %d",
-    reward100 = "Reward at score 100 · F8: hide",
-    price100 = "Price at score 100 · F8: hide",
+    reward100 = "Reward at score 100 · %s: hide",
+    price100 = "Price at score 100 · %s: hide",
     mouse = "Click: mark · Double-click: cut",
     noCuts = "You have no cuts yet",
     noOre = "No ore to facet",
@@ -50,8 +50,8 @@ return {
     unchecked = "另有 %d 项要自行确认",
     sale = "售 %s",
     working = "计算中 %d / %d",
-    reward100 = "100 分切割的交付价 · F8 隐藏",
-    price100 = "100 分切割的售价 · F8 隐藏",
+    reward100 = "100 分切割的交付价 · %s 隐藏",
+    price100 = "100 分切割的售价 · %s 隐藏",
     mouse = "单击标记 · 双击直接刻面",
     noCuts = "还没有可用的切法",
     noOre = "没有能刻面的矿石",

@@ -1,4 +1,4 @@
-Facet Planner   v1.1.1   Lanti
+Facet Planner   v1.2.0   Lanti
 
 F8         Show or hide Facet Planner
 Ctrl+F8    Switch between your commissions and plain selling
@@ -8,4 +8,7 @@ Ctrl+F8    Switch between your commissions and plain selling
 - With a commission chosen, it shows only ores and cuts that meet the requirements, and what the hand-in pays.
 - Ores show their price and rank. The info window of an ore lists the price of each cut.
 - Double-click a row to start faceting it.
+- To use another key than F8, change key_prices=F8 in options.txt in the folder of the mod, for example to key_prices=F9,
+  and restart the game. The shortcut with Ctrl changes with it. A letter does nothing while you type in a text field. The file is there after the first start, and an update
+  does not change it.
 - Prices are the game's own estimate for a cut with a score of 100. Your actual score changes the final price.

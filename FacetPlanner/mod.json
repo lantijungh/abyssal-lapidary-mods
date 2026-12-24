@@ -2,7 +2,7 @@
   "id": "FacetPlanner",
   "title": "刻面估价",
   "title_en": "Facet Planner",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "author": "Lanti",
   "description": "刻面台按售价排列矿石和切法",
   "description_en": "Ranks ores and cuts by price",

@@ -6,12 +6,11 @@
 --   on the ores         the price, and the rank of those on the current list page; ores that do not fit are dimmed
 --   the ore's window    what each of your cuts would bring in
 --   picking an ore      starts with its best cut already chosen
---   F8                  show / hide            Ctrl+F8   next request
+--   F8                  show / hide            Ctrl+F8   next request            (another key: key_prices in options.txt)
 -- Prices are the game's own estimate for a 100 point cut, plus your sale bonus. Nothing in the save changes.
 -- The words are in texts.lua and follow the game's language.
 
 local CONFIG = {
-  Key = Key.F8,
   Rows = 10,         -- ores per list page
   WindowCuts = 5,    -- cuts listed in the ore's window
   Preselect = true,  -- choose the best cut for you when you pick an ore
@@ -51,6 +50,33 @@ local FRAME = "/Game/AGCMC/UIMisc/WBPs/WBP_GCMCBorder.WBP_GCMCBorder_C"
 local FONTS = "/Game/AGCMC/UIMisc/Fonts/SourceHanSerifSC-"
 
 local function log(fmt, ...) print("[FacetPlanner] " .. string.format(fmt, ...) .. "\n") end
+
+-- The hotkey: any name from UE4SS's table Key, kept in options.txt next to this mod. The Mods Manager reads this line and
+-- options.txt too, keep the form of both.
+local KEYS = { key_prices = "F8" }
+local KEY_NOTE = "# 快捷键，改好后重启游戏。The hotkey, restart the game after a change: F1 - F12, A - Z, NUM_ONE, HOME ..."
+local hotkey = KEYS.key_prices -- the one in use
+
+local function loadOptions()
+  local lines, name = {}, nil
+  local f = io.open(ROOT .. "options.txt", "r")
+  if f then
+    for line in f:lines() do
+      lines[#lines + 1] = line
+      name = line:gsub("^\239\187\191", ""):match("^%s*key_prices%s*=%s*([%w_]*)") or name -- some editors put a mark in front of the first line
+    end
+    f:close()
+  end
+  if not name then -- the first start: put the setting there, so that the player finds it
+    lines[#lines + 1] = KEY_NOTE; lines[#lines + 1] = "key_prices=" .. hotkey
+    f = io.open(ROOT .. "options.txt", "w")
+    if not f then log("could not save the options") return end
+    f:write(table.concat(lines, "\n"), "\n")
+    f:close()
+  elseif Key[name:upper()] then hotkey = name:upper()
+  else log("options.txt: there is no key called \"%s\", using %s", name, hotkey) end
+end
+
 -- Calling a method on a null object crashes the whole game, pcall does not help. Check first, always.
 local function alive(o) return type(o) == "userdata" and o:IsValid() end
 local function find(path) local o = StaticFindObject(path); if alive(o) then return o end error("not loaded: " .. path, 0) end
@@ -103,6 +129,12 @@ local function wrap(items, room)
     end
   end
   return out
+end
+
+-- the words at the bottom of the list; a key with a long name has no room there and is left out
+local function withKey(s)
+  s = s:format(hotkey)
+  return width(s) <= lineRoom(9, 0) and s or s:match("^(.-) · ") or s
 end
 
 -- the name of a request, between the two arrows; if it is too long there, what follows the colon goes below
@@ -424,7 +456,7 @@ end
 
 local table_, pc_, nextLook = nil, nil, 0
 local S -- everything about the open page
-local choice, hidden, broken -- chosen request id or "any"; hidden with F8; stopped after an error
+local choice, hidden, broken -- chosen request id or "any"; hidden with the hotkey; stopped after an error
 local undo -- the cut the table remembered before the page opened, put back if you leave without an ore
 local cache = {} -- finished prices by ore, kept while the game runs so that the page opens with them
 
@@ -582,7 +614,7 @@ local function drawList(pc)
   set(ui.pages, #rows > 0 and string.format("%d - %d / %d", from + 1, math.min(#rows, from + CONFIG.Rows), #rows)
     or not S.ready and "" or #S.cuts == 0 and T.noCuts or m.id == "any" and T.noOre or T.noMatch)
   -- shown by mark(), which puts the mouse actions there while you point at a row
-  S.foot = not S.ready and T.working:format(S.done, S.all) or gem and T.reward100 or T.price100
+  S.foot = not S.ready and T.working:format(S.done, S.all) or withKey(gem and T.reward100 or T.price100)
 end
 
 ---------------------------------------------------------------- on the ores
@@ -975,6 +1007,23 @@ function M.state() return S end
 function M.stop() close(); if undo then restore() end end
 for k, v in pairs({ language = language, gemRequests = gemRequests, wish = wish, alive = alive, ownedCuts = ownedCuts, describe = describe, estimate = estimate, saleFactor = saleFactor, missing = missing, rank = rank, money = money, wrap = wrap, heading = heading, lineRoom = lineRoom, same = same, cache = cache }) do M[k] = v end
 
+-- UE4SS looks at the keyboard itself, so a hotkey also fires while the player writes into a text field, such as the search
+-- box of the storage's filter. There Ctrl+Z and letters belong to the text. F1 to F12 write nothing and always work.
+local TEXT_FIELDS = { "EditableTextBox", "EditableText", "MultiLineEditableTextBox", "MultiLineEditableText" }
+local function typing()
+  for _, class in ipairs(TEXT_FIELDS) do
+    for _, o in ipairs(FindAllOf(class) or {}) do if alive(o) and o:HasKeyboardFocus() then return true end end
+  end
+  return false
+end
+local unsure = false
+local function forText(key)
+  if key:find("^F%d+$") then return false end
+  local ok, yes = pcall(typing)
+  if not ok and not unsure then unsure = true; log("ERROR %s", tostring(yes)) end
+  return ok and yes -- when in doubt the hotkey works
+end
+
 if not FACET_PLANNER_LIBRARY then
   local function safe(fn)
     local ok, err = pcall(fn)
@@ -984,8 +1033,10 @@ if not FACET_PLANNER_LIBRARY then
       pcall(close)
     end
   end
-  RegisterKeyBind(CONFIG.Key, function() ExecuteInGameThread(function() safe(M.toggle) end) end)
-  RegisterKeyBind(CONFIG.Key, { ModifierKey.CONTROL }, function() ExecuteInGameThread(function() safe(function() M.nextRequest(1) end) end) end)
+  local function onKey(fn) return function() ExecuteInGameThread(function() if not forText(hotkey) then safe(fn) end end) end end
+  loadOptions()
+  RegisterKeyBind(Key[hotkey], onKey(M.toggle))
+  RegisterKeyBind(Key[hotkey], { ModifierKey.CONTROL }, onKey(function() M.nextRequest(1) end))
   RegisterLoadMapPreHook(function() table_, pc_, S, undo = nil, nil, nil, nil end) -- everything from the old level is gone
   LoopInGameThreadWithDelay(1, function() safe(M.tick) end) -- every frame, so that the prices stay on their ores
   log("ready")

@@ -22,7 +22,7 @@ The game already has Auto-Sort, with sort rules, commission ore first and *Clear
   - Smart packing. Turn it off to use the game's original Auto-Sort (undo still works).
   - Allow rotating ore.
   - Make room for new ore. When an ore is about to go into the storage and does not fit, but would after sorting, the storage is sorted first, with a place for the new ore. This works for everything that puts ore into the storage: buying, the workbench, the machines, the display cabinets, auctions, and ore that people bring you. If no layout makes room, the game refuses as usual; a purchase stops before you pay. Undo works here, too.
-- Hotkey: **F7** sorts, **Ctrl+F7** undoes. The switches are saved in `options.txt` in the mod's folder.
+- Hotkey: **F7** sorts, **Ctrl+F7** undoes. The switches are saved in `options.txt` in the mod's folder. To use another key, change `key_sort=F7` there and restart the game.
 
 ![The Auto-Sort settings in the game: the Enhancements group on the right is added by the mod](images/sort-en.jpg)
 
@@ -37,7 +37,7 @@ On the storage page that opens from the **Gem Faceting Table**:
 - **On the ores**: price tags, and the rank of the ores on the current page. Ore that does not fit the chosen commission is dimmed.
 - **In an ore's info window**: what each of your cuts would bring in.
 - **Best cut preselected** when you pick an ore. **Double-click** a row to start faceting it.
-- **F8** hides or shows everything.
+- **F8** hides or shows everything. To use another key, change `key_prices=F8` in `options.txt` in the mod's folder and restart the game. The file is there after the first start.
 
 ![In the game: prices and ranks on the ores, and the list with the best cut for each](images/facet-en.jpg)
 
@@ -132,7 +132,7 @@ The mods are by **Lanti**, [MIT license](LICENSE).
   - 智能摆放。关掉就用原版算法（仍可撤销）。
   - 允许旋转矿石。
   - 放不下时自动腾位。矿石要放进仓库、放不下、但整理后能放下时，会先自动整理，给新矿石留好位置。所有往仓库里放东西的途径都有效：买原石、工作台、各种机器、展示柜、拍卖，还有别人送来的矿石。如果怎么摆都放不下，就和原版一样放不进去；买原石的话会在付款前取消。这样的整理同样可以撤销。
-- 快捷键：**F7** 整理，**Ctrl+F7** 撤销。开关状态保存在 mod 文件夹里的 `options.txt`。
+- 快捷键：**F7** 整理，**Ctrl+F7** 撤销。开关状态保存在 mod 文件夹里的 `options.txt`。想换键，就改里面的 `key_sort=F7`，再重启游戏。
 
 ![游戏里的整理设置，最右边的“整理增强”是模组加的](images/sort-zh.jpg)
 
@@ -147,7 +147,7 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 - **矿石上**显示价格标签和当前页的名次；不符合所选委托的矿石会变暗。
 - **矿石信息窗口**里列出每种切法的价格。
 - 选矿石时**自动选好最佳切法**；**双击**列表中的一行直接开始刻面。
-- **F8** 显示或隐藏。
+- **F8** 显示或隐藏。想换键，就改 mod 文件夹里 `options.txt` 的 `key_prices=F8`，再重启游戏。这个文件在第一次启动后出现。
 
 ![游戏里的画面：矿石上标着价格和名次，右侧列表写出每块矿石最值钱的切法](images/facet-zh.jpg)
 

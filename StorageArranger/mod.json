@@ -2,7 +2,7 @@
   "id": "StorageArranger",
   "title": "更好的整理",
   "title_en": "Much better smart auto-sort",
-  "version": "1.2.1",
+  "version": "1.3.0",
   "author": "Lanti",
   "description": "自动整理带动画，能撤销重做，放不下时自动腾位",
   "description_en": "Tidy sorting with animation, makes room for new ore",

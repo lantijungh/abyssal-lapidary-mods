@@ -1,10 +1,10 @@
 -- Everything this mod says, by language. The game's language decides; languages that are missing here get English.
 -- To add one, copy the "en" part, name it after the game's language code (de, es, fr, ja, ko, pt-BR, ru, zh-Hant) and
--- translate it. %d stands for a number: keep every one of them, in the same order. Save the file as UTF-8.
+-- translate it. %d stands for a number, %s for a key: keep every one of them, in the same order. Save the file as UTF-8.
 return {
   en = {
     -- tooltips; each is one line, so keep them under about 70 letters
-    arrange = "Sort by Current Settings (F7). Click Again to Reverse the Order",
+    arrange = "Sort by Current Settings (%s). Click Again to Reverse the Order",
     settings = "Auto-Sort Settings",
     undo = "Undo Sorting (Ctrl+Z)",
     redo = "Redo Sorting (Ctrl+Y)",
@@ -53,7 +53,7 @@ return {
   },
 
   zh = {
-    arrange = "按设置整理仓库（F7），再点一次切换升序和降序",
+    arrange = "按设置整理仓库（%s），再点一次切换升序和降序",
     settings = "整理设置",
     undo = "撤销整理（Ctrl+Z）",
     redo = "重做整理（Ctrl+Y）",
