@@ -455,7 +455,8 @@ local function lower(r, now) -- and put another one on
     if not voice:IsPlaying() then voice:Start() end
     ok = player:OpenFile(r.file)
   elseif r.sound then
-    if not wave then buildWave() end
+    if not wave then careful("wave", buildWave) end
+    if not wave then error("there is no player for the game's pieces", 0) end
     local sound = fetch(r.sound)
     D.length = sound.Duration
     wave:SetSound(sound)
@@ -970,7 +971,7 @@ local function openPage()
   pc:SetCursorCase(true, FName(CASE))
   U.cursor = true
   -- The game asks its open windows from top to bottom who wants the Esc key. It takes this page off the screen by itself then.
-  try("Esc", function()
+  careful("Esc", function()
     find("/Script/GCMC.Default__EscInteractionLibrary"):RegisterEscWindow(pc, U.host, { Object = U.host, FunctionName = FName("RemoveFromParent") })
     U.esc = true
   end)
@@ -1166,7 +1167,7 @@ local function furnish(prop)
   local cube = a["Button base"] -- this is what the player looks at: 100 units wide
   cube:K2_SetRelativeLocation({ X = 5, Y = 0, Z = 29 }, false, {}, true)
   cube:SetRelativeScale3D({ X = 0.56, Y = 0.52, Z = 0.60 })
-  C.actor, C.at, C.there = a, a:GetAddress(), true
+  C.actor, C.at, C.there, C.looked = a, a:GetAddress(), true, false
   log("the gramophone on the counter can be clicked")
 end
 
@@ -1196,7 +1197,7 @@ local function counter(now)
   local looked = C.actor.LOOKINGAT_Runtime
   if looked ~= C.looked then -- the same frame around it as around everything else that can be clicked
     C.looked = looked
-    try("outline", function() C.actor.RB_Outline:SetOutlineEnabledForActor(find(PROP), looked, find(OUTLINE)) end)
+    careful("outline", function() C.actor.RB_Outline:SetOutlineEnabledForActor(find(PROP), looked, find(OUTLINE)) end)
   end
   if C.motor and C.turn ~= turn then
     C.turn = turn
