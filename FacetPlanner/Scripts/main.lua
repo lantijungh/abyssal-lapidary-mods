@@ -522,21 +522,40 @@ function M.choose(id)
   if S.pinned == id then S.pinned = nil else S.pinned = id end
 end
 
-local function clicked(b)
-  local was = b.down
-  b.down = b.w:IsPressed()
-  return was and not b.down and b.w:IsHovered()
+-- A click can come and go between two looks. So every button throws a small empty widget of its own out of a box where all of them
+-- are: one look at that box is enough for all buttons, and no click is missed. The button gets a new widget for the next click,
+-- the game may have thrown the old one away already.
+local deaf = false -- the buttons cannot tell about clicks, so they are looked at in every frame
+local function listen(ui, b)
+  local flag = construct("SizeBox", ui.flags)
+  b.w.OnClicked:Add(flag, "RemoveFromParent")
+  put(ui.flags, flag)
+  b.flag = flag:GetAddress()
 end
 
-local function mouse()
-  local ui = S.ui
-  local over = ui.back:IsHovered()
-  S.onList, S.hover = over, nil
-  for _, b in ipairs(ui.buttons) do
-    if not over then b.down = false elseif clicked(b) then b.run(b) end
+-- the buttons that were clicked since the last frame
+local function clicks(ui)
+  local hit = {}
+  if deaf then
+    local over = ui.back:IsHovered()
+    for _, b in ipairs(ui.buttons) do
+      local was = b.down
+      b.down = over and b.w:IsPressed()
+      if was and over and not b.down and b.w:IsHovered() then hit[#hit + 1] = b end
+    end
+    return hit
   end
-  if not over then return end
-  for _, row in ipairs(ui.rows) do if row.id and row.w:IsHovered() then S.hover = row.id end end
+  local n, there = ui.flags:GetChildrenCount(), {}
+  if n == #ui.buttons then return hit end
+  for i = 0, n - 1 do there[ui.flags:GetChildAt(i):GetAddress()] = true end
+  for _, b in ipairs(ui.buttons) do if not there[b.flag] then hit[#hit + 1] = b; listen(ui, b) end end
+  return hit
+end
+
+local function point()
+  S.onList, S.hover = S.ui.back:IsHovered(), nil
+  if not S.onList then return end
+  for _, row in ipairs(S.ui.rows) do if row.id and row.w:IsHovered() then S.hover = row.id end end
 end
 
 ---------------------------------------------------------------- the list
@@ -598,6 +617,11 @@ local function buildList(pc)
   put(col, foot, { pad = pad(0, 2, 0, 0) }); put(col, ui.foot)
   put(back, col, { pad = pad(5, 4, 5, 5), h = FILL, v = FILL })
   ui.buttons = { ui.prev, ui.next, ui.up, ui.down, table.unpack(ui.rows) }
+  ui.flags = construct("VerticalBox", col) -- see listen
+  ui.flags:SetVisibility(COLLAPSED)
+  put(col, ui.flags)
+  local ok, err = pcall(function() for _, b in ipairs(ui.buttons) do listen(ui, b) end end)
+  if not ok and not deaf then deaf = true; log("very short clicks may be missed: %s", tostring(err)) end
   local wide = CONFIG.Width + T.wider
   local slot = canvas:AddChildToCanvas(sized(canvas, wide, nil, back))
   slot:SetAnchors({ Minimum = { X = 1, Y = 0 }, Maximum = { X = 1, Y = 0 } })
@@ -1031,6 +1055,7 @@ function M.tick()
   if hidden or S and (S.room ~= st:GetFullName() or now >= S.slow and language()) then close() end
   if hidden then if undo then restore() end return end
   if not S then open(t, st) end
+  if S.ui then for _, b in ipairs(clicks(S.ui)) do b.run(b) end end -- first of all, while the rows are those the player clicked on
   if now >= S.slow then
     S.slow = now + 0.25
     refresh(pawn, st)
@@ -1038,7 +1063,7 @@ function M.tick()
   end
   M.work(t, st)
   if S.dirty then draw(t, pc) elseif S.more then drawTags(pc) end
-  mouse()
+  point()
   if S.start then begin(t, pawn, st) return end
   oreWindow(t, pawn)
   preselect(t)
