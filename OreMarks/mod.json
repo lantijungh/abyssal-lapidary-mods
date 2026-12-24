@@ -5,7 +5,7 @@
   "title_zh-Hant": "礦石標記",
   "title_ru": "Метки для руды",
   "title_ko": "광석 라벨",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "author": "Lanti",
   "description": "给矿石贴标签，放进仓库也认得，名字可以自己改",
   "description_en": "Label your ore with the keys 1 to 4 or a right click",
