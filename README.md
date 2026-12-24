@@ -80,7 +80,7 @@ Puts a lock on the jewellery and faceted gems you want to keep, so that you do n
 
 ## Gramophone (Beta)
 
-**This is a beta, only tried a little in the real game so far. Back up your save first.** Tried there: the page, its records, your own mp3 and flac files, and turning it off again. Not yet: an auction, and the music app.
+**This is a beta, only tried a little in the real game so far. Back up your save first.** Tried there: the page, its records, your own mp3, m4a, wav and flac files, and turning it off again. Not yet: an auction, and the music app.
 
 Choose the music in your shop. Press **M** anywhere in the shop to open the gramophone.
 
@@ -141,7 +141,7 @@ To check that the mods work, open `Win64\ue4ss\UE4SS.log` and look for `[Storage
 
 ## Feedback
 
-Report a problem or an idea [on GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/issues), or in the comments on the Steam Workshop: [Much better smart auto-sort](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996286), [Facet Planner](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996316), [Ore Marks](https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615), [Auto-Sort Animation](https://steamcommunity.com/sharedfiles/filedetails/?id=3861979150), [Jewellery Lock](https://steamcommunity.com/sharedfiles/filedetails/?id=3862526695). In the manager, **Feedback** at the bottom has the same links and copies the version info for you. If you like the mods, a thumbs-up there or a star here helps others find them.
+Report a problem or an idea [on GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/issues), or in the comments on the Steam Workshop: [Much better smart auto-sort](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996286), [Facet Planner](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996316), [Ore Marks](https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615), [Auto-Sort Animation](https://steamcommunity.com/sharedfiles/filedetails/?id=3861979150), [Jewellery Lock](https://steamcommunity.com/sharedfiles/filedetails/?id=3862526695), [Gramophone](https://steamcommunity.com/sharedfiles/filedetails/?id=3862564004). In the manager, **Feedback** at the bottom has the same links and copies the version info for you. If you like the mods, a thumbs-up there or a star here helps others find them.
 
 ## Building the downloads
 
@@ -239,7 +239,7 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 
 ### 留声机（Gramophone，测试版）
 
-**这是测试版，在真游戏里只简单试过。用之前先备份存档。** 试过的：面板、自带唱片、放自己的 mp3 和 flac、关掉以后游戏的音乐回来。没试过的：拍卖会、接音乐软件。
+**这是测试版，在真游戏里只简单试过。用之前先备份存档。** 试过的：面板、自带唱片、放自己的 mp3、m4a、wav 和 flac、关掉以后游戏的音乐回来。没试过的：拍卖会、接音乐软件。
 
 店里放什么音乐，自己挑。在店里任何地方按 **M**，就能打开留声机。
 
@@ -300,7 +300,7 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 
 ### 反馈
 
-遇到问题或者有建议，可以[在 GitHub 上反馈](https://github.com/lantijungh/abyssal-lapidary-mods/issues)，也可以在创意工坊留言：[更好的整理](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996286)、[刻面估价](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996316)、[矿石标记](https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615)、[整理动画](https://steamcommunity.com/sharedfiles/filedetails/?id=3861979150)、[首饰上锁](https://steamcommunity.com/sharedfiles/filedetails/?id=3862526695)。管理器窗口下方的“反馈和评价”里有同样的链接，还能复制版本信息。觉得好用的话，在创意工坊点个赞，或者在这里点个星标，能让更多人看到。
+遇到问题或者有建议，可以[在 GitHub 上反馈](https://github.com/lantijungh/abyssal-lapidary-mods/issues)，也可以在创意工坊留言：[更好的整理](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996286)、[刻面估价](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996316)、[矿石标记](https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615)、[整理动画](https://steamcommunity.com/sharedfiles/filedetails/?id=3861979150)、[首饰上锁](https://steamcommunity.com/sharedfiles/filedetails/?id=3862526695)、[留声机](https://steamcommunity.com/sharedfiles/filedetails/?id=3862564004)。管理器窗口下方的“反馈和评价”里有同样的链接，还能复制版本信息。觉得好用的话，在创意工坊点个赞，或者在这里点个星标，能让更多人看到。
 
 ### 自己制作这些文件
 
