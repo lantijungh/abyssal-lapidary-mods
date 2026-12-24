@@ -1,7 +1,7 @@
 Gramophone (Beta)   v0.9.3   Lanti
+Beta: not tried in the real game yet. Back up your save first, the manager has a button for it: "Back up saves".
 
 You choose the music in your shop.
-This is a Beta. Back up your saves first: the Mods Manager has a button "Back up saves".
 
 M             opens the gramophone and closes it again. You can also click the gramophone on the counter downstairs
 

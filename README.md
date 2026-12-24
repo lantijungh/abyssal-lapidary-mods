@@ -57,7 +57,7 @@ Put a label on an ore when you buy it, and in the storage you still know what it
 
 ## Gramophone (Beta)
 
-**This is a Beta. Back up your saves before you use it.** The Mods Manager has a button for that.
+**This is a Beta, not tried in the real game yet. Back up your save first.** The Mods Manager has a button for it.
 
 Choose the music in your shop. Click the gramophone on the counter downstairs, or press **M** anywhere in the shop.
 
@@ -193,7 +193,7 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 
 ### 留声机（Gramophone，测试版）
 
-**这是测试版，用之前先备份存档**，模组管理器里点「备份存档」就行。
+**这是测试版，还没在真游戏里测过。用之前先备份存档**，模组管理器里有「备份存档」。
 
 店里放什么音乐，自己挑。点一楼柜台上的留声机，或者在店里任何地方按 **M**。
 
