@@ -1,0 +1,21 @@
+Jewellery Lock (Beta)   v0.9.1   Lanti
+Beta: not tried in the real game yet. Back up your save first, the manager has a button for it: "Back up saves".
+
+Puts a lock on the jewellery you want to wear yourself, so that you do not sell it or hand it in by accident. With a
+valuable piece, still have a look yourself before you sell.
+
+By itself        Every piece in one of your Jewellery Presets is locked. Take it out of the preset, and the lock is gone, too
+Padlock button   Choose a piece of jewellery or a faceted gem in the inventory: next to its name there is a padlock. One click
+                 locks it, another click unlocks it
+X                Point at a line of the list and press X: the same
+
+- In the list every locked piece has a small padlock at the end of its line.
+- While a locked piece is chosen, the game's button to sell it, register it as a lot, deliver it for a commission or place
+  it in a stele says "Locked" and is off.
+- You want to sell a piece of a preset? Unlock it first. It then stays unlocked, unless you take it out of all presets and
+  put it into one again later.
+- Wearing a piece, showing it in the Display Case and setting a locked gem into jewellery work as always.
+- To use another key than X, change key_lock=X in options.txt in the folder of the mod, for example to key_lock=N, and
+  restart the game. The file is there after the first start, updates of the mod do not touch it. Typing into a text field
+  does not count as the key.
+- What you lock and unlock yourself is kept in %LOCALAPPDATA%\GCMC\Saved\JewelryLock.txt. It never edits save files.

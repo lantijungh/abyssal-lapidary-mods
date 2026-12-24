@@ -1,0 +1,17 @@
+{
+  "id": "JewelryLock",
+  "title": "首饰上锁（测试版）",
+  "title_en": "Jewellery Lock (Beta)",
+  "title_zh-Hant": "首飾上鎖（測試版）",
+  "title_ru": "Замок для украшений (бета)",
+  "title_ko": "장식품 잠금(베타)",
+  "version": "0.9.1",
+  "author": "Lanti",
+  "description": "给想留着的首饰和宝石上锁，免得误卖误交。测试版，先备份存档",
+  "description_en": "Locks the jewellery and gems you want to keep. Beta, back up your saves first",
+  "description_zh-Hant": "給想留著的首飾和寶石上鎖，免得誤賣誤交。測試版，先備份存檔",
+  "description_ru": "Закрывает на замок украшения и самоцветы, которые хочется оставить. Бета, сначала сделайте копию сохранений",
+  "description_ko": "간직할 장식품과 보석을 잠급니다. 베타 버전이니 먼저 저장 파일을 백업하세요",
+  "homepage": "https://github.com/lantijungh/abyssal-lapidary-mods",
+  "settings": ["options.txt", "JewelryLock.txt"]
+}
