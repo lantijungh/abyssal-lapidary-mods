@@ -67,7 +67,7 @@ Put a label on an ore when you buy it, and in the storage you still know what it
 
 ## Jewellery Lock (JewelryLock, Beta)
 
-**This is a beta, only tried a little in the real game so far. Back up your save first.** With a valuable piece, still have a look yourself before you sell.
+**This is a beta, only tried a little in the real game so far. Back up your save first.** Tried there: locking by preset, with the padlock and with X, and a locked piece could not be registered at the auction. Not yet: selling, delivering, the Display Case, and whether your locks are still there after a restart. So with a valuable piece, still have a look yourself before you sell.
 
 Puts a lock on the jewellery and faceted gems you want to keep, so that you do not sell them or hand them in by accident.
 
@@ -210,7 +210,7 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 
 ### 首饰上锁（JewelryLock，测试版）
 
-**这是测试版，在真游戏里只简单试过。用之前先备份存档。** 贵重的首饰，卖之前还是自己看一眼。
+**这是测试版，在真游戏里只简单试过。用之前先备份存档。** 试过的：穿戴方案自动上锁、点挂锁、按 X，还有锁着的登记不了拍品。没试过的：出售、交付委托、展示柜，还有重启以后锁还在不在。贵重的首饰，卖之前还是自己看一眼。
 
 给想留着的首饰和刻面宝石上锁，免得一不小心卖掉、交出去。
 
