@@ -4,6 +4,13 @@ Small mods for **Abyssal Lapidary** (Steam), best installed with the [Mods Manag
 
 **[Download the latest release](../../releases/latest)**
 
+| Mod | What it does |
+| --- | --- |
+| [Much better smart auto-sort](#much-better-smart-auto-sort-storagearranger) | Tidier Auto-Sort with undo, an animation and room for new ore |
+| [Facet Planner](#facet-planner-facetplanner) | Which ore and which cut pays most, also for commissions |
+| [Ore Marks](#ore-marks-oremarks) | Labels for your ore |
+| [Auto-Sort Animation](#auto-sort-animation-sortanimation) | Only the animation, for the game's own Auto-Sort |
+
 ![Much better smart auto-sort and Facet Planner: tidy storage, best-paying ore first](images/main-en.jpg)
 
 ## Much better smart auto-sort (StorageArranger)
@@ -96,13 +103,14 @@ To check that the mods work, open `Win64\ue4ss\UE4SS.log` and look for `[Storage
 - Tested on game version 1.0.7 (Steam build 27480323) with UE4SS v4.0.0, by one player. A game update can break it; if the game misbehaves, remove the mods first.
 - The mods never edit save files. They move ore the way you would by hand, and the game saves the result as usual.
 - Not tested much yet: several storage rooms, making room for new ore, and Ore Marks, which is new.
+- Not seen in the game yet: the Russian, Korean and Traditional Chinese texts, and the new way Ore Marks dims the storage when you pick one label.
 - Making room has one gap: when you swap the ore on the workbench for another one while loose pieces lie around it, the game decides on its own what fits. Put the ore back into the storage first, then take the other one.
 - Language follows the game: English, Simplified and Traditional Chinese, Russian and Korean. Other languages fall back to English. To translate, copy the `en` part of `Scripts\texts.lua` in each mod and name it after the game's language code (`de`, `fr`, `ja` ...). Corrections are welcome too, please open an issue.
 - `SmartAutoSort-FacetPlanner-with-UE4SS.zip` contains [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) (MIT license, see `ue4ss\LICENSE`) unchanged, except that its example mods are switched off in `mods.txt`. That is the setup these mods were tested with.
 
 ## Feedback
 
-Report a problem or an idea [on GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/issues), or in the comments on the Steam Workshop: [Much better smart auto-sort](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996286), [Facet Planner](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996316). In the manager, **Feedback** at the bottom has the same links and copies the version info for you. If you like the mods, a thumbs-up there or a star here helps others find them.
+Report a problem or an idea [on GitHub](https://github.com/lantijungh/abyssal-lapidary-mods/issues), or in the comments on the Steam Workshop: [Much better smart auto-sort](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996286), [Facet Planner](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996316), [Ore Marks](https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615), [Auto-Sort Animation](https://steamcommunity.com/sharedfiles/filedetails/?id=3861979150). In the manager, **Feedback** at the bottom has the same links and copies the version info for you. If you like the mods, a thumbs-up there or a star here helps others find them.
 
 ## Building the downloads
 
@@ -123,6 +131,13 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 《地渊珠宝匠》（Abyssal Lapidary）的小模组，推荐用[模组管理器](https://github.com/lantijungh/abyssal-lapidary-mods-manager)安装，也可以下载普通的压缩包。
 
 **[下载最新版](../../releases/latest)**
+
+| 模组 | 做什么 |
+| --- | --- |
+| [更好的整理](#更好的整理storagearranger) | 整理得更整齐，能撤销，有动画，放不下时自动腾位 |
+| [刻面估价](#刻面估价facetplanner) | 哪块矿石、哪种切法最值钱，委托也能算 |
+| [矿石标记](#矿石标记oremarks) | 给矿石贴标签 |
+| [整理动画](#整理动画sortanimation) | 只要动画，整理还用原版的 |
 
 ![更好的整理和刻面估价：矿石排整齐，先切最值钱的](images/main-zh.jpg)
 
@@ -216,13 +231,14 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 - 只由一位玩家在游戏 1.0.7 版（Steam build 27480323）和 UE4SS v4.0.0 上测试过。游戏更新后可能失效；游戏出问题时请先移除 mod。
 - mod 从不修改存档，只是像手动拖动一样移动矿石，结果由游戏照常存档。
 - 测试还不多的情况：多个仓库房间、放不下时自动腾位，还有刚做好的矿石标记。
+- 还没在游戏里看过的：俄语、韩语和繁体中文的界面，还有矿石标记只亮出一类时新的变暗效果。
 - 自动腾位有一个例外：工作台上的矿石旁边还有切下来的小块时，如果直接换另一块矿石，放不放得下由游戏自己决定。先把工作台上的矿石放回仓库，再拿另一块就行。
 - 界面语言跟随游戏，支持英文、简体中文、繁体中文、俄语和韩语，其他语言显示英文。想翻译的话，复制每个 mod 里 `Scripts\texts.lua` 的 `en` 部分，改成游戏的语言代码（`de`、`fr`、`ja` 等）再翻译即可。发现译得不对，也欢迎开 issue 告诉我。
 - `SmartAutoSort-FacetPlanner-with-UE4SS.zip` 里有原样的 [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)（MIT 许可，见 `ue4ss\LICENSE`），只是在 `mods.txt` 里关掉了它自带的示例 mod，这也是测试时用的设置。
 
 ### 反馈
 
-遇到问题或者有建议，可以[在 GitHub 上反馈](https://github.com/lantijungh/abyssal-lapidary-mods/issues)，也可以在创意工坊留言：[更好的整理](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996286)、[刻面估价](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996316)。管理器窗口下方的“反馈和评价”里有同样的链接，还能复制版本信息。觉得好用的话，在创意工坊点个赞，或者在这里点个星标，能让更多人看到。
+遇到问题或者有建议，可以[在 GitHub 上反馈](https://github.com/lantijungh/abyssal-lapidary-mods/issues)，也可以在创意工坊留言：[更好的整理](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996286)、[刻面估价](https://steamcommunity.com/sharedfiles/filedetails/?id=3860996316)、[矿石标记](https://steamcommunity.com/sharedfiles/filedetails/?id=3862146615)、[整理动画](https://steamcommunity.com/sharedfiles/filedetails/?id=3861979150)。管理器窗口下方的“反馈和评价”里有同样的链接，还能复制版本信息。觉得好用的话，在创意工坊点个赞，或者在这里点个星标，能让更多人看到。
 
 ### 自己制作这些文件
 
