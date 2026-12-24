@@ -9,7 +9,7 @@
 - 已经装过 UE4SS，或者已经装了别的 UE4SS 模组，请改用 SmartAutoSort-FacetPlanner.zip，它只有两个模组。用这一个会把你的 UE4SS 设置和 mods.txt 换掉。
 - 只想要一个模组：删掉 GCMC\Binaries\Win64\ue4ss\Mods 里的 StorageArranger（更好的整理）或 FacetPlanner（刻面估价）文件夹。
 - 卸载：删掉 GCMC\Binaries\Win64 里的 dwmapi.dll 和 ue4ss 文件夹。别的模组也用 UE4SS 时，只删上面那两个文件夹。
-- 怎么用，看这两个文件夹里的 manual.txt。
+- 怎么用，看这两个文件夹里的 manual.txt。繁體中文是 manual-zh-Hant.txt。
 
 作者：Lanti
 主页：https://github.com/lantijungh/abyssal-lapidary-mods
@@ -27,7 +27,7 @@ To install:
 - If you have UE4SS or other UE4SS mods already, use SmartAutoSort-FacetPlanner.zip instead, which has only the two mods. This one would replace your UE4SS settings and mods.txt.
 - To have only one of the mods, delete the folder StorageArranger (Much better smart auto-sort) or FacetPlanner (Facet Planner) in GCMC\Binaries\Win64\ue4ss\Mods.
 - To uninstall, delete dwmapi.dll and the folder ue4ss in GCMC\Binaries\Win64. If other mods use UE4SS, delete only the two folders above.
-- How to use them: see manual-en.txt in those two folders.
+- How to use them: see manual-en.txt in those two folders. There is also manual-ru.txt (Русский), manual-ko.txt (한국어) and manual-zh-Hant.txt (繁體中文).
 
 Author: Lanti
 Home: https://github.com/lantijungh/abyssal-lapidary-mods

@@ -88,21 +88,43 @@ end
 local function language()
   local code = find("/Script/Engine.Default__KismetInternationalizationLibrary"):GetCurrentLanguage():ToString()
   if code == spoken then return false end
-  spoken, T = code, TEXTS[code] or TEXTS[code:match("^%a+") or ""] or TEXTS.en
+  local known = code -- zh-Hant-TW, zh-Hant, zh: the closest one there is
+  while known and not TEXTS[known] do known = known:match("^(.+)%-") end
+  spoken, T = code, TEXTS[known] or TEXTS.en
   return true
 end
 local function without(s, word)
   local a, b = s:find(word, 1, true)
-  return a and word ~= "" and s:sub(1, a - 1) .. s:sub(b + 1) or s
+  return a and s:sub(1, a - 1) .. s:sub(b + 1) or s
+end
+-- a Russian word that has lost the one in front of it begins with a capital letter, also behind an opening quotation mark
+local function capital(s)
+  for at, c in utf8.codes(s) do
+    local big = c >= 0x430 and c <= 0x44F and c - 0x20 or c == 0x451 and 0x401
+    if big then return s:sub(1, at - 1) .. utf8.char(big) .. s:sub(at + 2) end
+    if c ~= 0xAB then break end
+  end
+  return s
 end
 local function money(n)
   local s = tostring(math.floor(n + 0.5)):reverse():gsub("(%d%d%d)", "%1,"):reverse()
-  return (s:gsub("^,", ""))
+  return (s:gsub("^,", ""):gsub(",", T.thousands))
+end
+-- the name of a cut without the words that say no more than "cut", and the short form of that for the list
+local function plain(name)
+  for _, s in ipairs(T.dropCut) do name = without(name, s) end
+  return capital(name)
+end
+local function brief(name)
+  name = plain(name)
+  for long, short in pairs(T.shortCut) do name = name:gsub(long, short) end
+  return name
 end
 -- width of a text in the game's font, counted in Chinese characters (rounded up a little)
 local WIDE = {}
-for w, letters in pairs({ [0.25] = " '", [0.35] = "!|j(),-./:;[\\]il·", [0.45] = '"IJft{}1?`r', [0.55] = "*sz$_acevxy", [0.6] = "#+<=>023456789SZ^gkoq~",
-  [0.7] = "EFLPTbdhnpuBCVXY", [0.8] = "AGKOQR&DNU", [0.85] = "Hw", [1] = "%@Mm", [1.1] = "W" }) do
+for w, letters in pairs({ [0.25] = " '", [0.35] = "!|j(),-./:;[\\]il·", [0.45] = '"IJft{}1?`r', [0.5] = "гз", [0.55] = "*sz$_acevxyсэ",
+  [0.6] = "#+<=>023456789SZ^gkoq~авеётухья«»", [0.65] = "бдклочГЗ", [0.7] = "EFLPTbdhnpuBCVXYпрцъБВЕЁРСТУЬЭ", [0.75] = "ийнАКХЯ",
+  [0.8] = "AGKOQR&DNUДЛОЧ", [0.85] = "HwмфыФЪ", [0.9] = "жюИЙНПЦ", [1] = "%@MmшщМ", [1.05] = "ЖЫ", [1.1] = "W", [1.15] = "Ю", [1.2] = "ШЩ" }) do
   for _, c in utf8.codes(letters) do WIDE[c] = w end
 end
 local function width(s)
@@ -113,7 +135,7 @@ end
 -- what fits into one line of the list in letters of this size, next to things that take up so much
 local function lineRoom(size, taken) return (CONFIG.Width + T.wider - 12 - taken) / (size * 4 / 3) end
 -- items side by side in lines of that width; a line ends between two items, or inside a long one after a comma. The game
--- writes "、" between two minerals, in English too.
+-- writes "、" between two minerals, in English too, but a comma in Russian and Korean.
 local function wrap(items, room)
   local out, used = "", 0
   local function add(s, mark, tail) -- mark: what goes between two things, tail: what is left of it at the end of a line
@@ -122,6 +144,7 @@ local function wrap(items, room)
     out, used = out .. s, used + width(s)
   end
   for _, s in ipairs(items) do
+    s = s:gsub(T.comma, "、")
     local whole = s:gsub("、", T.comma)
     if width(whole) <= room then add(whole, " · ", "") else
       local mark, tail = " · ", ""
@@ -157,7 +180,8 @@ local function ownedCuts()
       if alive(m) and m:GetClass():GetFName():ToString() == "BPPDA_Item_FacetMethod_C" then
         local cut = { asset = m, name = m.Name:ToString(), tier = m.Tier, shape = "" }
         m.DefaultDetails:ForEach(function(a, b) if a:get():ToString() == "FacetShape" then cut.shape = b:get():ToString() end end)
-        cut.short = cut.name:sub(-#T.dropCut) == T.dropCut and cut.name:sub(1, -#T.dropCut - 1) or cut.name
+        cut.short = brief(cut.name)
+        if not T.wholeCut then cut.name = plain(cut.name) end
         cuts[#cuts + 1] = cut
       end
     end
@@ -249,17 +273,19 @@ end
 local function wish(t, c, kind)
   local lib, k = find(WORDS), c.ConditionType
   local label = lib:RequestConditionLabelForValue(c, FText(""), kind):ToString()
+  for _, s in ipairs(T.drop) do label = without(label, s) end
+  label = capital(label)
   local value = lib:RequestConditionValueText(c, find(MINERALS), FText("")):ToString()
   if value == "" then
     if k == 9 or k == 16 then
       local cut = find("/Script/Engine.Default__KismetSystemLibrary"):Conv_SoftObjectReferenceToObject(c.DataAssetValue)
-      label, value = T.cut, alive(cut) and cut.Name:ToString() or T.someCut
+      local name = alive(cut) and cut.Name:ToString()
+      label, value = T.cut, name and (T.wholeCut and name or plain(name)) or T.someCut
     elseif k == 11 or k == 18 or k == 21 then label, value = T.weight, lib:FormatRequestNetWeight(c.FloatValue, 1.0):ToString()
     elseif k == 12 or k == 19 or k == 22 then label, value = T.quality, find(LIBRARY):GetText_MineralQuality(c.QualityValue, t):ToString()
     elseif k == 25 then label, value = T.grade, tostring(c.QualityValue)
     else return end
   end
-  for _, s in ipairs(T.drop) do label = without(label, s) end
   return label .. (AT_LEAST[k] and " ≥ " or T.is) .. value
 end
 
@@ -512,21 +538,31 @@ local function arrow(outer, sign, run)
   return { w = b, run = run }
 end
 
--- quality colour | rank | name over cut | price over the sale price
+-- quality colour | rank | name over cut | price over the sale price. Where cuts have long names (T.cutBelow), the two prices
+-- do not share a column: without a sale price the cut has its line to itself.
 local function listRow(outer)
   local b = button(outer)
   local glow, line, all = box(b, GLOW, nil, 0, 2), construct("HorizontalBox", b), construct("Overlay", b)
-  local left, right = construct("VerticalBox", line), construct("VerticalBox", line)
+  local kind = T.cutBelow and "HorizontalBox" or "VerticalBox"
+  local one, two = construct(kind, line), construct(kind, line) -- lines, or else columns
   local row = { w = b, run = function(r) M.choose(r.id) end, glow = glow, strip = box(line, rgba(1, 1, 1)), rank = text(line, 12, GREY),
-    name = text(left, T.nameSize, WHITE), cut = text(left, 10, GREY, "Medium"), price = text(right, 13, WHITE), extra = text(right, 10, GREY, "Medium") }
+    name = text(line, T.nameSize, WHITE), cut = text(line, 10, GREY, "Medium"), price = text(line, T.cutBelow and T.nameSize or 13, WHITE), extra = text(line, 10, GREY, "Medium") }
   for _, tb in ipairs({ row.name, row.cut }) do tb:SetTextOverflowPolicy(1); tb:SetClipping(1) end -- too long: "...", but only if it is clipped
   row.rank:SetJustification(1)
-  put(left, row.name); put(left, row.cut)
-  put(right, row.price, { h = RIGHT }); put(right, row.extra, { h = RIGHT })
   put(line, sized(line, 3, nil, row.strip), { v = FILL, pad = pad(0, 3, 0, 3) })
   put(line, sized(line, 24, nil, row.rank, { h = FILL, v = CENTER }), { v = CENTER })
-  put(line, left, { fill = true, v = CENTER })
-  put(line, right, { v = CENTER, pad = pad(4, 0, 4, 0) })
+  local rest, gap = { fill = true, v = CENTER }, { v = CENTER, pad = pad(4, 0, 4, 0) }
+  if T.cutBelow then
+    local both = construct("VerticalBox", line)
+    put(one, row.name, rest); put(one, row.price, gap)
+    put(two, row.cut, rest); put(two, row.extra, gap)
+    put(both, one); put(both, two)
+    put(line, both, rest)
+  else
+    put(one, row.name); put(one, row.cut)
+    put(two, row.price, { h = RIGHT }); put(two, row.extra, { h = RIGHT })
+    put(line, one, rest); put(line, two, gap)
+  end
   for _, w in ipairs({ glow, line }) do
     local slot = all:AddChildToOverlay(w)
     slot:SetHorizontalAlignment(FILL); slot:SetVerticalAlignment(FILL)
@@ -1005,7 +1041,7 @@ end
 function M.toggle() if M.page() then hidden = not hidden end end
 function M.state() return S end
 function M.stop() close(); if undo then restore() end end
-for k, v in pairs({ language = language, gemRequests = gemRequests, wish = wish, alive = alive, ownedCuts = ownedCuts, describe = describe, estimate = estimate, saleFactor = saleFactor, missing = missing, rank = rank, money = money, wrap = wrap, heading = heading, lineRoom = lineRoom, same = same, cache = cache }) do M[k] = v end
+for k, v in pairs({ language = language, gemRequests = gemRequests, wish = wish, alive = alive, ownedCuts = ownedCuts, describe = describe, estimate = estimate, saleFactor = saleFactor, missing = missing, rank = rank, money = money, plain = plain, brief = brief, wrap = wrap, width = width, heading = heading, withKey = withKey, lineRoom = lineRoom, same = same, cache = cache }) do M[k] = v end
 
 -- UE4SS looks at the keyboard itself, so a hotkey also fires while the player writes into a text field, such as the search
 -- box of the storage's filter. There Ctrl+Z and letters belong to the text. F1 to F12 write nothing and always work.

@@ -1,6 +1,6 @@
 -- Everything this mod says, by language. The game's language decides; languages that are missing here get English.
--- To add one, copy the "en" part, name it after the game's language code (de, es, fr, ja, ko, pt-BR, ru, zh-Hant) and
--- translate it. %d stands for a number, %s for a price or a key: keep every one of them, in the same order. Save the file as UTF-8.
+-- To add one, copy the "en" part, name it after the game's language code (de, es, fr, ja, pt-BR) and translate it.
+-- %d stands for a number, %s for a price or a key: keep every one of them, in the same order. Save the file as UTF-8.
 return {
   en = {
     -- the list: its title, and what stands below it
@@ -36,9 +36,13 @@ return {
     comma = ", ",                                   -- between two minerals
     drop = { "Main Stone ", "Min. ", " (Any)" },    -- words of the game that the list has no room for
     dropTitle = " Commission",                      -- the same for the name of a commission
-    dropCut = " Cut",                               -- and at the end of the name of a cut
+    dropCut = { " Cut" },                           -- and for the name of a cut
+    wholeCut = true,                                -- false: these are left out in the window of an ore as well
+    shortCut = {},                                  -- abbreviations for the list: { ["long word"] = "short" }
+    cutBelow = false,                               -- true: the price is only next to the ore's name, so there is more room for the cut
     withQuality = false,                            -- true: the quality stands in front of the mineral, not only as a colour
     nameSize = 11, wider = 8,                       -- letters of the names, and extra width of the list
+    thousands = ",",                                -- 12,345
   },
 
   zh = {
@@ -71,8 +75,129 @@ return {
     comma = "、",
     drop = { "主石", "最低", "（任一）" },
     dropTitle = "",
-    dropCut = "",
+    dropCut = {},
+    wholeCut = true,
+    shortCut = {},
+    cutBelow = false,
     withQuality = true,
     nameSize = 12, wider = 0,
+    thousands = ",",
+  },
+
+  ["zh-Hant"] = {
+    any = "不限委託",
+    commission = "委託",
+    highest = "售價從高到低",
+    nothingFits = "已接的委託暫無合適礦石",
+    mainStone = "主石要求",
+    unchecked = "另有 %d 項要自行確認",
+    sale = "售 %s",
+    working = "計算中 %d / %d",
+    reward100 = "100 分切割的交付價 · %s 隱藏",
+    price100 = "100 分切割的售價 · %s 隱藏",
+    mouse = "點一下標記 · 點兩下直接刻面",
+    noCuts = "還沒有可用的切法",
+    noOre = "沒有能刻面的礦石",
+    noMatch = "沒有符合要求的礦石",
+    rewards = "各切法交付價",
+    prices = "各切法售價",
+    sell = "出售 · ",
+    unfit = "不符合委託",
+    noUsable = "沒有可用的切法",
+    expired = "委託已失效",
+    cut = "切法",
+    someCut = "指定",
+    weight = "淨重",
+    quality = "品質",
+    grade = "切法品級",
+    is = " ",
+    comma = "、",
+    drop = { "主石", "最低", "（任一）" },
+    dropTitle = "",
+    dropCut = {},
+    wholeCut = true,
+    shortCut = {},
+    cutBelow = false,
+    withQuality = true,
+    nameSize = 12, wider = 0,
+    thousands = ",",
+  },
+
+  ru = {
+    any = "На продажу",
+    commission = "Поручение",
+    highest = "Сначала самые дорогие",
+    nothingFits = "Для ваших поручений пока нет подходящей руды",
+    mainStone = "Главный камень",
+    unchecked = "Проверьте сами: ещё %d",
+    sale = "прод. %s",
+    working = "Расчёт: %d / %d",
+    reward100 = "При 100 очках · %s: скрыть",
+    price100 = "При 100 очках · %s: скрыть",
+    mouse = "1 клик: метка · 2: огранка",
+    noCuts = "Пока нет видов огранки",
+    noOre = "Нет руды для огранки",
+    noMatch = "Нет подходящей руды",
+    rewards = "Награда по видам огранки",
+    prices = "Цена по видам огранки",
+    sell = "Продажа · ",
+    unfit = "Условия поручения не выполнены",
+    noUsable = "Нет подходящей огранки",
+    expired = "Поручение просрочено",
+    cut = "Огранка",
+    someCut = "определённая",
+    weight = "Чистый вес",
+    quality = "Качество",
+    grade = "Ранг огранки",
+    is = ": ",
+    comma = ", ",
+    drop = { "Главный камень · ", "Минимальный ", "Минимальная ", "Минимальное ", " (любой)", " огранки" },
+    dropTitle = "Поручение · ",
+    dropCut = { "Огранка ", " огранка" },
+    wholeCut = false,
+    shortCut = { ["Двусторонняя"] = "Двуст.", ["бриллиантовая"] = "брилл.", ["ступенчатая"] = "ступ.", ["ромбическим"] = "ромб." },
+    cutBelow = true,
+    withQuality = false,
+    nameSize = 11, wider = 8,
+    thousands = "\u{A0}", -- a space where no line ends
+  },
+
+  ko = {
+    any = "판매용",
+    commission = "의뢰",
+    highest = "높은 가격순",
+    nothingFits = "수락한 의뢰에 맞는 광석이 아직 없습니다",
+    mainStone = "메인 보석",
+    unchecked = "직접 확인할 조건 %d개",
+    sale = "판매 %s",
+    working = "계산 중 %d / %d",
+    reward100 = "100점 기준 보상 · %s 숨기기",
+    price100 = "100점 기준 판매가 · %s 숨기기",
+    mouse = "클릭: 표시 · 더블클릭: 커팅",
+    noCuts = "아직 사용할 컷이 없습니다",
+    noOre = "커팅할 광석이 없습니다",
+    noMatch = "조건에 맞는 광석이 없습니다",
+    rewards = "컷별 보상",
+    prices = "컷별 판매가",
+    sell = "판매 · ",
+    unfit = "의뢰 조건 미충족",
+    noUsable = "사용할 수 있는 컷이 없습니다",
+    expired = "의뢰 만료",
+    cut = "컷",
+    someCut = "지정된 컷",
+    weight = "순중량",
+    quality = "품질",
+    grade = "컷 등급",
+    is = ": ",
+    comma = ", ",
+    drop = { "메인 보석 ", "최소 ", "최저 ", "(아무 종류)" },
+    dropTitle = " 의뢰",
+    dropCut = { " 컷" },
+    wholeCut = true,
+    shortCut = {},
+    cutBelow = false,
+    withQuality = false,
+    nameSize = 11, wider = 8,
+    thousands = ",",
   },
 }

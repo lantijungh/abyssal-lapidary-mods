@@ -1,4 +1,4 @@
-Auto-Sort Animation   v1.0.0   Lanti
+Auto-Sort Animation   v1.0.1   Lanti
 
 Click the game's own Auto-Sort button in the storage: the ore slides to its new place instead of jumping there.
 

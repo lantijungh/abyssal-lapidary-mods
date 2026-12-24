@@ -60,7 +60,9 @@ end
 local function language()
   local code = find("/Script/Engine.Default__KismetInternationalizationLibrary"):GetCurrentLanguage():ToString()
   if code == spoken then return false end
-  spoken, T = code, TEXTS[code] or TEXTS[code:match("^%a+") or ""] or TEXTS.en
+  local known = code -- zh-Hant-TW, zh-Hant, zh: the closest one there is
+  while known and not TEXTS[known] do known = known:match("^(.+)%-") end
+  spoken, T = code, TEXTS[known] or TEXTS.en
   return true
 end
 local function guid(g)

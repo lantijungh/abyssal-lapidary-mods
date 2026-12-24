@@ -2,9 +2,15 @@
   "id": "StorageArranger",
   "title": "更好的整理",
   "title_en": "Much better smart auto-sort",
-  "version": "1.3.0",
+  "title_zh-Hant": "更好的整理",
+  "title_ru": "Улучшенная автосортировка",
+  "title_ko": "더 나은 자동 정리",
+  "version": "1.4.0",
   "author": "Lanti",
   "description": "自动整理带动画，能撤销重做，放不下时自动腾位",
   "description_en": "Tidy sorting with animation, makes room for new ore",
+  "description_zh-Hant": "自動整理帶動畫，能復原重做，放不下時自動騰位",
+  "description_ru": "Аккуратная сортировка с анимацией, находит место для новой руды",
+  "description_ko": "애니메이션 정리, 실행 취소, 새 광석 자리 만들기",
   "homepage": "https://github.com/lantijungh/abyssal-lapidary-mods"
 }
