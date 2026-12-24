@@ -1,7 +1,7 @@
 -- OreMarks for Abyssal Lapidary (GCMC, UE 5.7), needs UE4SS v4.
 -- Marks for ores, so that in the storage you still know what you had in mind when you bought them.
---   1 to 4       mark the ore you point at, at the merchant's or in the storage, or the one on the workbench; the same key
---                again takes the mark off. If several ores are selected in the storage, all of them get it.
+--   1 to 4       mark the ore you point at, at a merchant's, at the counter of the shop or in the storage, or the one on the
+--                workbench; the same key again takes the mark off. If several ores are selected in the storage, all get it.
 --   right click  on an ore in the storage: a menu with the marks, where they can be renamed and up to five more be added
 --   storage      every marked ore shows its mark. The line at the bottom counts them: click a mark there to see only its ores,
 --                right click it to rename it.
@@ -1063,13 +1063,31 @@ local function report() -- one line for the log when the page opens
   log("storage: %d of %d ores are marked %s", n, all, table.concat(some, " "))
 end
 
----------------------------------------------------------------- at the merchant's and on the workbench
+---------------------------------------------------------------- where ores are for sale, and on the workbench
 
-local here = {} -- where the player is, if not in the storage: the ore on the bench, and what the tip says for how long
+local here = {} -- where the player is, if not in the storage: the ore at hand there, and what the tip says for how long
 local tip -- the plate beside the mouse
-local offered -- the card of the ore the merchant's page has just asked about, the one under the mouse, and when it was
-local ticks = 0 -- frames so far
 local taught = false -- the line with all keys was shown once by itself
+
+-- Merchants have ores for sale in the bazaar, and customers bring theirs to the counter of the shop. These pages know the ore whose
+-- card is open or that is being inspected, and in these variables what the mouse is on: the ore, or something that hangs on it.
+local STALLS = {
+  BP_BuyOreWorkPawn_C = { "Hit Actor" },
+  BP_ReceptionTable_C = { "QuickPurchaseHoveredOre", "TraceTarget" }, -- the first one is empty with a tool in the hand
+}
+local function opened(pawn)
+  if pawn.OreInspecting == true and isOre(pawn.InspectedOre) then return pawn.InspectedOre end
+  if isOre(pawn.CurrentClickedOre) then return pawn.CurrentClickedOre end
+end
+local function underMouse(pawn, names)
+  for _, name in ipairs(names) do
+    local o = pawn[name]
+    while alive(o) do
+      if isOre(o) then return o end
+      o = o:GetAttachParentActor()
+    end
+  end
+end
 
 local function onBench(pawn)
   local ore = pawn.CurrentVoxelWorldCtl
@@ -1222,33 +1240,37 @@ end
 local function elsewhere(pc, pawn, now)
   local at = pawn:GetAddress()
   if here.at ~= at then here = { at = at, look = 0, where = className(pawn), till = 0, keysTill = 0, sayTill = 0 } end
+  local stall = STALLS[here.where]
   if now >= here.look or #pressed > 0 then
     here.look = now + 0.25
     language()
-    local ore, before = onBench(pawn), here.bench
-    here.bench = ore and card(ore) or nil
-    -- a reminder when the work on an ore begins
-    if ore and not (before and before.name == here.bench.name) and markOf(here.bench) then here.till = now + 4 end
+    local ore, before = nil, here.ore
+    if stall then ore = try("open card", opened, pawn) else ore = onBench(pawn) end
+    here.ore = ore and card(ore) or nil
+    if ore and not (before and before.name == here.ore.name) then -- the work on it begins, or its card was opened: a reminder
+      if markOf(here.ore) then here.till = now + 4 end
+      here.keysTill = 0 -- the line with all keys would hide much of the card
+    end
   end
-  local trade = offered and now - offered.time < 0.25
-  local ore = trade and offered or here.bench
-  if trade and not taught then taught, here.keysTill = true, now + 8 end
+  local under = stall and not here.ore and try("mouse", underMouse, pawn, stall)
+  under = under and card(under)
+  local ore = under or here.ore
+  if under and not taught then taught, here.keysTill = true, now + 8 end
   if #pressed > 0 and not ore then nothing(here.where) end
   if #pressed > 0 and ore and not try("typing", typing) then
     for _, m in ipairs(pressed) do
-      local on, saved = mark({ ore }, m, here.where .. (trade and ", for sale" or ""))
+      local on, saved = mark({ ore }, m, here.where .. (under and ", under the mouse" or ""))
       here.till, here.keysTill, here.sayTill = now + 3, now + 5, now + 2
       here.say = not saved and T.notSaved or not on and T.gone or nil
     end
   end
-  local m = ore and (trade or now < here.till) and markOf(ore) or nil
+  local m = ore and (under or now < here.till) and markOf(ore) or nil
   local s = now < here.sayTill and here.say or ore and now < here.keysTill and allKeys() or nil
   drawTip(pc, now, m, s)
 end
 
 function M.tick()
   local now = os.clock()
-  ticks = ticks + 1
   if now < look then return end
   if not alive(pc_) then
     pc_ = first("BP_GCMCPlayerController_C")
@@ -1279,14 +1301,6 @@ local function hook(name, before)
 end
 
 local function hooks()
-  -- the merchant's page asks this in every frame, about the ore under the mouse or about nothing
-  hook("StorageDepositButton:CanPurchaseOre", function(_, Ore)
-    local ore = Ore:get()
-    if isOre(ore) then
-      offered = card(ore)
-      offered.time, offered.tick = os.clock(), ticks
-    elseif offered and offered.tick ~= ticks then offered = nil end
-  end)
   -- cutting; the first one tells the root of all pieces, too, but only for the save
   hook("StorageMineralComponent:InheritMineralOrigin", function(Piece, Ore)
     local piece, ore = Piece:get(), Ore:get()
@@ -1322,7 +1336,7 @@ for key, act in pairs(does) do
 end
 hooks()
 RegisterLoadMapPreHook(function() -- everything from the old level is gone
-  pc_, S, tip, here, offered, watched, done = nil, nil, nil, {}, nil, {}, {}
+  pc_, S, tip, here, watched, done = nil, nil, nil, {}, {}, {}
 end)
 local failures = 0
 LoopInGameThreadWithDelay(1, function()
