@@ -95,11 +95,16 @@ end
 ---------------------------------------------------------------- what is remembered from one evening to the next
 
 -- volume: 0 to 1. mode: all, shuffle or one. shelf and track: the last record. on: it was playing. used: the page has been
--- opened before, so nobody needs to be told about it any more. trying and without: see careful below.
+-- opened before, so nobody needs to be told about it any more. trying, without and version: see careful below.
 local MODES, SHELVES = { "all", "shuffle", "one" }, { "light", "game", "mine", "app" }
-local kept = { volume = 0.5, mode = "all", shelf = "light", track = "", on = false, used = false, trying = "", without = "" }
+local kept = { volume = 0.5, mode = "all", shelf = "light", track = "", on = false, used = false, trying = "", without = "", version = "" }
 M.kept = kept
 local keepFile, unsaved -- where that is; since when there is something new
+local VERSION do
+  local f = io.open(ROOT .. "mod.json", "r")
+  VERSION = f and f:read("a"):match('"version"%s*:%s*"([^"]*)"') or "?"
+  if f then f:close() end
+end
 local function loadKept()
   local base = os.getenv("LOCALAPPDATA") -- next to the game's own settings, so that updates of the mod do not touch it
   for _, path in ipairs({ base and base .. "\\GCMC\\Saved\\Gramophone.txt" or ROOT .. "Gramophone.txt", ROOT .. "Gramophone.txt" }) do
@@ -116,6 +121,7 @@ local function loadKept()
       end
       f:close()
       if not table.concat(SHELVES, " "):find(kept.shelf, 1, true) then kept.shelf = "light" end
+      if kept.version ~= VERSION then kept.trying, kept.without = "", "" end -- what did not work before may work now
       if kept.trying ~= "" then
         kept.trying, kept.without, unsaved = "", kept.without .. kept.trying .. " ", 0
         log("the game ended while this was tried, so it is left out from now on: %s", kept.without)
@@ -126,8 +132,8 @@ local function loadKept()
 end
 local function saveKept()
   unsaved = nil
-  local out = ("volume=%.2f\nmode=%s\nshelf=%s\ntrack=%s\non=%d\nused=%d\ntrying=%s\nwithout=%s\n"):format(kept.volume, kept.mode,
-    kept.shelf, kept.track, kept.on and 1 or 0, kept.used and 1 or 0, kept.trying, kept.without)
+  local out = ("volume=%.2f\nmode=%s\nshelf=%s\ntrack=%s\non=%d\nused=%d\ntrying=%s\nwithout=%s\nversion=%s\n"):format(kept.volume,
+    kept.mode, kept.shelf, kept.track, kept.on and 1 or 0, kept.used and 1 or 0, kept.trying, kept.without, VERSION)
   for _, path in ipairs({ keepFile, ROOT .. "Gramophone.txt" }) do
     local f = io.open(path, "w")
     if f and f:write(out) and f:close() then keepFile = path return end
@@ -138,17 +144,23 @@ local function keep(k, v)
   if kept[k] == v then return end
   kept[k], unsaved = v, unsaved or os.clock()
 end
--- What is new to a game can end it at once, without an error that could be caught here. So these parts are written down before
--- they are tried, and one that the game did not survive is left out from its next start on. The rest works without it.
-local survived = {}
+-- What is new to a game can end it, at once or a moment later, without an error that could be caught here. So these parts are
+-- written down before they are tried, and one that the game did not survive for two seconds is left out from its next start on.
+-- The rest works without it. Another version of the mod tries everything again.
+local met = {} -- what has been tried since the game was started
+local sure -- when the last one of them counts as survived
+local function trying(what)
+  kept.trying, sure = what, os.clock() + 2
+  saveKept()
+end
+local function survived()
+  kept.trying, sure = "", nil
+  saveKept()
+end
 local function careful(what, fn, ...)
   if kept.without:find(what, 1, true) then return end
-  if survived[what] then return try(what, fn, ...) end
-  kept.trying = what; saveKept()
-  local a, b = try(what, fn, ...)
-  kept.trying = ""; saveKept()
-  survived[what] = true
-  return a, b
+  if not met[what] then met[what] = true; trying(what) end
+  return try(what, fn, ...)
 end
 
 ---------------------------------------------------------------- the records
@@ -354,11 +366,11 @@ local function hear(now) -- the news: eight lines, byte by byte
 end
 local function ask(now) -- a few times a second, while the page or the record wants to know
   if not linked() or now < (A.look or 0) then return end
-  if not A.tried then A.tried = true; kept.trying = "link"; saveKept() end -- until its first news: only then the whole of it has worked once
+  if not A.tried then A.tried = true; trying("link") end -- until its first news: only then the whole of it has worked once
   if now - (A.look or -99) > 3 then A.since, A.counter, A.status = now, nil, 0 end
   A.look = now + 0.2
   local news = link.look()
-  if news > 0 and kept.trying == "link" then kept.trying = ""; saveKept() end
+  A.news = A.news or news > 0
   if now - A.since < 0.8 then return end -- it has slept until now and may only have old news
   if A.again and now > A.again then A.again, A.counter = nil, nil end
   if news > 0 and news ~= A.counter then A.counter = news; hear(now) end
@@ -374,7 +386,9 @@ local byHand = false
 local function openMine()
   if not mineThere and linked() then careful("folder", function() mineThere = link.folder() == 1 end) end
   byHand = not mineThere
-  find("/Script/Engine.Default__KismetSystemLibrary"):LaunchURL("file:///" .. (MAIN .. (mineThere and "MyMusic" or "")):gsub("\\", "/"))
+  local where = (MAIN .. (mineThere and "MyMusic" or "")):gsub("\\", "/")
+  log("opens the folder %s", where)
+  find("/Script/Engine.Default__KismetSystemLibrary"):LaunchURL("file:///" .. where)
 end
 
 ---------------------------------------------------------------- what makes the sound
@@ -720,9 +734,9 @@ end
 
 -- a picture of this mod; nothing if the engine cannot read it
 local function picture(outer, file)
-  return try("picture " .. file, function()
+  return careful("picture", function()
     local t = find("/Script/Engine.Default__KismetRenderingLibrary"):ImportFileAsTexture2D(pc, FILES .. "pictures/" .. file)
-    if not alive(t) then error("cannot be read", 0) end
+    if not alive(t) then error(file .. " cannot be read", 0) end
     local w = construct("Image", outer)
     w:SetBrushFromTexture(t, false)
     w:SetVisibility(NO_CLICKS)
@@ -1216,6 +1230,8 @@ function M.tick()
   local real = now - (last or now)
   local dt = math.min(real, 0.1)
   last = now
+  if kept.trying == "link" then ask(now) end
+  if sure and now > sure and (kept.trying ~= "link" or A.news or not link) then survived() end
   if now < look then return end
   if not alive(pc) then pc = first("BP_GCMCPlayerController_C") end
   if pc and not alive(mgr) then
@@ -1234,7 +1250,7 @@ function M.tick()
     if not kept.used and not hinted and now - arrived > 8 and ours(now) then hinted = true; say(T.hint:format(hotkey), 12) end
   end
   spin(now, dt, real)
-  if D.on and D.shelf == "app" or P and P.shelf == "app" or kept.trying == "link" then ask(now) end
+  if D.on and D.shelf == "app" or P and P.shelf == "app" then ask(now) end
   local goal = turning() and SPEED or 0
   if turn ~= goal then turn = goal > turn and math.min(goal, turn + 220 * dt) or math.max(goal, turn - 160 * dt) end
   counter(now)
@@ -1299,7 +1315,8 @@ LoopInGameThreadWithDelay(1, function()
   pcall(drawToast, 0)
   pcall(lift)
   pcall(unhush)
+  if sure then pcall(survived) end
   log("off after 3 errors until the next start of the game")
 end)
-log("ready, the key is %s, last time: %s %s, %s", hotkey, kept.shelf, kept.track, kept.on and "on" or "off")
+log("%s is ready, the key is %s, last time: %s %s, %s", VERSION, hotkey, kept.shelf, kept.track, kept.on and "on" or "off")
 return M
