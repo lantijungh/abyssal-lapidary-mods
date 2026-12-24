@@ -1,4 +1,4 @@
-Facet Planner   v1.3.0   Lanti
+Facet Planner   v1.3.1   Lanti
 
 F8         Show or hide Facet Planner
 Ctrl+F8    Switch between your commissions and plain selling

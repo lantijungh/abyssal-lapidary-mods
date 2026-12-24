@@ -1,4 +1,4 @@
-Ore Marks   v1.1.0   Lanti
+Ore Marks   v1.1.1   Lanti
 
 You bought an ore with a plan in mind. Put a label on it, and you still know the plan when it lies in the storage.
 
