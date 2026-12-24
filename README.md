@@ -82,7 +82,7 @@ Puts a lock on the jewellery and faceted gems you want to keep, so that you do n
 
 **This is a beta, only tried a little in the real game so far. Back up your save first.** Tried there: the page, its records, your own mp3, m4a, wav and flac files, and turning it off again. Not yet: an auction, and the music app.
 
-Choose the music in your shop. Press **M** anywhere in the shop, or click the gramophone on the cabinet by the wall between the Ore Workbench and the Gem Faceting Table.
+Choose the music in your shop. Press **M** anywhere in the shop to open the gramophone.
 
 - **Records:** calm music for cutting stones, from Bach to Chopin, played by real musicians and free to share. `music\credits.txt` names the musicians and the licenses.
 - **Game music:** 18 pieces of the game itself, whenever you like and without the two minutes of silence between them.
@@ -241,7 +241,7 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 
 **这是测试版，在真游戏里只简单试过。用之前先备份存档。** 试过的：面板、自带唱片、放自己的 mp3、m4a、wav 和 flac、关掉以后游戏的音乐回来。没试过的：拍卖会、接音乐软件。
 
-店里放什么音乐，自己挑。在店里任何地方按 **M** 就能打开，点矿石加工台和宝石刻面台中间靠墙柜子上的那台也行。
+店里放什么音乐，自己挑。在店里任何地方按 **M**，就能打开留声机。
 
 - **自带唱片：** 适合切石头时听的轻音乐，有巴赫、肖邦、格里格，都是真人演奏的，可以自由分享。谁演奏的、什么授权，写在 `music\credits.txt` 里。
 - **游戏里的：** 游戏自己的 18 首曲子，想听哪首放哪首，中间也不会再停两分钟。
