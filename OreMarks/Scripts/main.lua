@@ -511,14 +511,16 @@ local function refresh(pawn, st)
     g = st:PositionInOwningRoom({ X = g.X, Y = g.Y, Z = g.Z })
     return { X = g.X, Y = g.Y, Z = g.Z }
   end
-  S.roomAt, S.W, S.H = st:GetAddress(), st.StorageSize.X, st.StorageSize.Y
+  local W, H = st.StorageSize.X, st.StorageSize.Y
+  if W ~= S.W or H ~= S.H then S.dirty = true end
+  S.roomAt, S.W, S.H = st:GetAddress(), W, H
   S.from, S.to = world(0, 0), world(S.W - 1, S.H - 1)
   for k = 1, #items do
     local it = items[k]
     local id = guid(it.GUID)
     local n, o = { x = it.Position.X, y = it.Position.Y, w = it.Size.X, h = it.Size.Y }, before[id]
     now[id] = n
-    if not o then S.dirty = true elseif o.x ~= n.x or o.y ~= n.y or o.w ~= n.w or o.h ~= n.h then S.moved = true end
+    if not o or o.x ~= n.x or o.y ~= n.y or o.w ~= n.w or o.h ~= n.h then S.dirty = true end
   end
   for id in pairs(before) do if not now[id] then S.dirty = true end end
   S.items = now
@@ -602,22 +604,21 @@ local function buildLegend(pc)
   end
 end
 
--- a widget on the storage picture; whole: it covers its ore, otherwise it is as big as its text
-local function onStorage(w, alignX, alignY, whole)
-  local slot = S.over.canvas:AddChildToCanvas(w)
-  slot:SetAutoSize(not whole)
+-- a widget on the storage picture; sized: SetSize says how big it is, otherwise it is as big as its text
+local function onCanvas(canvas, w, alignX, alignY, sized)
+  local slot = canvas:AddChildToCanvas(w)
+  slot:SetAutoSize(not sized)
   slot:SetAlignment({ X = alignX, Y = alignY })
   w:SetRenderTransformPivot({ X = alignX, Y = alignY })
   return slot
 end
 
--- which ore gets which plate, and which ones are dimmed because the player wants to see one mark only
+-- which ore gets which plate
 local function draw(pc)
-  local count, dimmed, room = {}, 0, 8 -- room: new widgets per frame
+  local count, room = {}, 8 -- room: new widgets per frame
   for m = 1, MOST do count[m] = 0 end
   S.dirty, S.more, S.moved, S.version, S.count = false, false, true, version, count
   S.over = S.over or part(layer(pc, -5, NO_CLICKS))
-  local O = S.over
   for id in pairs(S.items) do
     local m = markOf({ id = id })
     if m then
@@ -625,30 +626,111 @@ local function draw(pc)
       local g = S.plates[m][count[m]]
       if not g and room > 0 then
         room, g = room - 1, {}
-        g.w, g.text = plate(O.canvas, m, 10)
-        g.slot = onStorage(g.w, 1, 0)
+        g.w, g.text = plate(S.over.canvas, m, 10)
+        g.slot = onCanvas(S.over.canvas, g.w, 1, 0)
         S.plates[m][count[m]] = g
       end
       if g then g.id = id else S.more = true end
     end
-    if S.only and m ~= S.only then
-      local v = S.veils[dimmed + 1]
-      if not v and room > 0 then
-        room, v = room - 1, { w = box(O.canvas, rgba(0, 0, 0, 0.62)) }
-        v.slot = onStorage(v.w, 0.5, 0.5, true)
-        v.slot:SetZOrder(1) -- above the plate of its ore
-        S.veils[dimmed + 1] = v
-      end
-      if v then v.id, dimmed = id, dimmed + 1 else S.more = true end
-    end
   end
   for m = 1, MOST do for k = count[m] + 1, #S.plates[m] do S.plates[m][k].id = nil end end
-  for k = dimmed + 1, #S.veils do S.veils[k].id = nil end
+end
+
+-- To show the ores with one mark only, the storage goes dark around them. All of it, not just the cells of the other ores:
+-- mushrooms and the like stick out of the cells of the ore they grow on. That is also why there is some light around the ores
+-- that stay bright, wherever no other ore lies. The dark is made of rectangles side by side.
+local DIM = 0.62 -- how dark it is; 1 would be black
+local SHADES = 8 -- the light fades out over one cell, in so many steps
+local MANY = 400 -- if that takes more rectangles than this, half as many steps have to do
+local CELL = 400 -- a cell on the canvas of the dark: longer than on any screen, scaled down no gaps show
+
+-- Lists the rectangles, the big ones first. They must not overlap, or it would be twice as dark there.
+local function cut(n) -- n: a cell has so many parts across and down
+  local full = math.max(1, n // 4) -- the light starts to fade out after a quarter of a cell
+  local border, light, edge = n - full, { [0] = 0 }, { [0] = DIM }
+  for d = 1, n do light[d] = DIM * math.max(0, d - full - 0.5) / border end
+  for d = 1, border do edge[d] = light[n + 1 - d] end -- beyond the storage the dark fades out
+  local W, H, dark, others, out = S.W * n + 2 * border, S.H * n + 2 * border, {}, {}, {}
+  -- an ore gets shades[0], the parts next to it shades[1] and so on; lighter: but no part gets darker than it was
+  local function paint(it, shades, lighter)
+    local x, y, w, h, far = it.x * n + border, it.y * n + border, it.w * n, it.h * n, #shades
+    for j = math.max(0, y - far), math.min(H, y + h + far) - 1 do
+      for i = math.max(0, x - far), math.min(W, x + w + far) - 1 do
+        local k, s = j * W + i, shades[math.max(0, y - j, j - y - h + 1, x - i, i - x - w + 1)]
+        if not lighter or s < dark[k] then dark[k] = s end
+      end
+    end
+  end
+  paint({ x = 0, y = 0, w = S.W, h = S.H }, edge)
+  for id, it in pairs(S.items) do
+    if markOf({ id = id }) == S.only then paint(it, light, true) else others[#others + 1] = it end
+  end
+  for _, it in ipairs(others) do paint(it, { [0] = DIM }) end
+  for y = 0, H - 1 do
+    for x = 0, W - 1 do
+      local at = y * W + x
+      local d, w, h = dark[at], 1, 1
+      if d > 0 then -- as far as it goes to the right, then as far down as all of that goes
+        while x + w < W and dark[at + w] == d do w = w + 1 end
+        local function same(row) for k = row, row + w - 1 do if dark[k] ~= d then return false end end return true end
+        while same(at + h * W) do h = h + 1 end
+        for j = 0, h - 1 do for k = at + j * W, at + j * W + w - 1 do dark[k] = 0 end end
+        out[#out + 1] = { x = (x - border) / n, y = (y - border) / n, w = w / n, h = h / n, dark = d } -- in cells
+      end
+    end
+  end
+  if #out > MANY and n > 2 then return cut(n // 2) end
+  table.sort(out, function(a, b) return a.w * a.h > b.w * b.h end)
+  return out
+end
+
+-- after every change
+local function darken(now)
+  local O, D = S.over, S.dark
+  if not D then
+    D = { w = construct("CanvasPanel", O.canvas), pieces = {}, strength = 0, at = now }
+    D.slot = onCanvas(O.canvas, D.w, 0, 0, true)
+    D.slot:SetZOrder(1) -- above the plates
+    S.dark = D
+  end
+  D.slot:SetSize({ X = S.W * CELL, Y = S.H * CELL })
+  D.cut, D.placed = cut(SHADES), 0
+  for k = #D.cut + 1, #D.pieces do show(O, D.pieces[k].w, false) end
+end
+
+-- Every frame: the pieces go to their places, a few new ones at a time, and the dark comes and goes softly. It is lighter while
+-- the player carries an ore, so that this ore and the free places can be seen.
+local function dusk(now)
+  local O, D, room = S.over, S.dark, 8
+  if not D then return end
+  while S.only and D.placed < #D.cut do
+    local k = D.placed + 1
+    local r, p = D.cut[k], D.pieces[k]
+    if not p then
+      if room == 0 then break end
+      room, p = room - 1, { w = box(D.w, rgba(0, 0, 0)) }
+      p.slot = onCanvas(D.w, p.w, 0, 0, true)
+      D.pieces[k] = p
+    end
+    p.slot:SetPosition({ X = r.x * CELL, Y = r.y * CELL }); p.slot:SetSize({ X = r.w * CELL, Y = r.h * CELL })
+    p.w:SetRenderOpacity(r.dark)
+    show(O, p.w, true)
+    D.placed = k
+  end
+  local want = not S.only and 0 or S.held and now - S.heldAt > 0.2 and 0.4 or 1
+  local step = (now - D.at) / 0.15
+  D.at = now
+  if D.strength ~= want then
+    D.strength = D.strength < want and math.min(want, D.strength + step) or math.max(want, D.strength - step)
+    D.w:SetRenderOpacity(D.strength)
+    show(O, D.w, D.strength > 0)
+  end
 end
 
 local function layout()
   S.moved = false
-  local O, scale = S.over, math.max(0.8, math.min(1.6, math.abs(S.view.dx) / 75))
+  local O, D, v = S.over, S.dark, S.view
+  local scale = math.max(0.8, math.min(1.6, math.abs(v.dx) / 75))
   for m = 1, MOST do
     local name = nameOf(m) or ""
     local wide = (width(name) * 13.4 + 12) * scale
@@ -664,12 +746,9 @@ local function layout()
       end
     end
   end
-  for _, v in ipairs(S.veils) do
-    show(O, v.w, v.id)
-    if v.id then
-      local x, y, w, h = area(v.id)
-      v.slot:SetPosition({ X = x, Y = y }); v.slot:SetSize({ X = w * 2, Y = h * 2 })
-    end
+  if D then -- from the outer corner of the first cell
+    D.slot:SetPosition({ X = v.x - v.dx / 2, Y = v.y - v.dy / 2 })
+    D.w:SetRenderScale({ X = v.dx / CELL, Y = v.dy / CELL })
   end
 end
 
@@ -945,7 +1024,7 @@ end
 
 local function open(pawn)
   language()
-  S = { pawnAt = pawn:GetAddress(), items = {}, plates = {}, veils = {}, count = {}, look = 0, dirty = true }
+  S = { pawnAt = pawn:GetAddress(), items = {}, plates = {}, count = {}, look = 0, dirty = true }
   for m = 1, MOST do S.plates[m] = {}; S.count[m] = 0 end
 end
 
@@ -1075,7 +1154,7 @@ local function storage(pc, pawn, st, now)
   local new = not S
   if new then open(pawn) end
   local held = st.bIsDragging and guid(st.DraggedItemGUID) or nil
-  if held ~= S.held then S.held, S.moved, S.look = held, true, 0 end
+  if held ~= S.held then S.held, S.heldAt, S.moved, S.look = held, now, true, 0 end
   if now >= S.look or S.roomAt ~= st:GetAddress() then
     S.look = now + 0.25
     if language() then S.moved = true end
@@ -1103,8 +1182,11 @@ local function storage(pc, pawn, st, now)
   if S.adding then S.adding = nil; openMenu(pc); startEdit(vacant(), true) end
   S.on = nil -- what of ours the mouse is on, from now to the next frame
   if S.menu then menu(now) end
-  if S.dirty or S.more or S.version ~= version then draw(pc) end
+  local changed = S.dirty or S.version ~= version
+  if changed or S.more then draw(pc) end
+  if changed and S.only then darken(now) end
   if S.moved then layout() end
+  dusk(now)
   if S.legend and S.legend.names ~= names then remove(S.legend); S.legend = nil end
   if not S.legend then buildLegend(pc) end
   legend(now)
