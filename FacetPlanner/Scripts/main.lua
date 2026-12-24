@@ -18,6 +18,11 @@ local CONFIG = {
   Width = 196, Top = 140, -- the list: it sits in the empty right margin
 }
 local ROOT = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*[\\/])[Ss]cripts[\\/]")
+do -- UE4SS gives this path in UTF-8, but Lua opens files in the letters of the player's Windows: with a Steam library in a folder
+  -- such as D:\游戏 it would find nothing. The game runs in the folder of its exe, and from there the way has plain letters only.
+  local here = io.open(ROOT .. "Scripts/main.lua", "r")
+  if here then here:close() else ROOT = ROOT:match("^.*[\\/][Ww]in64[\\/](.*)$") or ROOT end
+end
 -- Started from the Workshop folder, where another mod such as WorkshopLoader runs what the player has subscribed to? Then
 -- a copy in the game folder comes first, also one that is switched off or of an older version: twice at a time is no good.
 do
@@ -49,7 +54,11 @@ local WORDS = "/Script/GCMC.Default__RequestConditionLibrary"
 local FRAME = "/Game/AGCMC/UIMisc/WBPs/WBP_GCMCBorder.WBP_GCMCBorder_C"
 local FONTS = "/Game/AGCMC/UIMisc/Fonts/SourceHanSerifSC-"
 
-local function log(fmt, ...) print("[FacetPlanner] " .. string.format(fmt, ...) .. "\n") end
+-- UE4SS takes only UTF-8 here and stops with an error at anything else, such as a path with a Chinese user name in it
+local function log(fmt, ...)
+  local s = "[FacetPlanner] " .. string.format(fmt, ...) .. "\n"
+  print(utf8.len(s) and s or (s:gsub("[\x80-\xff]", "?")))
+end
 
 -- The hotkey: any name from UE4SS's table Key, kept in options.txt next to this mod. The Mods Manager reads this line and
 -- options.txt too, keep the form of both.

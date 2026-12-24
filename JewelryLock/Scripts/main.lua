@@ -10,6 +10,11 @@
 -- changes. The words are in texts.lua and follow the game's language.
 
 local ROOT = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*[\\/])[Ss]cripts[\\/]")
+do -- UE4SS gives this path in UTF-8, but Lua opens files in the letters of the player's Windows: with a Steam library in a folder
+  -- such as D:\游戏 it would find nothing. The game runs in the folder of its exe, and from there the way has plain letters only.
+  local here = io.open(ROOT .. "Scripts/main.lua", "r")
+  if here then here:close() else ROOT = ROOT:match("^.*[\\/][Ww]in64[\\/](.*)$") or ROOT end
+end
 -- Started from the Workshop folder, where another mod such as WorkshopLoader runs what the player has subscribed to? Then
 -- a copy in the game folder comes first, also one that is switched off or of an older version: twice at a time is no good.
 do
@@ -36,7 +41,11 @@ local SAVES, SAVE = "/Script/EasyMultiSave.Default__EMSFunctionLibrary", "/Game/
 local NO_ID = ("0"):rep(32)
 local KEEP = 5000 -- so many pieces are remembered; beyond that those that were set first are forgotten
 
-local function log(fmt, ...) print("[JewelryLock] " .. string.format(fmt, ...) .. "\n") end
+-- UE4SS takes only UTF-8 here and stops with an error at anything else, such as a path with a Chinese user name in it
+local function log(fmt, ...)
+  local s = "[JewelryLock] " .. string.format(fmt, ...) .. "\n"
+  print(utf8.len(s) and s or (s:gsub("[\x80-\xff]", "?")))
+end
 -- Calling a method on a null object crashes the whole game, pcall does not help. Check first, always.
 -- That check only works for objects fetched in this very frame: the game frees what it no longer uses, such as a closed page,
 -- and touching such a leftover crashes, too. So only the player is kept from frame to frame. Everything else is fetched
