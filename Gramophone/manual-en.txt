@@ -1,4 +1,4 @@
-Gramophone   v0.9.1   Lanti
+Gramophone   v0.9.2   Lanti
 
 You choose the music in your shop.
 
@@ -7,7 +7,7 @@ M             opens the gramophone and closes it again. You can also click the g
 - Records: calm music for cutting stones. Click a record to play it, click it again to pause.
 - Game music: 18 pieces of the game itself.
 - My music: click "Open folder", put your songs in there and click "Look again". mp3, m4a, wma, wav and flac all work,
-  also in folders of their own.
+  also in folders of their own. They are in MyMusic in the game's folder, so updating or removing the mod leaves them alone.
 - Music app: play a song in Spotify, NetEase Cloud Music, QQ Music or another app, then click "Play it here". You can pause
   it and change the song on the gramophone. NetEase Cloud Music needs SMTC switched on in its settings. If your app does
   not show up, click "Make the shop quiet" and play your music there.

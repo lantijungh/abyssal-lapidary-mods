@@ -1,6 +1,7 @@
 // Gramophone's link to the player's own music app: what is playing, and play, pause, next, previous.
 // It asks Windows, which knows this from every app that shows up in its own media controls (Windows.Media.Control, Windows 10
-// from version 1809 on). It reads and writes no files, uses no network and looks at nothing else.
+// from version 1809 on). And it makes the empty folder for the player's own songs, which Lua cannot. It reads and writes no
+// files, uses no network and looks at nothing else.
 //
 // main.lua loads it with package.loadlib. Lua calls each function below with 255 parameters, and what counts is how many of
 // them come back: that way a function can answer with a number from 0 to 255 without knowing anything about the Lua it is in.
@@ -212,6 +213,22 @@ EXPORT gramophone_play(void *lua) { return tell(1); }
 EXPORT gramophone_pause(void *lua) { return tell(2); }
 EXPORT gramophone_next(void *lua) { return tell(4); }
 EXPORT gramophone_previous(void *lua) { return tell(8); }
+
+// The folder for the player's own songs: MyMusic beside the game's folder GCMC, where no update and no mod manager gets at it.
+// 1: it is there now, 0: it is not
+EXPORT gramophone_folder(void *lua) {
+  static const WCHAR inside[] = L"\\GCMC\\Binaries\\Win64\\", name[] = L"\\MyMusic";
+  enum { INSIDE = ARRAYSIZE(inside) - 1 };
+  WCHAR path[1024]; // of the game's exe at first
+  int n = (int)GetModuleFileNameW(NULL, path, 1000);
+  if (n >= 1000) return 0;
+  while (n && path[n - 1] != '\\') n--;
+  if (n <= INSIDE || CompareStringOrdinal(path + n - INSIDE, INSIDE, inside, INSIDE, TRUE) != CSTR_EQUAL) return 0;
+  memcpy(path + n - INSIDE, name, sizeof name);
+  CreateDirectoryW(path, NULL); // or it is there already
+  DWORD is = GetFileAttributesW(path);
+  return is != INVALID_FILE_ATTRIBUTES && (is & FILE_ATTRIBUTE_DIRECTORY) != 0;
+}
 
 BOOL WINAPI DllMain(HINSTANCE me, DWORD why, LPVOID unused) {
   if (why == DLL_PROCESS_ATTACH) {

@@ -182,8 +182,8 @@ local function loadGame()
 end
 local function loadApp() shelves.app = { { id = "app", name = T.app, by = "", app = true } } end
 
--- The songs of the player. Lua cannot look into a folder, but UE4SS knows all folders of the game: MyMusic lies in the one of
--- this mod, and if the player likes that better, in the main folder of the game.
+-- The songs of the player. Lua cannot look into a folder, but UE4SS knows all folders of the game: MyMusic lies in its main
+-- folder, where no update of this mod and no mod manager touches it. One in the folder of this mod counts as well.
 local function child(dir, name)
   if type(dir) ~= "table" then return end
   if dir[name] then return dir[name] end
@@ -199,15 +199,17 @@ local function collect(dir, album, out, depth)
   end
 end
 local mineAt = 0 -- when that was
--- the folder that the button opens. What lies in the Workshop's folder is Steam's own: then it is the main folder of the game
-local MINE = library and library .. "common/Abyssal Lapidary" or ROOT .. "MyMusic"
+local MAIN = library and library .. "common/Abyssal Lapidary/" or ROOT:match("^(.*[\\/])[Gg][Cc][Mm][Cc][\\/][Bb]inaries[\\/]") or ROOT
+local mineThere = false -- is there a folder MyMusic in it?
 local function loadMine()
   local start, out = os.clock(), {}
   mineAt = start
   local top = IterateGameDirectories()
   local dir = top and top.Game
   for part in ("Binaries/Win64/" .. (FILES:match("^[Uu][Ee]4.*") or "-")):gmatch("[^/]+") do dir = child(dir, part) end
-  for _, d in ipairs({ child(dir, "MyMusic") or false, child(top, "MyMusic") or false }) do if d then collect(d, "", out, 0) end end
+  local home = child(top, "MyMusic")
+  mineThere = home ~= nil
+  for _, d in ipairs({ child(dir, "MyMusic") or false, home or false }) do if d then collect(d, "", out, 0) end end
   table.sort(out, function(a, b)
     if a.by ~= b.by then return a.by:lower() < b.by:lower() end
     return a.name:lower() < b.name:lower()
@@ -295,7 +297,7 @@ local APPS = { spotify = "Spotify", applemusic = "Apple Music", foobar2000 = "fo
 
 local function connect()
   local out = {}
-  for _, name in ipairs({ "look", "read", "play", "pause", "next", "previous" }) do
+  for _, name in ipairs({ "look", "read", "play", "pause", "next", "previous", "folder" }) do
     local fn, why
     for _, dir in ipairs({ FILES, ROOT }) do
       fn, why = package.loadlib(dir:gsub("/", "\\") .. "link\\link.dll", "gramophone_" .. name)
@@ -306,6 +308,13 @@ local function connect()
   end
   link = out
   log("the link to the music app is there")
+end
+local function linked()
+  if link == nil then
+    link = false
+    careful("link", connect)
+  end
+  return link
 end
 local function appName()
   local id = A.id:lower()
@@ -344,12 +353,8 @@ local function hear(now) -- the news: eight lines, byte by byte
   if new and name ~= "" and A.status == 2 and D.on and D.now and D.now.app and now - (A.told or -99) > 20 then A.told = now; announce(A) end
 end
 local function ask(now) -- a few times a second, while the page or the record wants to know
-  if link == nil then
-    link = false
-    careful("link", connect)
-    if link then kept.trying = "link"; saveKept() end -- until its first news: only then the whole of it has worked once
-  end
-  if not link or now < (A.look or 0) then return end
+  if not linked() or now < (A.look or 0) then return end
+  if not A.tried then A.tried = true; kept.trying = "link"; saveKept() end -- until its first news: only then the whole of it has worked once
   if now - (A.look or -99) > 3 then A.since, A.counter, A.status = now, nil, 0 end
   A.look = now + 0.2
   local news = link.look()
@@ -361,6 +366,15 @@ local function ask(now) -- a few times a second, while the page or the record wa
     if A.status == 1 then tell("play") end
     if A.status > 0 or now > A.wish then A.wish = nil end
   end
+end
+
+-- Opens the folder for the player's songs. Lua cannot make it, link.dll can. Without that the main folder of the game opens,
+-- and the page tells the player to make one there.
+local byHand = false
+local function openMine()
+  if not mineThere and linked() then careful("folder", function() mineThere = link.folder() == 1 end) end
+  byHand = not mineThere
+  find("/Script/Engine.Default__KismetSystemLibrary"):LaunchURL("file:///" .. (MAIN .. (mineThere and "MyMusic" or "")):gsub("\\", "/"))
 end
 
 ---------------------------------------------------------------- what makes the sound
@@ -936,9 +950,7 @@ local function openPage()
   U.foot, U.footSlot = line(U, LIST.x + 4, 511, LIST.w, 10, GREY, 0, "Medium")
   U.tools = construct("HorizontalBox", S)
   local again = word(U, U.tools, T.again, 11, GREY, { edge = BRASS }, function() loadMine() end)
-  local folder = word(U, U.tools, T.folder, 11, WHITE, { line = BRASS, over = GLOW }, function()
-    find("/Script/Engine.Default__KismetSystemLibrary"):LaunchURL("file:///" .. MINE:gsub("\\", "/"))
-  end)
+  local folder = word(U, U.tools, T.folder, 11, WHITE, { line = BRASS, over = GLOW }, openMine)
   put(U.tools, again.w, { pad = pad(0, 0, 6, 0) }); put(U.tools, folder.w)
   place(S, U.tools, LIST.x + LIST.w, 504):SetAlignment({ X = 1, Y = 0 })
   pc:SetCursorCase(true, FName(CASE))
@@ -1036,7 +1048,7 @@ local function page(now, dt)
     set(U, U.head, there and (on and T.appHere:format(appName()) or "♪ " .. title(A)) or on and T.appOn or T.appTitle)
     set(U, U.more, there and (on and T.appHereMore or T.appThere):format(appName()) or waits and T.appWait or on and T.appOnMore or link and (A.step or "3") == "3" and T.appNone or T.appMore)
     set(U, U.quiet.text, on and T.stop or there and T.appPlay or T.quiet)
-  elseif empty then set(U, U.head, T.empty[U.shelf]); set(U, U.more, U.shelf == "mine" and (library and T.howThere or T.how) or "")
+  elseif empty then set(U, U.head, T.empty[U.shelf]); set(U, U.more, U.shelf == "mine" and (not mineThere and (byHand or link == false) and T.howThere or T.how) or "")
   else drawList(U, list) end
   local s = toast and now < toast.till and toast.text
   set(U, U.foot, s or not (app or empty) and T.foot[U.shelf]:format(#list) or ""); tint(U, U.foot, s and GOLD or GREY)
