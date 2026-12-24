@@ -59,13 +59,12 @@ Put a label on an ore when you buy it, and in the storage you still know what it
 
 **This is a Beta, only tried a little in the real game so far. Back up your save first.** The Mods Manager has a button for it.
 
-Choose the music in your shop. Click the gramophone on the counter downstairs, or press **M** anywhere in the shop.
+Choose the music in your shop: press **M** anywhere in it.
 
 - **Records:** calm music for cutting stones, from Bach to Chopin, played by real musicians and free to share. `music\credits.txt` names the musicians and the licenses.
 - **Game music:** 18 pieces of the game itself, whenever you like and without the two minutes of silence between them.
-- **My music:** your own files, mp3, m4a, wma, wav or flac. The page has a button that opens the folder. It is `MyMusic` in the game's folder, so updating or removing the mod leaves your songs alone.
+- **My music:** your own files, mp3, m4a, wma, wav or flac. The page has a button that opens the folder. It is `MyMusic` in the game's folder, so updating or removing the mod leaves your songs alone. Their length is not shown yet, and the progress bar stays still for them.
 - **Music app:** the gramophone shows what your music app is playing, for example Spotify, NetEase Cloud Music or QQ Music. You can pause it and change the song from the shop. NetEase Cloud Music needs SMTC switched on in its settings. With an app that Windows knows nothing about, the shop at least goes quiet for it.
-- **The record on the counter turns** while there is music.
 - **At an auction and in the story** the gramophone stops, and the game plays its own music. Back in the shop it goes on.
 - To use another key, change `key_music=M` in `options.txt` in the mod's folder. The volume and your last record are kept in `%LOCALAPPDATA%\GCMC\Saved\Gramophone.txt`, not in your save.
 
@@ -195,13 +194,12 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 
 **这是测试版，在真游戏里只简单试过。用之前先备份存档**，模组管理器里有「备份存档」。
 
-店里放什么音乐，自己挑。点一楼柜台上的留声机，或者在店里任何地方按 **M**。
+店里放什么音乐，自己挑。在店里任何地方按 **M** 就行。
 
 - **自带唱片：** 适合切石头时听的轻音乐，有巴赫、肖邦、格里格，都是真人演奏的，可以自由分享。谁演奏的、什么授权，写在 `music\credits.txt` 里。
 - **游戏里的：** 游戏自己的 18 首曲子，想听哪首放哪首，中间也不会再停两分钟。
-- **我的音乐：** 放你自己的歌，mp3、m4a、wma、wav、flac 都行。面板上有按钮直接打开文件夹。它是游戏目录里的 `MyMusic`，更新或卸载 mod 都不会动你的歌。
+- **我的音乐：** 放你自己的歌，mp3、m4a、wma、wav、flac 都行。面板上有按钮直接打开文件夹。它是游戏目录里的 `MyMusic`，更新或卸载 mod 都不会动你的歌。自己的歌暂时不显示总时长，进度条也不动。
 - **音乐软件：** 网易云音乐、QQ音乐、酷狗、Spotify 这些正在放什么，留声机上看得到，暂停和换歌也能在店里按。网易云音乐要先在它的设置里打开“开启SMTC”。Windows 认不出的软件，也能让店里先安静下来，歌自己放。
-- **柜台上那张唱片**会跟着音乐转。
 - **拍卖会和剧情里**留声机会停下，让游戏放自己的音乐，回到店里接着放。
 - 想换键，就改 mod 文件夹里 `options.txt` 的 `key_music=M`。音量和上次放的唱片存在 `%LOCALAPPDATA%\GCMC\Saved\Gramophone.txt`，不写进存档。
 

@@ -1,7 +1,7 @@
 -- Gramophone for Abyssal Lapidary (GCMC, UE 5.7), needs UE4SS v4.
--- The gramophone on the counter of the workshop plays what the player likes, and the game's own music keeps quiet meanwhile.
+-- Plays what the player likes in the workshop, and the game's own music keeps quiet meanwhile.
 --   M                the shelf with all records, everywhere in the workshop. Another key: key_music in options.txt
---   the gramophone   can be clicked like the radio and opens the same shelf; its record turns while there is music
+--   the gramophone   in the guests' hall: its record turns while there is music. The player cannot get near enough to click it
 --   records          the ones that come with this mod, the game's own, and every song in the folder MyMusic
 --   music app        what the player's own music app plays, with pause, next and previous; the workshop only keeps quiet
 -- At an auction and in the story the game's own music comes back by itself. Nothing in the save changes: what was played last
