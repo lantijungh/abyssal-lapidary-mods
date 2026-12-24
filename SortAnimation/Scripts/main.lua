@@ -8,6 +8,11 @@
 local SECONDS = 0.32 -- how long ores slide to their new places, unless options.txt says otherwise
 
 local ROOT = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*[\\/])[Ss]cripts[\\/]") or ""
+do -- UE4SS gives this path in UTF-8, but Lua opens files in the letters of the player's Windows: with a Steam library in a folder
+  -- such as D:\游戏 it would find nothing. The game runs in the folder of its exe, and from there the way has plain letters only.
+  local here = io.open(ROOT .. "Scripts/main.lua", "r")
+  if here then here:close() else ROOT = ROOT:match("^.*[\\/][Ww]in64[\\/](.*)$") or ROOT end
+end
 -- Started from the Workshop folder, where another mod such as WorkshopLoader runs what the player has subscribed to? Then
 -- a copy in the game folder comes first, also one that is switched off or of an older version: twice at a time is no good.
 do
@@ -23,7 +28,11 @@ local ORE_CLASS = "/Game/AGCMC/OreAndGem/BP_VoxelWorldCtl.BP_VoxelWorldCtl_C"
 local STORAGE_CLASS = "/Game/AGCMC/OreAndGem/OreStorage/BP_OreStorage.BP_OreStorage_C"
 local TOP, BOTTOM, RIGHT = 0, 1, 3 -- EStorageAutoArrangeStartDirection, 2 is left
 
-local function log(fmt, ...) print("[SortAnimation] " .. string.format(fmt, ...) .. "\n") end
+-- UE4SS takes only UTF-8 here and stops with an error at anything else, such as a path with a Chinese user name in it
+local function log(fmt, ...)
+  local s = "[SortAnimation] " .. string.format(fmt, ...) .. "\n"
+  print(utf8.len(s) and s or (s:gsub("[\x80-\xff]", "?")))
+end
 -- Calling a method on a null object crashes the whole game, and so does touching one that the game has freed since the
 -- last frame; pcall does not help. So everything is fetched again in every frame and checked first. Only the player is
 -- kept, and the storage while ores are sliding.
