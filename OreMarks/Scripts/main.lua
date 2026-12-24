@@ -242,8 +242,8 @@ local function idOf(ore) local id = guid(ore.Guid); if id ~= NO_ID then return i
 local function card(ore) return { id = idOf(ore), name = ore:GetFullName(), at = ore:GetAddress() } end
 
 -- An ore that was marked before it went into the storage, and a fresh piece of an ore, may still get another number. They are
--- looked for once a second until they lie in the storage, and the mark goes along. By address: the card, and the mark if the
--- ore has no number yet.
+-- looked at once a second until they lie in the storage, and the mark goes along. By address: the card, and the mark if the
+-- ore has no number yet. They are asked for by name; searching through all objects of the game would take milliseconds each time.
 local watched = {}
 local function watch(c, m)
   watched[c.at] = { id = c.id, name = c.name, mark = not c.id and m or nil, till = os.clock() + 1800 }
@@ -259,26 +259,25 @@ end
 local function short(id) return id and id:sub(1, 8) or "(no number yet)" end
 
 local function follow(now)
-  if not next(watched) then return end
-  local new, seen = {}, {}
-  for _, ore in ipairs(FindAllOf(ORE) or {}) do
-    local at = alive(ore) and ore:GetAddress()
-    local w = watched[at]
-    if w and ore:GetFullName() == w.name then
-      local id = idOf(ore)
-      seen[at] = true
-      if id and id ~= w.id then
-        local m = w.id and marks[w.id] or w.mark
-        if m and not marks[id] then
-          marks[id] = m
-          new[#new + 1] = id
-          log("mark %d goes along from %s to %s", m, short(w.id), short(id))
-        end
-        w.id, w.mark = id, nil
-      end
+  local new, all = {}, nil
+  for at, w in pairs(watched) do
+    local ore = StaticFindObject((w.name:match(" (.*)$")))
+    if not alive(ore) or ore:GetAddress() ~= at then -- it is gone, most likely; look everywhere before we give up
+      all, ore = all or FindAllOf(ORE) or {}, nil
+      for _, o in ipairs(all) do if alive(o) and o:GetAddress() == at and o:GetFullName() == w.name then ore = o end end
     end
+    local id = ore and idOf(ore)
+    if id and id ~= w.id then
+      local m = w.id and marks[w.id] or w.mark
+      if m and not marks[id] then
+        marks[id] = m
+        new[#new + 1] = id
+        log("mark %d goes along from %s to %s", m, short(w.id), short(id))
+      end
+      w.id, w.mark = id, nil
+    end
+    if not ore or now > w.till then watched[at] = nil end
   end
-  for at, w in pairs(watched) do if not seen[at] or now > w.till then watched[at] = nil end end
   if #new > 0 then version = version + 1; save(new) end
 end
 
