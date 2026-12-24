@@ -343,7 +343,7 @@ local WHITE, GOLD, GREY = rgba(0.86, 0.82, 0.74), rgba(1, 0.70, 0.24), rgba(0.50
 local DARK, BRASS, CLEAR, GLOW = rgba(0.010, 0.008, 0.007, 0.90), rgba(0.30, 0.23, 0.13, 0.95), rgba(0, 0, 0, 0), rgba(1, 0.70, 0.30, 0.12)
 local PLATE = rgba(0.02, 0.016, 0.012, 0.94)
 local VISIBLE, COLLAPSED, NO_CLICKS, NO_CLICKS_SELF = 0, 1, 3, 4 -- ESlateVisibility
-local FILL, LEFT, CENTER = 0, 1, 2 -- alignment
+local FILL, LEFT, CENTER, RIGHT = 0, 1, 2, 3 -- alignment
 local function pad(l, t, r, b) return { Left = l, Top = t, Right = r, Bottom = b } end
 
 local function construct(class, outer)
@@ -1019,11 +1019,11 @@ end
 -- A short click with the right button. While it is held down the game moves the picture with the mouse, so both must have
 -- stayed where they were. Returns what it was on: a mark of ours, 0 for the rest of what is ours, false for the storage.
 local tapped = false -- UE4SS says that the button went down since the last frame
-local RIGHT, told, clicks = nil, false, 0 -- the button; whether the game tells about it, so that UE4SS is not needed for it
+local button, told, clicks = nil, false, 0 -- whether the game tells about the button, so that UE4SS is not needed for it
 local function rightClick(pc, now)
-  RIGHT = RIGHT or { KeyName = FName("RightMouseButton") }
-  local down = pc:IsInputKeyDown(RIGHT)
-  local new = down or pc:WasInputKeyJustPressed(RIGHT) -- a touchpad may let go of it at once
+  button = button or { KeyName = FName("RightMouseButton") }
+  local down = pc:IsInputKeyDown(button)
+  local new = down or pc:WasInputKeyJustPressed(button) -- a touchpad may let go of it at once
   told = told or new
   local r = S.right
   if not (r or new or tapped and not told) then return end
@@ -1101,25 +1101,26 @@ end
 local function buildTip(pc)
   tip = part(layer(pc, 5, NO_CLICKS))
   local col = construct("VerticalBox", tip.canvas)
-  tip.plates, tip.names, tip.look = {}, {}, 0
+  tip.plates, tip.names, tip.slots, tip.look = {}, {}, {}, 0
   for m = 1, MOST do
     if there(m) then
       tip.plates[m], tip.names[m] = plate(col, m, 13)
-      put(col, tip.plates[m], { h = LEFT })
+      tip.slots[#tip.slots + 1] = put(col, tip.plates[m])
     end
   end
   tip.line = box(col, DARK, nil, 0, 3, pad(8, 1, 8, 2))
   tip.words = text(tip.line, 11, WHITE, "Medium")
   put(tip.line, tip.words)
-  put(col, tip.line, { h = LEFT, pad = pad(0, 3, 0, 0) })
+  tip.slots[#tip.slots + 1] = put(col, tip.line, { pad = pad(0, 3, 0, 0) })
   tip.slot = tip.canvas:AddChildToCanvas(col)
   tip.slot:SetAutoSize(true)
 end
 
 local function hideTip() remove(tip); tip = nil end
 
--- beside the mouse: the mark of the ore, and a line of text
-local function drawTip(pc, now, m, s)
+-- Beside the mouse: the mark of the ore, and a line of text. stall: the game's own card about the ore stands there, to the right of
+-- the ore or below it.
+local function drawTip(pc, now, m, s, stall)
   if lost(tip) then hideTip() end
   if m or s then
     if not tip then buildTip(pc) end
@@ -1137,6 +1138,11 @@ local function drawTip(pc, now, m, s)
   local p, size, scale = lib:GetMousePositionOnViewport(pc), lib:GetViewportSize(pc), lib:GetViewportScale(pc)
   local wide, room = size.X / scale, s and width(s) * 14.7 + 40 or 0 -- the line with all keys can be long
   local left, up = p.X > wide * 0.75 or p.X > wide / 2 and p.X + room > wide, p.Y > size.Y / scale * 0.88 -- away from the edges
+  if stall then left, up = p.X > math.max(room, 180), p.Y > 90 end
+  if tip.left ~= left then
+    tip.left = left
+    for _, slot in ipairs(tip.slots) do slot:SetHorizontalAlignment(left and RIGHT or LEFT) end
+  end
   tip.slot:SetAlignment({ X = left and 1 or 0, Y = up and 1 or 0 })
   tip.slot:SetPosition({ X = p.X + (left and -14 or 20), Y = p.Y + (up and -14 or 20) })
 end
@@ -1266,7 +1272,7 @@ local function elsewhere(pc, pawn, now)
   end
   local m = ore and (under or now < here.till) and markOf(ore) or nil
   local s = now < here.sayTill and here.say or ore and now < here.keysTill and allKeys() or nil
-  drawTip(pc, now, m, s)
+  drawTip(pc, now, m, s, stall)
 end
 
 function M.tick()
