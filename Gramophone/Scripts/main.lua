@@ -8,23 +8,23 @@
 -- is kept in a small file of its own. All words are in texts.lua, the records of the mod in music/records.lua.
 
 local ROOT = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*[\\/])[Ss]cripts[\\/]")
--- Started from the Workshop folder, where another mod such as WorkshopLoader runs what the player has subscribed to? Then
--- a copy in the game folder comes first, also one that is switched off or of an older version: twice at a time is no good.
+-- where the Steam library is, if this runs from the Workshop folder: another mod such as WorkshopLoader starts what the player
+-- has subscribed to
 local library = ROOT:match("^(.*[\\/])workshop[\\/]content[\\/]3797790[\\/]")
-do
-  local copy = library and io.open(library .. "common/Abyssal Lapidary/GCMC/Binaries/Win64/ue4ss/Mods/Gramophone/Scripts/main.lua", "r")
-  if copy then
-    copy:close()
-    print("[Gramophone] the copy in the game folder is used, the one from the Workshop stays off\n")
-    return
-  end
-end
 -- The engine finds files from the folder of the game's exe. That way the names of the folders above, which may be written in
 -- any language, do not matter.
-local FILES = (ROOT:match("[\\/]([Uu][Ee]4[Ss][Ss][\\/].*)$")
-  or "../../../../../" .. (ROOT:match("[\\/](workshop[\\/]content[\\/].*)$") or "")):gsub("\\", "/")
+local FILES = (library and "../../../../../" .. ROOT:sub(#library + 1) or ROOT:match("[\\/]([Uu][Ee]4[Ss][Ss][\\/].*)$") or ROOT):gsub("\\", "/")
+-- For Lua they do: it takes names in the letters of the player's Windows, and UE4SS gives ROOT in UTF-8. With the game in a
+-- folder such as D:\游戏 nothing is found there, but the game runs in the folder of its exe, so the short way does.
+local function found(dir) local f = io.open(dir .. "Scripts/main.lua", "r"); if f then f:close() return true end return false end
+local DIR = found(ROOT) and ROOT or FILES
+-- A copy in the game folder comes first, also one that is switched off or of an older version: twice at a time is no good.
+if library and (found(library .. "common/Abyssal Lapidary/GCMC/Binaries/Win64/ue4ss/Mods/Gramophone/") or found("ue4ss/Mods/Gramophone/")) then
+  print("[Gramophone] the copy in the game folder is used, the one from the Workshop stays off\n")
+  return
+end
 
-local TEXTS = dofile(ROOT .. "Scripts/texts.lua")
+local TEXTS = dofile(DIR .. "Scripts/texts.lua")
 local T, spoken = TEXTS.en, nil -- the words in use, and the game language they are for
 local M = { texts = TEXTS }
 
@@ -38,7 +38,10 @@ local THING = "/Game/AGCMC/THESHOP/MiscInteractives/BP_GCMCInteractive.BP_GCMCIn
 local OUTLINE = "/RooibosOutlines/Outlines/RB_VoxelWorldOutline.RB_VoxelWorldOutline"
 local CASE = "Gramophone" -- the game counts by name who needs the mouse pointer
 
-local function log(fmt, ...) print("[Gramophone] " .. string.format(fmt, ...) .. "\n") end
+local function log(fmt, ...)
+  local s = "[Gramophone] " .. string.format(fmt, ...) .. "\n"
+  print(utf8.len(s) and s or (s:gsub("[\x80-\xff]", "?"))) -- UE4SS stops with an error at anything but UTF-8
+end
 -- Calling a method on a null object crashes the whole game, pcall does not help. Check first, always. That check only works
 -- for objects that still exist or were fetched in this very frame. What is kept here from frame to frame are the player, the
 -- game's music manager and our own things: all of these last until the next level is loaded.
@@ -79,14 +82,14 @@ local HELP = [[
 ]]
 -- It is written at the first start and not part of the download, so that an update does not take the player's own key away.
 local function loadOptions()
-  local f, name = io.open(ROOT .. "options.txt", "r"), nil
+  local f, name = io.open(DIR .. "options.txt", "r"), nil
   if f then
     for line in f:lines() do name = line:match("^%s*key_music%s*=%s*([%w_]+)") or name end
     f:close()
   end
   if name and Key[name:upper()] then hotkey = name:upper() return end
   if name then log("options.txt: there is no key called \"%s\", using %s", name, hotkey) return end
-  f = io.open(ROOT .. "options.txt", f and "a" or "w")
+  f = io.open(DIR .. "options.txt", f and "a" or "w")
   if not f then log("could not save options.txt") return end
   f:write(HELP, "key_music=", hotkey, "\n")
   f:close()
@@ -101,13 +104,13 @@ local kept = { volume = 0.5, mode = "all", shelf = "light", track = "", on = fal
 M.kept = kept
 local keepFile, unsaved -- where that is; since when there is something new
 local VERSION do
-  local f = io.open(ROOT .. "mod.json", "r")
+  local f = io.open(DIR .. "mod.json", "r")
   VERSION = f and f:read("a"):match('"version"%s*:%s*"([^"]*)"') or "?"
   if f then f:close() end
 end
 local function loadKept()
   local base = os.getenv("LOCALAPPDATA") -- next to the game's own settings, so that updates of the mod do not touch it
-  for _, path in ipairs({ base and base .. "\\GCMC\\Saved\\Gramophone.txt" or ROOT .. "Gramophone.txt", ROOT .. "Gramophone.txt" }) do
+  for _, path in ipairs({ base and base .. "\\GCMC\\Saved\\Gramophone.txt" or DIR .. "Gramophone.txt", DIR .. "Gramophone.txt" }) do
     local f = io.open(path, "r")
     keepFile = keepFile or path
     if f then
@@ -134,7 +137,7 @@ local function saveKept()
   unsaved = nil
   local out = ("volume=%.2f\nmode=%s\nshelf=%s\ntrack=%s\non=%d\nused=%d\ntrying=%s\nwithout=%s\nversion=%s\n"):format(kept.volume,
     kept.mode, kept.shelf, kept.track, kept.on and 1 or 0, kept.used and 1 or 0, kept.trying, kept.without, VERSION)
-  for _, path in ipairs({ keepFile, ROOT .. "Gramophone.txt" }) do
+  for _, path in ipairs({ keepFile, DIR .. "Gramophone.txt" }) do
     local f = io.open(path, "w")
     if f and f:write(out) and f:close() then keepFile = path return end
   end
@@ -171,14 +174,16 @@ local OWN = { "SW_朱红馆氛围一", "SW_朱红馆氛围二", "SW_朱红馆氛
   "SW_朱红馆氛围低音大提琴与钢琴", "SW_朱红馆氛围低音大提琴暗潮涌动", "SW_朱红馆异象钢琴", "SW_神秘钢琴与鼓点", "SW_回荡大提琴",
   "SW_Music_AdornmentAmbient", "SW_Music_AdornmentAmbient1", "SW_Music_AdornmentAmbient2", "SW_巴松拍卖会一", "SW_巴松拍卖会二", "SW_巴松拍卖会三",
   "SW_WeepingSequence_TheDisquietingMuses" }
-local PLAYABLE = { mp3 = true, m4a = true, aac = true, wma = true, wav = true, flac = true } -- what Windows can play by itself
+-- What Windows can play by itself, and which of its players the engine has to be told to take. By itself it goes by the end of
+-- the name and has a list of them, without mp3 and flac.
+local PLAYABLE = { m4a = "None", aac = "None", wma = "None", wav = "None", mp3 = "WmfMedia", flac = "WmfMedia" }
 
 -- a record: id (what is remembered), name, by, and where it is: file for the engine, or sound for a piece of the game
 local shelves = { light = {}, game = {}, mine = {}, app = {} }
 M.shelves = shelves
 
 local function loadLight()
-  local ok, list = pcall(dofile, ROOT .. "music/records.lua")
+  local ok, list = pcall(dofile, DIR .. "music/records.lua")
   shelves.light = {}
   for _, r in ipairs(ok and type(list) == "table" and list or {}) do
     local words = r[spoken] or r[(spoken or ""):match("^%a+") or ""] or r.en
@@ -228,7 +233,7 @@ local function loadMine()
   end)
   local before = #shelves.mine
   shelves.mine = out
-  if before ~= #out then log("MyMusic: %d songs, looked through the folders in %d ms", #out, (os.clock() - start) * 1000) end
+  if before ~= #out then log("MyMusic: %d songs, looked through the folders in %.0f ms", #out, (os.clock() - start) * 1000) end
   return before ~= #out
 end
 
@@ -445,6 +450,10 @@ local function lift() -- take the record off
   elseif D.now.app then A.held = false; if A.status == 2 then tell("pause") end end
   D.now, D.halted, D.started, D.level = nil, false, false, 0
 end
+local function openFile(file, by)
+  player:SetDesiredPlayerName(FName(by))
+  return player:OpenFile(file)
+end
 local function lower(r, now) -- and put another one on
   lift()
   D.now, D.began, D.heard, D.length, D.quiet, D.reported = r, now, 0, r.length, nil, false
@@ -453,7 +462,8 @@ local function lower(r, now) -- and put another one on
     if not player then careful("player", buildPlayer) end
     if not player then error("there is no player for files", 0) end
     if not voice:IsPlaying() then voice:Start() end
-    ok = player:OpenFile(r.file)
+    local by = PLAYABLE[r.file:match("%w*$"):lower()] or "None"
+    if by == "None" then ok = openFile(r.file, by) else ok = careful("mp3", openFile, r.file, by) end
   elseif r.sound then
     if not wave then careful("wave", buildWave) end
     if not wave then error("there is no player for the game's pieces", 0) end
@@ -970,9 +980,10 @@ local function openPage()
   place(S, U.tools, LIST.x + LIST.w, 504):SetAlignment({ X = 1, Y = 0 })
   pc:SetCursorCase(true, FName(CASE))
   U.cursor = true
-  -- The game asks its open windows from top to bottom who wants the Esc key. It takes this page off the screen by itself then.
+  -- The game gives the Esc key to its topmost window. This page takes it without a word, so the pause menu stays away; it is
+  -- closed below, where the key is heard. A function to call instead of nil would end the game: UE4SS 4.0.0 cannot hand one over.
   careful("Esc", function()
-    find("/Script/GCMC.Default__EscInteractionLibrary"):RegisterEscWindow(pc, U.host, { Object = U.host, FunctionName = FName("RemoveFromParent") })
+    find("/Script/GCMC.Default__EscInteractionLibrary"):RegisterEscWindow(pc, U.host, nil)
     U.esc = true
   end)
 end
@@ -1028,10 +1039,10 @@ end
 local function page(now, dt)
   local U = P
   if not U then return end
-  if lost(U) then closePage() return end -- the game took it off, because of Esc
+  if lost(U) then closePage() return end -- the game took it off
   if now >= U.look then U.look = now + 0.25; expire(U.host) end
   for _, b in ipairs(clicks(U)) do
-    if b.act then b.act() end
+    if b.act then try("click", b.act) end
     if P ~= U then return end
   end
   local v = U.slider:GetValue()
@@ -1261,7 +1272,7 @@ function M.tick()
     elseif here and alive(pc.Pawn) and (asked or not try("typing", typing)) then openPage() end
     pressed, asked = false, false
   end
-  if escaped and now - escaped > 0.1 then escaped = nil; closePage() end -- the game did not do it
+  if escaped and now - escaped > 0.1 then escaped = nil; closePage() end -- by now the game has had its turn with the key
   if P and not here then closePage() end
   page(now, dt)
   drawToast(now)
@@ -1319,5 +1330,5 @@ LoopInGameThreadWithDelay(1, function()
   if sure then pcall(survived) end
   log("off after 3 errors until the next start of the game")
 end)
-log("%s is ready, the key is %s, last time: %s %s, %s", VERSION, hotkey, kept.shelf, kept.track, kept.on and "on" or "off")
+log("ready, version %s, the key is %s, last time: %s %s, %s", VERSION, hotkey, kept.shelf, kept.track, kept.on and "on" or "off")
 return M

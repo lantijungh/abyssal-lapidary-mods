@@ -1,5 +1,5 @@
-Gramophone (Beta)   v0.9.3   Lanti
-Beta: not tried in the real game yet. Back up your save first, the manager has a button for it: "Back up saves".
+Gramophone (Beta)   v0.9.4   Lanti
+Beta: only tried a little in the real game so far. Back up your save first, the manager has a button for it: "Back up saves".
 
 You choose the music in your shop.
 

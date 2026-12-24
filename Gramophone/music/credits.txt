@@ -1,74 +1,74 @@
 自带唱片的出处
 
-这些录音都可以自由分享。我们把音量调匀，剪掉头尾的空白，转成了 mp3。
+这些录音都可以自由分享。我们把音量调匀，剪掉头尾的空白，转成了 m4a。
 
 Where the records come from
 
-All of these recordings may be shared freely. We evened out the volume, cut the silence at both ends and saved them as mp3.
+All of these recordings may be shared freely. We evened out the volume, cut the silence at both ends and saved them as m4a.
 
 
-chopin-nocturne-op9-2.mp3
+chopin-nocturne-op9-2.m4a
 Frédéric Chopin: Nocturne in E flat major, Op. 9 No. 2
 Aya Higuchi, piano, for Musopen
 https://archive.org/details/musopen-chopin
 CC0 1.0 (public domain)
 
-satie-gymnopedie-1.mp3
+satie-gymnopedie-1.m4a
 Erik Satie: Gymnopédie No. 1
 Robin Alciatore, piano, for Musopen, 2008
 https://commons.wikimedia.org/wiki/File:Erik_Satie_-_gymnopedies_-_la_1_ere._lent_et_douloureux.ogg
 Public domain
 
-grieg-morning-mood.mp3
+grieg-morning-mood.m4a
 Edvard Grieg: Morning Mood, from the Peer Gynt Suite No. 1
 Czech National Symphony Orchestra, for Musopen
 https://archive.org/details/MusopenCollectionAsFlac
 Public domain
 
-chopin-waltz-a-minor.mp3
+chopin-waltz-a-minor.m4a
 Frédéric Chopin: Waltz in A minor, B. 150
 Aya Higuchi, piano, for Musopen
 https://archive.org/details/musopen-chopin
 CC0 1.0 (public domain)
 
-bach-goldberg-aria.mp3
+bach-goldberg-aria.m4a
 Johann Sebastian Bach: Aria from the Goldberg Variations, BWV 988
 Kimiko Ishizaka, piano, for the Open Goldberg Variations, 2012
 https://archive.org/details/OpenGoldbergVariations
 CC0 1.0 (public domain)
 
-chopin-nocturne-op27-2.mp3
+chopin-nocturne-op27-2.m4a
 Frédéric Chopin: Nocturne in D flat major, Op. 27 No. 2
 Frank Levy, piano, for Musopen
 https://archive.org/details/musopen-chopin
 CC0 1.0 (public domain)
 
-schubert-andante-d664.mp3
+schubert-andante-d664.m4a
 Franz Schubert: Andante from the Piano Sonata in A major, D. 664
 Paul Pitman, piano, for Musopen
 https://archive.org/details/MusopenCollectionAsFlac
 Public domain
 
-haydn-lark-adagio.mp3
+haydn-lark-adagio.m4a
 Joseph Haydn: Adagio cantabile from the String Quartet in D major, Op. 64 No. 5, The Lark
 Musopen String Quartet
 https://archive.org/details/MusopenCollectionAsFlac
 Public domain
 
-chopin-waltz-op69-1.mp3
+chopin-waltz-op69-1.m4a
 Frédéric Chopin: Waltz in A flat major, Op. 69 No. 1
 Luke Faulkner, piano, for Musopen
 https://archive.org/details/MusopenChopinWaltzOp69no1
 https://archive.org/details/musopen-chopin
 CC0 1.0 (public domain)
 
-chopin-nocturne-c-sharp-minor.mp3
+chopin-nocturne-c-sharp-minor.m4a
 Frédéric Chopin: Nocturne in C sharp minor, B. 49
 Diana Hughes, piano, for Musopen
 https://archive.org/details/musopen-chopin
 CC0 1.0 (public domain)
 
-borodin-nocturne.mp3
+borodin-nocturne.m4a
 Alexander Borodin: Nocturne from the String Quartet No. 2 in D major
 Recorded for Musopen
 https://archive.org/details/MusopenCollectionAsFlac
