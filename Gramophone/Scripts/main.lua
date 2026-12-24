@@ -53,6 +53,17 @@ local function fetch(path) -- also from the disk
 end
 local function first(class) local o = FindFirstOf(class); if alive(o) then return o end end
 local function className(o) return o:GetClass():GetFName():ToString() end
+-- One member of a struct that the game returns. It keeps every word only once, in the letters in which it met it first, so the
+-- member called Max can arrive as MAX. It is the same the other way round: a struct from here is searched for the game's
+-- letters, and what is not found is zero. X, Y, Z, Yaw and the words of the widgets are as they should be, others may not be.
+local function member(struct, name)
+  local there = {}
+  for k, v in pairs(struct) do
+    if k:lower() == name then return v end
+    there[#there + 1] = k
+  end
+  error(("no %s, only %s"):format(name, table.concat(there, ", ")), 0)
+end
 -- for the parts that may fail without taking the rest along; every error is written down once
 local told = {}
 local function try(what, fn, ...)
@@ -538,7 +549,7 @@ end
 local function measure(now)
   D.ask = now + 1
   careful("length", function()
-    local far = player:GetPlaybackTimeRange(0).Max
+    local far = member(player:GetPlaybackTimeRange(0), "max")
     if far > 0 and far < 36000 then D.length = far end
   end)
 end
@@ -1165,7 +1176,8 @@ local function buildDisc(actor, material)
   disc:SetMaterial(0, material)
   disc:SetCollisionEnabled(0)
   disc:SetCastShadow(false)
-  disc:K2_SetRelativeLocation({ X = DISC.x, Y = DISC.y, Z = DISC.z }, false, {}, true)
+  disc:K2_SetRelativeLocationAndRotation({ X = DISC.x, Y = DISC.y, Z = DISC.z }, { Pitch = 0, Yaw = 0, Roll = 0 }, false, {}, true)
+  disc:SetRelativeScale3D({ X = 1, Y = 1, Z = 1 }) -- see member: HERE may arrive without its size
   local motor = component(actor, "/Script/Engine.RotatingMovementComponent", function(m) m.RotationRate = { Pitch = 0, Yaw = 0, Roll = 0 } end)
   motor:SetUpdatedComponent(disc)
   C.motor, C.turn = motor, 0
@@ -1181,21 +1193,28 @@ local function furnish(stand)
   end
   local at, turned = stand:K2_GetActorLocation(), math.rad(stand:K2_GetActorRotation().Yaw)
   local cos, sin, yaw = math.cos(turned), math.sin(turned), turned + math.rad(SPOT.yaw)
-  local where = { Rotation = { X = 0, Y = 0, Z = math.sin(yaw / 2), W = math.cos(yaw / 2) },
-    Translation = { X = at.X + SPOT.x * cos - SPOT.y * sin, Y = at.Y + SPOT.x * sin + SPOT.y * cos, Z = at.Z + SPOT.z },
-    Scale3D = { X = SPOT.size, Y = SPOT.size, Z = SPOT.size } }
+  local place = { X = at.X + SPOT.x * cos - SPOT.y * sin, Y = at.Y + SPOT.x * sin + SPOT.y * cos, Z = at.Z + SPOT.z }
+  local size = { X = SPOT.size, Y = SPOT.size, Z = SPOT.size }
+  local where = { Rotation = { X = 0, Y = 0, Z = math.sin(yaw / 2), W = math.cos(yaw / 2) }, Translation = place, Scale3D = size }
   local a = lib:BeginDeferredActorSpawnFromClass(pc, class, where, 1, nil, 0)
   if not alive(a) then error("nothing can be put there", 0) end
   a["Interact Text"] = FText(T.name)
   a["Interact Text Relative Location"] = { X = 0, Y = 0, Z = 40 }
   lib:FinishSpawningActor(a, where, 0)
   C.actor, C.at = a, a:GetAddress()
+  local first, small = a:K2_GetActorLocation(), a:GetActorScale3D().X
+  a:K2_SetActorLocationAndRotation(place, { Pitch = 0, Yaw = math.deg(yaw), Roll = 0 }, false, {}, true) -- once more, each part
+  a:SetActorScale3D(size) -- by itself, because of the names in a transform (see member)
   local body, material = a["Button base"], shape:GetMaterial(0) -- so far that is a cube which nobody sees
   body:SetStaticMesh(shape)
   body:SetMaterial(0, material)
   body:SetCastShadow(true)
   body:SetVisibility(true, false)
-  log("a gramophone stands in the workshop and can be clicked")
+  body:SetHiddenInGame(false, false)
+  a:SetActorHiddenInGame(false)
+  local is = a:K2_GetActorLocation()
+  log("a gramophone stands in the workshop and can be clicked: at %.0f %.0f %.0f, size %.2f, visible %s (first at %.0f %.0f %.0f, size %.2f)",
+    is.X, is.Y, is.Z, a:GetActorScale3D().X, tostring(body:IsVisible()), first.X, first.Y, first.Z, small)
   return material
 end
 
