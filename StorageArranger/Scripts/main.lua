@@ -58,6 +58,16 @@ end
 -- is kept from frame to frame; ores are looked up again, and our own widgets are found from the page down first.
 local function alive(o) return type(o) == "userdata" and o:IsValid() end
 local function first(class) local o = FindFirstOf(class); if alive(o) then return o end end
+-- The one object of its kind in a level. Going through all objects of the game to find it takes milliseconds, asking for it by its
+-- name does not. So the names are kept until the next level is loaded.
+local names = {}
+local function only(class)
+  local o = names[class] and StaticFindObject(names[class])
+  if alive(o) then return o end
+  o = first(class)
+  names[class] = o and o:GetFullName():match("^%S+ (.+)$")
+  return o
+end
 local function find(path)
   local o = StaticFindObject(path)
   if not alive(o) then o = LoadAsset(path) end
@@ -144,7 +154,7 @@ local function viewed(pawn)
 end
 -- the same, for moving ores: not while the player picks ores to discard or cells to ignore
 function M.findStorage()
-  local st, pawn = viewed(S and S.pawn or first("BP_OreStorage_C"))
+  local st, pawn = viewed(S and S.pawn or only("BP_OreStorage_C"))
   if st and pawn.bQuickDiscardMode then return nil, T.discarding end
   if st and pawn.InManualIgnoreArrange then return nil, T.selecting end
   return st, pawn
@@ -376,9 +386,9 @@ function M.plan(st, pawn)
   return try(not down) or p, why -- sorted that way already: turn it round
 end
 
--- The same with places for new ores, need = { {w=, h=}, ..., leaving = id of the ore they replace }.
--- Returns the plan, or nil and the reason, and then true if some ores could not be moved just now.
-function M.planRoom(st, pawn, need)
+-- The same with places for new ores, need = { {w=, h=}, ..., leaving = id of the ore they replace }, in two steps.
+-- The first one asks the game for all that matters. Returns the puzzles, and true if some ores cannot be moved just now.
+local function askRoom(st, pawn, need)
   local ores, stuck, any = actors(st), {}, false
   local items = st.PlacedItems
   for k = 1, #items do -- still loading, or on the way to its place
@@ -386,21 +396,27 @@ function M.planRoom(st, pawn, need)
     local ore = ores[id]
     if not ore or ore.TweeningPlaceOnGround or st:HasQuickstoneMoveReservation(items[k].GUID) then stuck[id], any = true, true end
   end
-  local infos, why = askAll(pawn, ores, st.AutoArrangeRule), nil
-  local function try(leaving)
+  local infos, down = askAll(pawn, ores, st.AutoArrangeRule), direction(st)
+  local list = { puzzle(st, infos, down, need, stuck) }
+  if need.leaving then table.insert(list, 1, puzzle(st, infos, down, need, stuck, need.leaving)) end
+  return list, any
+end
+-- The second one does not touch the game, so it can go on over several frames; for pause see packer.solve.
+-- Returns the plan, or nil and the reason.
+local function planRoom(list, need, pause)
+  local why
+  for _, c in ipairs(list) do
+    c.o.pause = pause
     for seed = 0, #need > 1 and 3 or 0 do
-      local c = puzzle(st, infos, direction(st), need, stuck, leaving)
       c.o.seed = seed
       local p, reason = read(c, packer.solve(c.o))
-      if not p then why = reason return end
+      if not p then why = reason break end
       -- the game finds the places for several ores in its own way, and that has to work out
-      if M.places(c.W, c.H, p.target, need, leaving) then return p end
+      if M.places(c.W, c.H, p.target, need, c.leaving) then return p end
       why = "the ores do not fit one after the other"
     end
   end
-  local p = need.leaving and try(need.leaving) or try()
-  if p then return p end
-  return nil, why, any
+  return nil, why
 end
 
 -- a little per frame: first the game's opinion on every ore, then the packing. Only the packing runs in a coroutine,
@@ -612,7 +628,7 @@ function M.redo() travel("redo", "undo") end
 
 -- rooms a new ore may go to, the game's default one first
 local function depositRooms(pawn)
-  local rooms, pages = {}, first("OreStoragePages")
+  local rooms, pages = {}, only("OreStoragePages")
   if pages then
     local default = pages:DefaultDepositRoom()
     for i = 0, #pages.Managers - 1 do
@@ -646,7 +662,7 @@ end
 
 -- the player for whom room may be made: not while they are handling the ores themselves
 local function owner()
-  local pawn = first("BP_OreStorage_C")
+  local pawn = only("BP_OreStorage_C")
   if not OPTIONS.buy or not pawn or pawn.InDrag then return end
   if S then
     local selection = pawn.SelectionOverlay
@@ -655,19 +671,36 @@ local function owner()
   return pawn
 end
 
--- the plan that makes room, or false; worked out once for each layout, because the bazaar asks in every frame
+-- How to make room, worked out once for each layout: { plan = the plan, false if there is none, nil while the search goes on,
+-- found = true as soon as it is clear that there is a way }. The search takes a tenth of a second or two, longest when there is
+-- no way. The first layout with room mostly comes up within two milliseconds, the rest of the time makes it a neat one.
 local answers, answerCount = {}, 0
-local function answer(st, pawn, need)
-  if st.bIsDragging then return false end
+local function search(a, ms) -- goes on for so many milliseconds, or to the end
+  a.stop = ms and os.clock() + ms / 1000 or math.huge
+  local ok, plan, why = coroutine.resume(a.co)
+  if ok and coroutine.status(a.co) ~= "dead" then return end
+  a.co, a.plan, a.till = nil, ok and plan or false, ok and not plan and a.later and os.clock() + 1 or math.huge
+  if not ok then error(plan, 0) end
+  if not plan then log("%s: no room even after packing (%s)", a.words, why) end
+end
+local function answer(st, pawn, need, ms)
+  if st.bIsDragging then return { plan = false } end
   local key = signature(st, inWords(need) .. " " .. (need.leaving or ""))
   local a = answers[key]
-  if a and os.clock() < a.till then return a.plan end
-  local p, why, later = M.planRoom(st, pawn, need)
-  if not p then log("%s: no room even after packing (%s)", inWords(need), why) end
-  if answerCount >= 50 then answers, answerCount = {}, 0 end
-  answers[key] = { plan = p or false, till = later and os.clock() + 1 or math.huge }
-  answerCount = answerCount + 1
-  return p or false
+  if not a or not a.co and os.clock() >= a.till then
+    local list, later = askRoom(st, pawn, need)
+    a = { words = inWords(need), later = later }
+    a.co = coroutine.create(function()
+      return planRoom(list, need, function(cost)
+        a.found = a.found or cost ~= nil and #need == 1 -- several ores are put in one after the other, that is tested at the end
+        if os.clock() > a.stop then coroutine.yield() end
+      end)
+    end)
+    if answerCount >= 50 then answers, answerCount = {}, 0 end
+    answers[key], answerCount = a, answerCount + 1
+  end
+  if a.co then search(a, ms) end
+  return a
 end
 
 local function carryOutRoom(st, pawn, need, p)
@@ -682,15 +715,9 @@ local function carryOutRoom(st, pawn, need, p)
   return true
 end
 
--- For ores that are going into the storage right now, see planRoom for need; only = the one room they can go to.
--- Does nothing if they fit anyway. Returns true when it made room.
-function M.makeRoom(need, only)
-  local pawn = #need > 0 and owner()
-  if not pawn then return false end
-  local rooms = only and { only } or depositRooms(pawn)
-  if anyFits(rooms, need) then return false end
+local function clearRoom(pawn, rooms, need) -- in the first of the rooms where it can be done
   for _, st in ipairs(rooms) do
-    local p = answer(st, pawn, need)
+    local p = answer(st, pawn, need).plan
     if p then
       local ok, why = carryOutRoom(st, pawn, need, p)
       if ok then return true end
@@ -698,6 +725,15 @@ function M.makeRoom(need, only)
     end
   end
   return false
+end
+
+-- For ores that are going into the storage right now, see askRoom for need; room = the one they can go to.
+-- Does nothing if they fit anyway. Returns true when it made room.
+function M.makeRoom(need, room)
+  local pawn = #need > 0 and owner()
+  if not pawn then return false end
+  local rooms = room and { room } or depositRooms(pawn)
+  return not anyFits(rooms, need) and clearRoom(pawn, rooms, need)
 end
 
 -- Pieces that are about to be cut off an ore. Their sizes are not known yet, only that they are not larger than the ore;
@@ -730,33 +766,47 @@ end
 -- Buying happens in two steps, because the game charges before it stores the ore, and because the
 -- bazaar asks "can this be bought?" every frame for whatever is under the cursor.
 --   1. M.offer    the game said no: work out on paper whether packing would make room. Moves nothing.
---   2. M.commit   the money check just passed: carry out that plan. If it fails, the payment is refused.
-local pending
+--   2. M.commit   the money check just passed: carry it out. If that fails, the payment is refused.
+local pending -- the ore that may be bought because of 1.
+local offers = {} -- what the bazaar was told, by size: { a = the answer that says so, till = when to look at the storage again }
 
 function M.offer(ore)
   pending = nil
   if not alive(ore) then return false end -- the bazaar asks even with nothing under the cursor
-  local pawn, size = owner(), footprint(ore)
-  if not pawn or not size then return false end
-  local rooms, need = depositRooms(pawn), { size }
-  if anyFits(rooms, need) then return false end -- refused for some other reason, not our business
-  for _, st in ipairs(rooms) do
-    local p = answer(st, pawn, need)
-    if p then pending = { st = st, pawn = pawn, need = need, plan = p }; return true end
+  local size, now = footprint(ore), os.clock()
+  if not size then return false end
+  local key, need = size.w .. "x" .. size.h, { size }
+  local o = offers[key]
+  local a = o and o.a
+  if o and now < o.till and not (a and a.plan == false) then
+    if a and a.co then search(a, a.found and 3 or 8) end
+  else
+    a, o = nil, { till = now + 1 }
+    local pawn = owner()
+    local rooms = pawn and depositRooms(pawn) or {}
+    if not anyFits(rooms, need) then -- otherwise it was refused for some other reason, not our business
+      for _, st in ipairs(rooms) do
+        a = answer(st, pawn, need, 8)
+        if a.plan ~= false then o.a = a break end
+      end
+    end
+    offers[key] = o
   end
-  return false
+  if not a or not (a.plan or a.found) then return false end
+  pending = need
+  return true
 end
 
 -- true: go ahead with the payment, false: stop it
 function M.commit()
-  local o = pending
-  pending = nil
-  if not o then return true end
-  if not alive(o.st) or not alive(o.pawn) then return false end
-  if anyFits(depositRooms(o.pawn), o.need) then return true end
-  local ok, why = carryOutRoom(o.st, o.pawn, o.need, o.plan)
-  if not ok then log("purchase stopped, could not make room: %s", why) end
-  return ok
+  local need = pending
+  pending, offers = nil, {}
+  if not need then return true end
+  local pawn = owner()
+  local rooms = pawn and depositRooms(pawn) or {}
+  if anyFits(rooms, need) or clearRoom(pawn, rooms, need) then return true end
+  log("purchase stopped, there is no room for %s any more", inWords(need))
+  return false
 end
 
 ---------------------------------------------------------------- widgets
@@ -1119,7 +1169,7 @@ local function hooks()
   -- With an id it replaces that ore in the room on view. Pieces that were cut off have their places already.
   hook("StorageDepositButton:BeginAdmission", function(_, Room, Ore, World, Leaving)
     local ore, world, room, leaving = Ore:get(), World:get(), Room:get(), guid(Leaving:get())
-    asked = false
+    asked, offers = false, {}
     if not alive(ore) then return end
     local need = { footprint(ore) }
     if leaving ~= NO_GUID then
@@ -1127,7 +1177,7 @@ local function hooks()
       if alive(room) then M.makeRoom(need, room) end
       return
     end
-    local pawn = first("BP_OreStorage_C")
+    local pawn = only("BP_OreStorage_C")
     if pawn and alive(world) then
       for _, st in ipairs(depositRooms(pawn)) do if st:IsPreparedStorageCopy(world) then return end end
     end
@@ -1156,7 +1206,10 @@ if not STORAGE_ARRANGER_NO_KEYS then
   RegisterKeyBind(Key.Z, { ModifierKey.CONTROL }, onPage("Z", M.undo))
   RegisterKeyBind(Key.Y, { ModifierKey.CONTROL }, onPage("Y", M.redo))
   hooks()
-  RegisterLoadMapPreHook(function() S, glide, pc_, pending, history, answers = nil, nil, nil, nil, {}, {} end) -- everything from the old level is gone
+  RegisterLoadMapPreHook(function() -- everything from the old level is gone
+    S, glide, pc_, pending = nil, nil, nil, nil
+    history, answers, offers, names = {}, {}, {}, {}
+  end)
   LoopInGameThreadWithDelay(1, function()
     asked, armed, wanted = false, false, nil
     if failures >= 3 then return end

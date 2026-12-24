@@ -11,7 +11,7 @@
 --        need     = { {du=, dv=}, ... } new items that have to fit in as well, at the end if possible (optional),
 --        layouts  = how many layouts to try, up to three times as many while nothing fits,
 --        seed     = another number gives other layouts,
---        pause    = called after each of them (all three optional) }
+--        pause    = called after each of them, with the cost of the best one so far, nil while nothing fits (all three optional) }
 --   -> { placed = { [id] = {u=, v=, du=, dv=, turned=} }, need = { {u=, v=, du=, dv=}, ... }, cost=, layouts= }
 --      or nil, reason
 -- key: number, low values belong close to line 0. Items with equal keys may trade places over the whole stretch of lines
@@ -205,8 +205,8 @@ function M.solve(o)
     for k = 1, n do same[k] = t end
     for _, s in ipairs(starts) do
       local c, f = lay(s, same)
-      pause()
       if c and (not cost or c < cost) or not c and not cost and (not left or f < left) then seq, turn, cost, left = s, same, c, f end
+      pause(cost)
     end
   end
   -- then small changes: worse ones are taken now and then in the beginning, less and less towards the end
@@ -225,7 +225,6 @@ function M.solve(o)
       end
     end
     local c, f = lay(s2, t2)
-    pause()
     local take
     if c then take = not cost or c <= cost or rnd(100000) / 100000 < math.exp((cost - c) / (HEAT * math.max(0.01, 1 - e / tries)))
     else take = not cost and f <= left end
@@ -233,6 +232,7 @@ function M.solve(o)
       seq, turn, cost, left = s2, t2, c, f
       if c and (not best or c < best) then best, bestSeq, bestTurn = c, s2, t2 end
     end
+    pause(best)
   end
   if not best then return nil, "no layout found" end
   lay(bestSeq, bestTurn)
