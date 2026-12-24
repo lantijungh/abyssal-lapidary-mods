@@ -68,6 +68,12 @@ local function only(class)
   names[class] = o and o:GetFullName():match("^%S+ (.+)$")
   return o
 end
+-- A part of a widget. In another version of the game it may be missing, and that does not come back as nil but as a null object.
+local function part(o, name)
+  local p = o[name]
+  if alive(p) then return p end
+  error("the game has no " .. name, 0)
+end
 local function find(path)
   local o = StaticFindObject(path)
   if not alive(o) then o = LoadAsset(path) end
@@ -850,7 +856,7 @@ local function icon(texture, tip, size, run)
   setText(b, "Text", ""); setText(b, "Text_WithIcon", ""); explain(b, tip)
   local s = wrapped(S.page, b)
   s:SetWidthOverride(size); s:SetHeightOverride(size)
-  local e = { w = b, box = s, run = run, inner = b.Button }
+  local e = { w = b, box = s, run = run, inner = part(b, "Button") }
   S.buttons[#S.buttons + 1] = e
   return e
 end
@@ -871,13 +877,33 @@ function M.toggle(name)
   say(T[name .. (OPTIONS[name] and "On" or "Off")])
 end
 
+-- A click can come and go between two looks. So every button throws a small empty widget of its own out of a box where all of them
+-- are: one look at that box is enough for all buttons, and no click is missed. The button gets a new widget for the next click,
+-- the game may have thrown the old one away already.
+local function listen(b)
+  local flag = construct("SizeBox", S.page)
+  b.inner.OnClicked:Add(flag, "RemoveFromParent")
+  S.flags:AddChildToVerticalBox(flag)
+  b.flag = flag:GetAddress()
+end
+
+-- the row with the groups of the settings panel, and its last group
+local function settingsRow(page)
+  local model = part(page, "WBP_GCMCWindow_自动整理_排序规则")
+  return part(part(model, "Slot"), "Parent"), model
+end
+
+local deaf = false -- the buttons cannot tell about clicks, so they are looked at in every frame
 local function build()
+  -- all of the game that is needed, before anything is changed
   local page = S.page
-  S.buttons = { { w = page.Button_AutoArrange, inner = page.Button_AutoArrange.Button, run = M.arrange } }
-  explain(page.Button_AutoArrange, T.arrange:format(hotkey)) -- these two have no tooltip in the game
-  explain(page["Button_自动整理设置"], T.settings)
+  local auto, settings = part(page, "Button_AutoArrange"), part(page, "Button_自动整理设置")
+  local bar, column, row, model = part(page, "AutoArrangeControls_0"), part(page, "VerticalBox_AutoArrange"), settingsRow(page)
+  part(page, "On_AutoArrange") -- see takeOver
+  S.buttons = { { w = auto, inner = part(auto, "Button"), run = M.arrange } }
+  explain(auto, T.arrange:format(hotkey)) -- these two have no tooltip in the game
+  explain(settings, T.settings)
   -- the bar: undo and redo behind the game's button
-  local bar = page.AutoArrangeControls_0
   clear(bar)
   S.undo = icon(named(PACK, "Undo_256x256"), T.undo, 50, M.undo)
   S.redo = icon(named(PACK, "Redo_256x256"), T.redo, 50, M.redo)
@@ -886,8 +912,6 @@ local function build()
     e.w:Refresh_1()
   end
   -- the panel: one more group behind the game's three
-  local model = page["WBP_GCMCWindow_自动整理_排序规则"]
-  local row = model.Slot.Parent
   clear(row)
   local win = create(S.pc, WIDGETS .. "WBP_GCMCWindow.WBP_GCMCWindow_C")
   local shade = model["Border Brush Color"]
@@ -909,11 +933,10 @@ local function build()
     e.w:Refresh_1()
     S.switches[d[1]] = e
   end
-  win.NamedSlot:SetContent(col)
+  part(win, "NamedSlot"):SetContent(col)
   local group = wrapped(page, win)
   row:AddChildToHorizontalBox(group):SetPadding(pad(45, 0, 0, 0))
   -- the line below
-  local column = page.VerticalBox_AutoArrange
   clear(column)
   local back, tb = construct("Border", page), construct("TextBlock", page)
   local brush = back.Background
@@ -927,15 +950,22 @@ local function build()
   if alive(font) then tb.Font.FontObject = font; tb.Font.TypefaceFontName = FName("None") end
   tb.Font.Size = 12
   back:SetContent(tb)
-  S.line, S.lineBox = tb, wrapped(page, back)
+  local both = construct("VerticalBox", page)
+  S.flags = construct("VerticalBox", page) -- see listen
+  S.flags:SetVisibility(COLLAPSED)
+  both:AddChildToVerticalBox(back); both:AddChildToVerticalBox(S.flags)
+  S.line, S.lineBox = tb, wrapped(page, both)
   S.lineBox:SetVisibility(NO_CLICKS)
   slot = column:AddChildToVerticalBox(S.lineBox)
   slot:SetHorizontalAlignment(CENTER); slot:SetPadding(pad(0, 5, 0, 0))
   S.at = { undo = S.undo.box:GetAddress(), redo = S.redo.box:GetAddress(), group = group:GetAddress(), line = S.lineBox:GetAddress() }
+  local ok, err = pcall(function() for _, b in ipairs(S.buttons) do listen(b) end end)
+  if not ok and not deaf then deaf = true; log("very short clicks may be missed: %s", tostring(err)) end
 end
 
 -- is everything of ours still where we put it? Asked every frame, from the page down, before any of it is used
 local function holds(panel, address)
+  if not alive(panel) then return false end
   for i = panel:GetChildrenCount() - 1, 0, -1 do -- ours came last
     local c = panel:GetChildAt(i)
     if alive(c) and c:GetAddress() == address then return true end
@@ -944,17 +974,30 @@ local function holds(panel, address)
 end
 local function intact(page)
   local bar, at = page.AutoArrangeControls_0, S.at
-  return holds(bar, at.redo) and holds(bar, at.undo) and holds(page.VerticalBox_AutoArrange, at.line)
-    and holds(page["WBP_GCMCWindow_自动整理_排序规则"].Slot.Parent, at.group)
+  return holds(bar, at.redo) and holds(bar, at.undo) and holds(page.VerticalBox_AutoArrange, at.line) and holds(settingsRow(page), at.group)
+end
+
+-- the page that we have changed, if the game still has it
+local function changed()
+  local page = alive(S.pawn) and S.pawn.WBP_Storage
+  return alive(page) and page:GetAddress() == S.pageAt and page
 end
 
 -- the game's button does its work through this event; while the page is open we answer it instead
 local function takeOver(on)
-  local page = alive(S.pawn) and S.pawn.WBP_Storage
-  if not alive(page) or page:GetAddress() ~= S.pageAt then return end
-  local d = page.On_AutoArrange
+  local page = changed()
+  local d = page and page.On_AutoArrange
+  if not alive(d) then return end
   d:Remove(S.pawn, EVENT)
   if not on then d:Add(S.pawn, EVENT) end
+end
+
+-- the page as the game has made it
+local function tidy()
+  local page = changed()
+  if not page then return end
+  for _, name in ipairs({ "AutoArrangeControls_0", "VerticalBox_AutoArrange" }) do if alive(page[name]) then clear(page[name]) end end
+  clear(settingsRow(page))
 end
 
 -- only touch a widget when something changed
@@ -974,28 +1017,43 @@ local function refresh(now)
   show("redo", #h.redo > 0, function(v) S.redo.w:SetEnable(v) end)
 end
 
-local function clicked(b)
-  local was = b.down
-  b.down = b.inner:IsPressed()
-  return was and not b.down and b.inner:IsHovered()
+-- the buttons that were clicked since the last frame
+local function clicks()
+  local hit = {}
+  if deaf then
+    for _, b in ipairs(S.buttons) do
+      local was = b.down
+      b.down = b.inner:IsPressed()
+      if was and not b.down and b.inner:IsHovered() then hit[#hit + 1] = b end
+    end
+    return hit
+  end
+  local n, there = S.flags:GetChildrenCount(), {}
+  if n == #S.buttons then return hit end
+  for i = 0, n - 1 do there[S.flags:GetChildAt(i):GetAddress()] = true end
+  for _, b in ipairs(S.buttons) do if not there[b.flag] then hit[#hit + 1] = b; listen(b) end end
+  return hit
 end
 
 ---------------------------------------------------------------- every frame while the storage page is open
 
 local pc_, nextLook, failures = nil, 0, 0
 
-function M.close()
+function M.close(tidyUp) -- otherwise our widgets stay for the next time, build replaces them
   if glide then pcall(slide, true) end
-  local s = S
-  if s then pcall(takeOver, false) end
+  if S then pcall(takeOver, false) end
+  if S and tidyUp then pcall(tidy) end
   S = nil
 end
+
+-- SortAnimation reads this, and leaves the ores to us while it is on
+local function ours(on) pcall(function() ModRef:SetSharedVariable("StorageArranger", on) end) end
 
 local function open(pawn, pc)
   local page = pawn.WBP_Storage
   if not alive(page) then return end
   S = { pawn = pawn, pc = pc, page = page, pawnAt = pawn:GetAddress(), pageAt = page:GetAddress(), shown = {}, look = 0 }
-  pcall(function() ModRef:SetSharedVariable("StorageArranger", true) end) -- SortAnimation leaves the ores to us then
+  ours(true)
   language()
   takeOver(true)
   build()
@@ -1028,7 +1086,7 @@ function M.tick()
     nextLook = now + 1
     return
   end
-  for _, b in ipairs(S.buttons) do if clicked(b) then b.run() end end
+  for _, b in ipairs(clicks()) do b.run() end
   if glide then slide(pawn.LMBPressing or pawn.InDrag) end
   if now >= S.look then -- four times a second: has anything changed?
     S.look = now + 0.25
@@ -1217,9 +1275,11 @@ if not STORAGE_ARRANGER_NO_KEYS then
     if ok then return end
     failures = failures + 1
     log("ERROR %s", tostring(err))
-    pcall(M.close)
+    pcall(M.close, true)
     nextLook = os.clock() + 5
-    if failures >= 3 then log("the buttons on the storage page are off after 3 errors; %s and making room still work", hotkey) end
+    if failures < 3 then return end
+    ours(false)
+    log("the buttons on the storage page are off after 3 errors, the game's own Auto-Sort is back; %s and making room still work", hotkey)
   end)
   log("ready")
 end
