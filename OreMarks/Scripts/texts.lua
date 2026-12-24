@@ -1,6 +1,6 @@
 -- Everything this mod says, by language. The game's language decides; languages that are missing here get English.
--- To add one, copy the "en" part, name it after the game's language code (de, es, fr, ja, ko, pt-BR, ru, zh-Hant) and
--- translate it. %s and %d stand for something that is put in: keep them, in this order. Save the file as UTF-8.
+-- To add one, copy the "en" part, name it after the game's language code (de, es, fr, ja, pt-BR) and translate it.
+-- %s and %d stand for something that is put in: keep them, in this order. Save the file as UTF-8.
 return {
   en = {
     -- the names of the four labels that are there from the start, best with one short word each: what you plan to do with an ore
@@ -44,5 +44,62 @@ return {
     notSaved = "标签没能存到硬盘，关掉游戏就没了",
     keys = "按键贴标签：%s",
     gone = "标签已撕掉",
+  },
+  ["zh-Hant"] = {
+    marks = { "粉碎", "精雕", "委託", "收藏" },
+    only = "點一下：只亮出這一類 · 右鍵：改名字 · 指著礦石按 %s：貼上或撕掉",
+    all = "再點一下：全部恢復",
+    empty = "這裡沒有貼這個標籤的礦石",
+    first = "指著礦石按前面的鍵，或者用右鍵點礦石，就能貼標籤",
+    point = "先把滑鼠移到礦石上，再按鍵",
+    many = "選取的 %d 塊礦石",
+    rename = "改名",
+    add = "加一個自己的標籤",
+    fresh = "最多 8 個字 · Enter 儲存 · Esc 取消",
+    back = "最多 8 個字 · Enter 儲存 · Esc 取消\n清空就變回「%s」",
+    drop = "最多 8 個字 · Enter 儲存 · Esc 取消\n清空就刪掉它，礦石上的也一起撕掉",
+    noTyping = "現在無法輸入文字。也可以在模組資料夾的 options.txt 裡改名字",
+    noFile = "名字沒能存進 options.txt，關掉遊戲就沒了",
+    notSaved = "標籤沒能存到硬碟，關掉遊戲就沒了",
+    keys = "按鍵貼標籤：%s",
+    gone = "標籤已撕掉",
+  },
+  ru = {
+    marks = { "Дробить", "Аккуратно", "Заказ", "Оставить" },
+    only = "Щелчок: только эта руда · ПКМ: переименовать · Навести на руду и нажать %s: поставить/снять",
+    all = "Щёлкните ещё раз, чтобы снова показать всю руду",
+    empty = "Руды с этой меткой здесь нет",
+    first = "Наведите на руду и нажмите одну из этих клавиш или ПКМ, чтобы поставить метку",
+    point = "Сначала наведите на руду, затем нажмите клавишу",
+    many = "Выбрано кусков руды: %d",
+    rename = "Переименовать",
+    add = "Добавить свою метку",
+    fresh = "До 16 символов · Enter: сохранить · Esc: отмена",
+    back = "До 16 символов · Enter: сохранить · Esc: отмена\nПустое поле вернёт название «%s»",
+    drop = "До 16 символов · Enter: сохранить · Esc: отмена\nПустое поле удалит эту метку, в том числе с руды",
+    noTyping = "Сейчас здесь нельзя печатать. Названия можно изменить в файле options.txt в папке мода",
+    noFile = "Не удалось сохранить название в options.txt, после выхода из игры оно пропадёт",
+    notSaved = "Не удалось сохранить метки, после выхода из игры они пропадут",
+    keys = "Клавиши меток: %s",
+    gone = "Метка снята",
+  },
+  ko = {
+    marks = { "파쇄", "정밀 세공", "의뢰", "소장" },
+    only = "클릭: 이 라벨만 보기 · 우클릭: 이름 변경 · 광석 위에서 %s 키: 붙이기/떼기",
+    all = "다시 클릭: 모든 광석 보기",
+    empty = "이 라벨이 붙은 광석이 여기에는 없습니다",
+    first = "광석에 마우스를 올리고 이 키 중 하나를 누르거나 광석을 우클릭하면 라벨을 붙일 수 있습니다",
+    point = "먼저 광석에 마우스를 올린 다음 키를 누르세요",
+    many = "선택한 광석 %d개",
+    rename = "이름 변경",
+    add = "나만의 라벨 추가",
+    fresh = "최대 8자 · Enter: 저장 · Esc: 취소",
+    back = "최대 8자 · Enter: 저장 · Esc: 취소\n비워 두면 원래 이름(%s)으로 돌아갑니다",
+    drop = "최대 8자 · Enter: 저장 · Esc: 취소\n비워 두면 이 라벨이 모든 광석에서 제거되고 삭제됩니다",
+    noTyping = "지금은 입력할 수 없습니다. 모드 폴더의 options.txt에서도 이름을 바꿀 수 있습니다",
+    noFile = "이름을 options.txt에 저장하지 못했습니다. 게임을 종료하면 사라집니다",
+    notSaved = "라벨을 저장하지 못했습니다. 게임을 종료하면 사라집니다",
+    keys = "라벨 키: %s",
+    gone = "라벨을 뗐습니다",
   },
 }

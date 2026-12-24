@@ -52,15 +52,20 @@ local function className(o) return o:GetClass():GetFName():ToString() end
 local function language()
   local code = find("/Script/Engine.Default__KismetInternationalizationLibrary"):GetCurrentLanguage():ToString()
   if code == spoken then return false end
-  spoken, T = code, TEXTS[code] or TEXTS[code:match("^%a+") or ""] or TEXTS.en
+  local known = code -- zh-Hant-TW, zh-Hant, zh: the closest one there is
+  while known and not TEXTS[known] do known = known:match("^(.+)%-") end
+  spoken, T = code, TEXTS[known] or TEXTS.en
   return true
 end
 -- width of a text, counted in Chinese characters
+local WIDE = {}
+for _, c in utf8.codes("MWmwЖМШЩЫЮжмфшщыю") do WIDE[c] = true end
 local function width(s)
   local w = 0
   for _, c in utf8.codes(s) do
-    local wide = c == 77 or c == 87 or c == 109 or c == 119 -- M, W, m, w
-    w = w + (c > 0x2e80 and 1 or c == 32 and 0.25 or wide and 0.86 or c >= 65 and c <= 90 and 0.66 or 0.5)
+    local russian = c >= 0x400 and c < 0x500 -- the game's font has them a little wider than Latin letters
+    local capital = c >= 65 and c <= 90 or russian and c < 0x430
+    w = w + (c > 0x2e80 and 1 or c == 32 and 0.25 or (WIDE[c] and 0.86 or capital and 0.66 or 0.5) + (russian and 0.1 or 0))
   end
   return w
 end
@@ -1008,7 +1013,8 @@ local function drawTip(pc, now, m, s)
   show(tip, tip.line, s)
   local lib = layouts()
   local p, size, scale = lib:GetMousePositionOnViewport(pc), lib:GetViewportSize(pc), lib:GetViewportScale(pc)
-  local left, up = p.X > size.X / scale * 0.75, p.Y > size.Y / scale * 0.88 -- away from the edges
+  local wide, room = size.X / scale, s and width(s) * 14.7 + 40 or 0 -- the line with all keys can be long
+  local left, up = p.X > wide * 0.75 or p.X > wide / 2 and p.X + room > wide, p.Y > size.Y / scale * 0.88 -- away from the edges
   tip.slot:SetAlignment({ X = left and 1 or 0, Y = up and 1 or 0 })
   tip.slot:SetPosition({ X = p.X + (left and -14 or 20), Y = p.Y + (up and -14 or 20) })
 end
