@@ -1,7 +1,6 @@
 -- Gramophone for Abyssal Lapidary (GCMC, UE 5.7), needs UE4SS v4.
 -- Plays what the player likes in the workshop, and the game's own music keeps quiet meanwhile.
 --   M                the shelf with all records, everywhere in the workshop. Another key: key_music in options.txt
---   the gramophone   in the guests' hall: its record turns while there is music. The player cannot get near enough to click it
 --   records          the ones that come with this mod, the game's own, and every song in the folder MyMusic
 --   music app        what the player's own music app plays, with pause, next and previous; the workshop only keeps quiet
 -- At an auction and in the story the game's own music comes back by itself. Nothing in the save changes: what was played last
@@ -33,9 +32,6 @@ local FRAME = "/Game/AGCMC/UIMisc/WBPs/WBP_GCMCBorder.WBP_GCMCBorder_C"
 local FONTS = "/Game/AGCMC/UIMisc/Fonts/SourceHanSerifSC-"
 local MUSIC_CLASS = "/Game/AGCMC/Audio/SoundClass/SC_Music.SC_Music" -- what the music slider in the game's settings is for
 local GAME_MUSIC = "/Game/AGCMC/Audio/SoundWave/Music/"
-local PROP = "/Game/AGCMC/Maps/Map_SL_1f.Map_SL_1f:PersistentLevel.SM_Prop_Recordplayer_238" -- the gramophone on the counter
-local THING = "/Game/AGCMC/THESHOP/MiscInteractives/BP_GCMCInteractive.BP_GCMCInteractive_C" -- what can be clicked, as the radio
-local OUTLINE = "/RooibosOutlines/Outlines/RB_VoxelWorldOutline.RB_VoxelWorldOutline"
 local CASE = "Gramophone" -- the game counts by name who needs the mouse pointer
 
 local function log(fmt, ...)
@@ -55,6 +51,16 @@ local function fetch(path) -- also from the disk
 end
 local function first(class) local o = FindFirstOf(class); if alive(o) then return o end end
 local function className(o) return o:GetClass():GetFName():ToString() end
+-- One member of a struct that the game returns. It keeps every word only once, in the letters in which it met it first, so the
+-- member called Max can arrive as MAX.
+local function member(struct, name)
+  local there = {}
+  for k, v in pairs(struct) do
+    if k:lower() == name then return v end
+    there[#there + 1] = k
+  end
+  error(("no %s, only %s"):format(name, table.concat(there, ", ")), 0)
+end
 -- for the parts that may fail without taking the rest along; every error is written down once
 local told = {}
 local function try(what, fn, ...)
@@ -285,6 +291,7 @@ end
 
 -- on: a record lies on it, and the game's own music is quiet. paused: by the player. now: that record. level: how loud it is
 -- at this moment, which follows what is wanted. started: the engine has begun to play it. heard: for how many seconds.
+-- length: how long it is, for the page. limit: the same if that is certain, then the record is taken off at the end.
 local D = { on = false, paused = false, halted = false, started = false, level = 0, fails = 0 }
 M.deck = D
 local FLOOR = 0.002 -- never quite silent, see HUSH
@@ -456,7 +463,7 @@ local function openFile(file, by)
 end
 local function lower(r, now) -- and put another one on
   lift()
-  D.now, D.began, D.heard, D.length, D.quiet, D.reported = r, now, 0, r.length, nil, false
+  D.now, D.began, D.heard, D.length, D.limit, D.quiet, D.reported, D.ask = r, now, 0, r.length, r.length, nil, false, 0
   local ok = true
   if r.file then
     if not player then careful("player", buildPlayer) end
@@ -468,7 +475,7 @@ local function lower(r, now) -- and put another one on
     if not wave then careful("wave", buildWave) end
     if not wave then error("there is no player for the game's pieces", 0) end
     local sound = fetch(r.sound)
-    D.length = sound.Duration
+    D.length, D.limit = sound.Duration, sound.Duration
     wave:SetSound(sound)
     wave:SetVolumeMultiplier(FLOOR)
     wave:Play(0.0)
@@ -529,11 +536,19 @@ local function failed(why)
 end
 
 local function over(now) -- the engine has stopped
-  if D.now.sound and D.length and D.heard < D.length - 3 then -- too early: it does so when nobody can hear anything
+  if D.now.sound and D.limit and D.heard < D.limit - 3 then -- too early: it does so when nobody can hear anything
     D.look, D.began, D.quiet = now + 3, now, nil
     wave:Play(D.heard)
   elseif D.now.file and D.heard < 1 then failed("it ends at once")
   elseif kept.mode == "one" then D.next = D.now else M.skip(1) end
+end
+-- The engine knows how long one of the player's own songs is once it has opened it, but for some files that is only a guess.
+local function measure(now)
+  D.ask = now + 1
+  careful("length", function()
+    local far = member(player:GetPlaybackTimeRange(0), "max")
+    if far > 0 and far < 36000 then D.length = far end
+  end)
 end
 local function spin(now, dt, real)
   local here = ours(now)
@@ -576,7 +591,8 @@ local function spin(now, dt, real)
   if sounding() then
     if not D.started then D.started, D.since = true, now end
     D.quiet = nil
-    if D.length and D.length > 0 and D.heard > D.length + 1 then over(now) return end -- a piece that would go round and round
+    if D.limit and D.limit > 0 and D.heard > D.limit + 1 then over(now) return end -- a piece that would go round and round
+    if D.now.file and not D.length and not sure and now > D.ask and now - D.since < 30 then measure(now) end
     if not D.reported and now - D.since > 2 then
       D.reported, D.fails = true, 0
       if D.now.file then log("it plays: ready %s, heard %s", tostring(player:IsReady()), tostring(voice:IsPlaying())) end
@@ -845,7 +861,7 @@ local function buildVolume(U)
   paint(U.fill.WidgetStyle.FillImage, BRASS, nil, 0, 2)
   U.fill:SetFillColorAndOpacity(rgba(1, 1, 1, 1))
   U.fill:SetVisibility(NO_CLICKS)
-  place(U.sheet, U.fill, x + 62, y - 2, 204, 4)
+  place(U.sheet, U.fill, x + 70, y - 2, 196, 4)
   local s = construct("Slider", U.sheet)
   local style = s.WidgetStyle
   for _, n in ipairs({ "Normal", "Hovered", "Disabled" }) do
@@ -856,7 +872,7 @@ local function buildVolume(U)
   end
   s.IsFocusable = false
   s:SetValue(kept.volume)
-  place(U.sheet, s, x + 56, y - 10, 216, 20)
+  place(U.sheet, s, x + 64, y - 10, 208, 20)
   U.slider = s
 end
 
@@ -1125,97 +1141,6 @@ local function drawToast(now)
 end
 announce = function(r) if not P then say("♪ " .. title(r)) end end
 
----------------------------------------------------------------- the gramophone on the counter
-
--- It is only scenery in the game. So an invisible thing of the kind that can be clicked stands around it, and a second record
--- lies on the one that belongs to it, because that one cannot turn. The numbers are in the units of its mesh.
-local DISC = { x = 0, y = 5.10, z = 22.22, r = 14.42, corners = 48 }
-local C -- what we have put there
-local counterLook = 0
-local searched = false -- all over the house, because it is not where it should be
-local asked = false -- the player has clicked it
-
-local function buildDisc(actor, prop)
-  -- first the question if the engine gets lists of points from here as they are
-  local mean = find("/Script/Engine.Default__KismetMathLibrary"):GetVectorArrayAverage({ { X = 1, Y = 2, Z = 3 }, { X = 3, Y = 4, Z = 9 } })
-  if mean.X ~= 2 or mean.Y ~= 3 or mean.Z ~= 6 then error("lists of points do not arrive", 0) end
-  local points, faces, normals, places, sides = {}, {}, {}, {}, {}
-  for k = 0, DISC.corners do -- 0: the middle
-    local a = k * 2 * math.pi / DISC.corners
-    local x, y = k > 0 and DISC.r * math.cos(a) or 0, k > 0 and DISC.r * math.sin(a) or 0
-    points[k + 1], normals[k + 1] = { X = x, Y = y, Z = 0 }, { X = 0, Y = 0, Z = 1 }
-    places[k + 1] = { X = 0.399647 - 0.006867 * y, Y = 0.683952 + 0.006865 * x } -- where that is in the picture of the gramophone
-    sides[k + 1] = { TangentX = { X = 0, Y = -1, Z = 0 }, bFlipTangentY = false }
-    if k > 0 then for _, p in ipairs({ 0, k % DISC.corners + 1, k }) do faces[#faces + 1] = p end end
-  end
-  local disc = component(actor, "/Script/ProceduralMeshComponent.ProceduralMeshComponent")
-  disc:CreateMeshSection(0, points, faces, normals, places, {}, sides, false)
-  disc:SetMaterial(0, prop.StaticMeshComponent:GetMaterial(0))
-  disc:SetCollisionEnabled(0)
-  disc:SetCastShadow(false)
-  disc:K2_SetRelativeLocation({ X = DISC.x, Y = DISC.y, Z = DISC.z }, false, {}, true)
-  local motor = component(actor, "/Script/Engine.RotatingMovementComponent", function(m) m.RotationRate = { Pitch = 0, Yaw = 0, Roll = 0 } end)
-  motor:SetUpdatedComponent(disc)
-  C.motor, C.turn = motor, 0
-end
-
-local listening -- the function that tells about clicks, by its address: the game may load it anew with every level
-local function furnish(prop)
-  local lib, class = find("/Script/Engine.Default__GameplayStatics"), fetch(THING)
-  local click = find(THING .. ":Interact"):GetAddress()
-  if listening ~= click then
-    RegisterHook(THING .. ":Interact", function(Self) if C and Self:get():GetAddress() == C.at then asked = true end end)
-    listening = click
-  end
-  local at, yaw, size = prop:K2_GetActorLocation(), math.rad(prop:K2_GetActorRotation().Yaw), prop:GetActorScale3D()
-  local where = { Rotation = { X = 0, Y = 0, Z = math.sin(yaw / 2), W = math.cos(yaw / 2) },
-    Translation = { X = at.X, Y = at.Y, Z = at.Z }, Scale3D = { X = size.X, Y = size.Y, Z = size.Z } }
-  local a = lib:BeginDeferredActorSpawnFromClass(pc, class, where, 1, nil, 0)
-  if not alive(a) then error("nothing can be put there", 0) end
-  a["Interact Text"] = FText(T.name)
-  a["Interact Text Relative Location"] = { X = 0, Y = 0, Z = 40 }
-  lib:FinishSpawningActor(a, where, 0)
-  local cube = a["Button base"] -- this is what the player looks at: 100 units wide
-  cube:K2_SetRelativeLocation({ X = 5, Y = 0, Z = 29 }, false, {}, true)
-  cube:SetRelativeScale3D({ X = 0.56, Y = 0.52, Z = 0.60 })
-  C.actor, C.at, C.there, C.looked = a, a:GetAddress(), true, false
-  log("the gramophone on the counter can be clicked")
-end
-
-local function counter(now)
-  if now >= counterLook then
-    counterLook = now + 2
-    local prop = StaticFindObject(PROP)
-    local there = alive(prop)
-    if not C and not there and not searched and now - arrived > 20 then -- a new version of the game may have moved it
-      searched = true
-      for _, o in ipairs(FindAllOf("StaticMeshActor") or {}) do
-        if o:GetFName():ToString():find("Recordplayer", 1, true) then PROP = o:GetFullName():match("%s(.*)$") or PROP; counterLook = now break end
-      end
-      log("no gramophone on the counter yet, looked for it everywhere: %s", counterLook == now and PROP or "nothing")
-    end
-    if not C and there then
-      C = {}
-      careful("counter", furnish, prop)
-      if C.actor then careful("disc", buildDisc, C.actor, prop) end
-    elseif C and C.actor and C.there ~= there then -- that part of the house is gone, or back
-      C.there = there
-      C.actor:SetActorEnableCollision(there)
-      C.actor:SetActorHiddenInGame(not there)
-    end
-  end
-  if not C or not C.actor then return end
-  local looked = C.actor.LOOKINGAT_Runtime
-  if looked ~= C.looked then -- the same frame around it as around everything else that can be clicked
-    C.looked = looked
-    careful("outline", function() C.actor.RB_Outline:SetOutlineEnabledForActor(find(PROP), looked, find(OUTLINE)) end)
-  end
-  if C.motor and C.turn ~= turn then
-    C.turn = turn
-    C.motor.RotationRate = { Pitch = 0, Yaw = turn, Roll = 0 }
-  end
-end
-
 ---------------------------------------------------------------- every frame
 
 -- is the player writing something, for example in the search box of the storage's filter?
@@ -1257,7 +1182,6 @@ function M.tick()
       fill()
       D.now = D.now and record(D.shelf, D.now.id) or D.now
       closePage()
-      if C and C.actor then C.actor["Interact Text"] = FText(T.name) end
     end
     if not kept.used and not hinted and now - arrived > 8 and ours(now) then hinted = true; say(T.hint:format(hotkey), 12) end
   end
@@ -1265,12 +1189,11 @@ function M.tick()
   if D.on and D.shelf == "app" or P and P.shelf == "app" then ask(now) end
   local goal = turning() and SPEED or 0
   if turn ~= goal then turn = goal > turn and math.min(goal, turn + 220 * dt) or math.max(goal, turn - 160 * dt) end
-  counter(now)
   local here = ours(now)
-  if pressed or asked then
-    if P then if pressed then closePage() end
-    elseif here and alive(pc.Pawn) and (asked or not try("typing", typing)) then openPage() end
-    pressed, asked = false, false
+  if pressed then
+    if P then closePage()
+    elseif here and alive(pc.Pawn) and not try("typing", typing) then openPage() end
+    pressed = false
   end
   if escaped and now - escaped > 0.1 then escaped = nil; closePage() end -- by now the game has had its turn with the key
   if P and not here then closePage() end
@@ -1279,7 +1202,7 @@ function M.tick()
   if unsaved and now - unsaved > 1 then saveKept() end
 end
 
-function M.state() return { page = P, toast = B, counter = C, scene = scene, hushed = hushed, turn = turn } end
+function M.state() return { page = P, toast = B, scene = scene, hushed = hushed, turn = turn } end
 
 ---------------------------------------------------------------- start
 
@@ -1308,8 +1231,8 @@ do
 end
 RegisterLoadMapPreHook(function() -- everything from the old level is gone
   if D.now and D.now.app then pcall(halt, true, 0) end
-  pc, mgr, scene, player, voice, wave, P, B, C, toast = nil, nil, nil, nil, nil, nil, nil, nil, nil, nil
-  hushed, turn, counterLook, searched, asked, pressed, escaped = false, 0, 0, false, false, false, nil
+  pc, mgr, scene, player, voice, wave, P, B, toast = nil, nil, nil, nil, nil, nil, nil, nil, nil
+  hushed, turn, pressed, escaped = false, 0, false, nil
   D.now, D.next, D.halted, D.started, D.level, D.fails, D.on = nil, nil, false, false, 0, 0, kept.on
 end)
 local failures = 0
@@ -1319,7 +1242,7 @@ LoopInGameThreadWithDelay(1, function()
   if ok then return end
   failures = failures + 1
   log("ERROR %s", tostring(err))
-  pressed, asked = false, false
+  pressed = false
   pcall(closePage)
   look = os.clock() + 5
   if failures < 3 then return end
