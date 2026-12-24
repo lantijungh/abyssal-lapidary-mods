@@ -396,8 +396,7 @@ local function text(outer, size, color, weight, s)
   return tb
 end
 
--- A line to write in. Enter and a click elsewhere take the keyboard away from it. Esc brings the old text back, and what is
--- used up here does not close the storage.
+-- A line to write in. Enter and a click elsewhere take the keyboard away from it. For Esc see waitForEsc.
 local function field(outer, size, color)
   local e = construct("EditableText", outer)
   local style = e.WidgetStyle
@@ -870,8 +869,8 @@ local function addRow(U, m) -- a line of the menu: a click on the mark, or on th
   return r
 end
 
--- Write the name of a mark in its line. fresh: it is a new one. That line starts with a blank, because Esc goes on to the game,
--- which leaves the page, unless there is something that is selected.
+-- Write the name of a mark in its line. fresh: it is a new one. That line starts with a blank: should Esc ever get as far as
+-- the line, it is used up there only if something is selected, and otherwise the game leaves the page.
 local function startEdit(m, fresh)
   local U = S.menu
   if fresh then MARKS[m].key = keyFor(m) end
@@ -894,12 +893,29 @@ end
 
 local function toGame() find("/Script/UMG.Default__WidgetBlueprintLibrary"):SetFocusToGameViewport() end
 
+-- The game gives Esc to its topmost window. In the storage that is the storage itself, which closes, even while the player is
+-- writing in a line of ours (seen in the real game). So the menu becomes such a window, too. It takes the key without a word, and
+-- is closed in menu(), where UE4SS tells about the key. A function to call instead of nil would end the game: UE4SS 4.0.0 cannot
+-- hand one over.
+local ESC = "/Script/GCMC.Default__EscInteractionLibrary"
+local function waitForEsc(U, pc)
+  try("Esc", function()
+    find(ESC):RegisterEscWindow(pc, U.host, nil)
+    U.pc = pc
+  end)
+end
+local function dropMenu(U)
+  if not U or lost(U) then return end
+  if alive(U.pc) then try("Esc", function() find(ESC):UnregisterEscWindow(U.pc, U.host) end) end
+  remove(U)
+end
+
 local function closeMenu()
   local U = S.menu
   S.menu = nil
   if not U or lost(U) then return end
   if U.edit and U.edit.field:HasKeyboardFocus() then toGame() end
-  remove(U)
+  dropMenu(U)
 end
 
 -- Beside the mouse. ores: what gets the mark that is clicked; nil if it is only about the names.
@@ -931,6 +947,7 @@ local function openMenu(pc, ores)
   slot:SetAutoSize(true)
   slot:SetAlignment({ X = p.X > size.X / scale * 0.8 and 1 or 0, Y = p.Y > size.Y / scale * 0.6 and 1 or 0 }) -- away from the edges
   slot:SetPosition({ X = p.X, Y = p.Y })
+  waitForEsc(U, pc)
 end
 
 -- The player is writing: E.text is what is in the line. Returns true when that is over, by Enter or by a click elsewhere.
@@ -959,7 +976,7 @@ local function menu(now)
   local U = S.menu
   if now >= U.look then U.look = now + 0.25; expire(U.host) end
   local E = U.edit
-  if escaped then U.quit = now + (E and 0.05 or 0) end -- a moment later, so that the line gets the Esc and not the game
+  if escaped then U.quit = now + 0.1 end -- a moment later: by then the game has had its turn with the key
   if U.quit and now >= U.quit then closeMenu() return end
   local done = E and not U.quit and written(E, now)
   if done then
@@ -1025,7 +1042,7 @@ local function close()
   if not S then return end
   local s = S
   S = nil
-  remove(s.menu)
+  dropMenu(s.menu)
   remove(s.legend)
   remove(s.over)
 end
@@ -1295,7 +1312,7 @@ local does = {} -- what the keys do, also those of marks that are not in use yet
 local function forMark(name) does[keyNamed(name)] = function() pressed[#pressed + 1] = withKey(name) end end
 for d = 0, 9 do forMark(tostring(d)) end
 for _, d in ipairs(MARKS) do forMark(d.key) end
-does[Key.ESCAPE] = function() escaped = true end -- only for the line to write in
+does[Key.ESCAPE] = function() escaped = true end -- only for the menu
 does[Key.RIGHT_MOUSE_BUTTON] = function() tapped = true end
 for key, act in pairs(does) do
   local function press() ExecuteInGameThread(act) end
