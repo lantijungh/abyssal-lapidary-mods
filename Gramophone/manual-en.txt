@@ -1,0 +1,22 @@
+Gramophone (Beta)   v0.9.5   Lanti
+Beta: only tried a little in the real game so far. Back up your save first, the manager has a button for it: "Back up saves".
+
+You choose the music in your shop.
+
+M             opens the gramophone and closes it again
+
+- Records: calm music for cutting stones. Click a record to play it, click it again to pause.
+- Game music: 18 pieces of the game itself.
+- My music: click "Open folder", put your songs in there and click "Look again". mp3, m4a, wma, wav and flac all work,
+  also in folders of their own. They are in MyMusic in the game's folder, so updating or removing the mod leaves them alone.
+  Their length is not shown yet, and the progress bar stays still for them.
+- Music app: play a song in Spotify, NetEase Cloud Music, QQ Music or another app, then click "Play it here". You can pause
+  it and change the song on the gramophone. NetEase Cloud Music needs SMTC switched on in its settings. If your app does
+  not show up, click "Make the shop quiet" and play your music there.
+- At an auction and in the story the gramophone stops by itself and leaves the music to the game. It goes on when you are
+  back in the shop.
+- To get the old music back, click "Turn it off".
+- For another key, change key_music=M in options.txt in the folder of the mod and restart the game. The file is there after
+  the first start.
+- Who plays the records, and their licenses: music\credits.txt.
+- The volume and your last record are kept in %LOCALAPPDATA%\GCMC\Saved\Gramophone.txt. It never edits save files.
