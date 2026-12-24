@@ -1,0 +1,12 @@
+把歌放进这个文件夹，再到留声机的“我的音乐”里点“重新找”。mp3、m4a、wma、wav、flac 都能放，也可以再分文件夹。更新模组不会动它们。
+
+Put your songs into this folder, then click "Look again" under "My music" on the gramophone. mp3, m4a, wma, wav and flac
+all work, also in folders of their own. An update of the mod leaves them alone.
+
+Положите свои песни в эту папку и нажмите «Искать снова» на странице «Мои песни». Подходят mp3, m4a, wma, wav и flac,
+можно и в отдельных папках. Обновления мода их не трогают.
+
+이 폴더에 노래를 넣고 축음기의 [내 음악]에서 [다시 찾기]를 누르세요. mp3, m4a, wma, wav, flac 파일을 틀 수 있고, 안에 폴더를 따로
+만들어도 됩니다. 모드를 업데이트해도 노래는 그대로 있습니다.
+
+把歌放進這個資料夾，再到留聲機的「我的音樂」裡點「重新找」。mp3、m4a、wma、wav、flac 都能放，也可以再分資料夾。更新模組不會動它們。

@@ -1,0 +1,18 @@
+{
+  "id": "Gramophone",
+  "title": "留声机",
+  "title_en": "Gramophone",
+  "title_ru": "Граммофон",
+  "title_ko": "축음기",
+  "title_zh-Hant": "留聲機",
+  "version": "0.9.1",
+  "author": "Lanti",
+  "description": "店里放什么音乐自己挑，也能接自己的音乐软件",
+  "description_en": "Choose the music in your shop, or play your own",
+  "description_ru": "Музыку в лавке выбираете вы, можно и из своего плеера",
+  "description_ko": "가게 음악을 직접 고르고, 내 음악 앱으로도 들을 수 있습니다",
+  "description_zh-Hant": "店裡放什麼音樂自己挑，也能接自己的音樂軟體",
+  "homepage": "https://github.com/lantijungh/abyssal-lapidary-mods",
+  "keys": ["M"],
+  "settings": ["options.txt"]
+}

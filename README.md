@@ -55,6 +55,20 @@ Put a label on an ore when you buy it, and in the storage you still know what it
 - **Cut an ore**, and the pieces keep its label. Pieces from the crusher lose "Crush".
 - Names and keys are also in `options.txt` in the mod's folder, which is there after the first start. The labels on your ores are kept in `%LOCALAPPDATA%\GCMC\Saved\OreMarks.txt`, not in your save.
 
+## Gramophone (Gramophone)
+
+Choose the music in your shop. Click the gramophone on the counter downstairs, or press **M** anywhere in the shop.
+
+- **Records:** calm music for cutting stones, from Bach to Chopin, played by real musicians and free to share. `music\credits.txt` names the musicians and the licenses.
+- **Game music:** 18 pieces of the game itself, whenever you like and without the two minutes of silence between them.
+- **My music:** your own files, mp3, m4a, wma, wav or flac. The page has a button that opens the folder.
+- **Music app:** the gramophone shows what your music app is playing, for example Spotify, NetEase Cloud Music or QQ Music. You can pause it and change the song from the shop. NetEase Cloud Music needs SMTC switched on in its settings. With an app that Windows knows nothing about, the shop at least goes quiet for it.
+- **The record on the counter turns** while there is music.
+- **At an auction and in the story** the gramophone stops, and the game plays its own music. Back in the shop it goes on.
+- To use another key, change `key_music=M` in `options.txt` in the mod's folder. The volume and your last record are kept in `%LOCALAPPDATA%\GCMC\Saved\Gramophone.txt`, not in your save.
+
+The music app needs a small library, `link\link.dll`. It asks Windows what is playing and passes on play, pause, next and previous. It does not use the network and does not read or write files. Its source is beside it, and without the file everything else works as before.
+
 ## Auto-Sort Animation (SortAnimation)
 
 For players who want to keep the game's own Auto-Sort. It changes one thing: the ore slides to its new place instead of jumping there. The result is the same as without the mod, and there are no new buttons and no keys. To make it faster or slower, change `seconds` in `options.txt` in the mod's folder.
@@ -75,7 +89,7 @@ If you use WorkshopLoader already, subscribing to the mods is enough and you do 
 
 | File | For whom |
 | --- | --- |
-| `SmartAutoSort.zip`, `FacetPlanner.zip`, `OreMarks.zip`, `SortAnimation.zip` | One mod each. You use the manager or have UE4SS v4 already. |
+| `SmartAutoSort.zip`, `FacetPlanner.zip`, `OreMarks.zip`, `Gramophone.zip`, `SortAnimation.zip` | One mod each. You use the manager or have UE4SS v4 already. |
 | `SmartAutoSort-FacetPlanner.zip` | The first two in one zip, likewise. |
 | `SmartAutoSort-FacetPlanner-with-UE4SS.zip` | You do not want the manager and have no other mods. The first two and UE4SS. |
 
@@ -89,7 +103,7 @@ If you use WorkshopLoader already, subscribing to the mods is enough and you do 
 
 **If Windows or your antivirus complains about the manager:** it has no digital signature, so Windows may warn you about an unknown publisher, and some antivirus programs have taken earlier versions for malware. Please do not switch your protection off. The zips here work without it. The release notes give the SHA-256 of every file.
 
-To check that the mods work, open `Win64\ue4ss\UE4SS.log` and look for `[StorageArranger] ready`, `[FacetPlanner] ready`, `[OreMarks] ready` or `[SortAnimation] ready`.
+To check that the mods work, open `Win64\ue4ss\UE4SS.log` and look for `[StorageArranger] ready`, `[FacetPlanner] ready`, `[OreMarks] ready`, `[Gramophone] ready` or `[SortAnimation] ready`.
 
 ## Good to know
 
@@ -114,7 +128,7 @@ powershell -ExecutionPolicy Bypass -File packaging\build.ps1 -UE4SS UE4SS
 
 ## Credits
 
-The mods are by **Lanti**, [MIT license](LICENSE).
+The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramophone are not ours; who made them and under which licenses is in [credits.txt](Gramophone/music/credits.txt).
 
 ---
 
@@ -175,6 +189,20 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 - **矿石切开以后**，碎块还带着原来的标签。从粉碎机里出来的会去掉“粉碎”。
 - 名字和按键也在 mod 文件夹的 `options.txt` 里，第一次启动后出现。矿石上的标签存在 `%LOCALAPPDATA%\GCMC\Saved\OreMarks.txt`，不写进存档。
 
+### 留声机（Gramophone）
+
+店里放什么音乐，自己挑。点一楼柜台上的留声机，或者在店里任何地方按 **M**。
+
+- **自带唱片：** 适合切石头时听的轻音乐，有巴赫、肖邦、格里格，都是真人演奏的，可以自由分享。谁演奏的、什么授权，写在 `music\credits.txt` 里。
+- **游戏里的：** 游戏自己的 18 首曲子，想听哪首放哪首，中间也不会再停两分钟。
+- **我的音乐：** 放你自己的歌，mp3、m4a、wma、wav、flac 都行。面板上有按钮直接打开文件夹。
+- **音乐软件：** 网易云音乐、QQ音乐、酷狗、Spotify 这些正在放什么，留声机上看得到，暂停和换歌也能在店里按。网易云音乐要先在它的设置里打开“开启SMTC”。Windows 认不出的软件，也能让店里先安静下来，歌自己放。
+- **柜台上那张唱片**会跟着音乐转。
+- **拍卖会和剧情里**留声机会停下，让游戏放自己的音乐，回到店里接着放。
+- 想换键，就改 mod 文件夹里 `options.txt` 的 `key_music=M`。音量和上次放的唱片存在 `%LOCALAPPDATA%\GCMC\Saved\Gramophone.txt`，不写进存档。
+
+接音乐软件靠一个小文件 `link\link.dll`：它只问 Windows 现在在放什么，再把播放、暂停、换歌传过去，不联网，也不读写文件。源码就在旁边。删掉它，其他功能照常。
+
 ### 整理动画（SortAnimation）
 
 适合想继续用原版“自动整理”的玩家。它只改一处：矿石会滑到新位置，不再一下子跳过去。整理结果和不装模组时一样，没有新按钮，也没有按键。想快一点或慢一点，改模组文件夹里 `options.txt` 的 `seconds`。
@@ -195,7 +223,7 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 
 | 文件 | 适合谁 |
 | --- | --- |
-| `SmartAutoSort.zip`、`FacetPlanner.zip`、`OreMarks.zip`、`SortAnimation.zip` | 每个只有一个模组：更好的整理、刻面估价、矿石标记、整理动画。在用管理器，或者已经装了 UE4SS v4 |
+| `SmartAutoSort.zip`、`FacetPlanner.zip`、`OreMarks.zip`、`Gramophone.zip`、`SortAnimation.zip` | 每个只有一个模组：更好的整理、刻面估价、矿石标记、留声机、整理动画。在用管理器，或者已经装了 UE4SS v4 |
 | `SmartAutoSort-FacetPlanner.zip` | 前两个模组放在一起，其他同上 |
 | `SmartAutoSort-FacetPlanner-with-UE4SS.zip` | 不想用管理器，也没有装过别的模组。前两个模组加 UE4SS |
 
@@ -209,7 +237,7 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 
 **Windows 或杀毒软件对管理器报警时：** 管理器没有数字签名，Windows 可能提示未知发布者，有些杀毒软件还曾经把以前的版本误认成木马。请不要为此关掉防护，这里的 zip 不用管理器也能装。发布说明里有每个文件的 SHA-256，可以核对。
 
-想确认是否生效，可以打开 `Win64\ue4ss\UE4SS.log`，找 `[StorageArranger] ready`、`[FacetPlanner] ready`、`[OreMarks] ready` 或 `[SortAnimation] ready`。
+想确认是否生效，可以打开 `Win64\ue4ss\UE4SS.log`，找 `[StorageArranger] ready`、`[FacetPlanner] ready`、`[OreMarks] ready`、`[Gramophone] ready` 或 `[SortAnimation] ready`。
 
 ### 注意
 
@@ -234,4 +262,4 @@ powershell -ExecutionPolicy Bypass -File packaging\build.ps1 -UE4SS UE4SS
 
 ### 署名和许可
 
-模组由 **Lanti** 制作，[MIT 许可](LICENSE)。
+模组由 **Lanti** 制作，[MIT 许可](LICENSE)。留声机里的录音不是我们录的，谁演奏的、什么授权见 [credits.txt](Gramophone/music/credits.txt)。
