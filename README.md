@@ -45,6 +45,16 @@ On the storage page that opens from the **Gem Faceting Table**:
 
 Prices are the game's own estimate for a cut with a score of 100, including your sale bonus. Your actual cutting score changes the final price. In testing, a real hand-in paid exactly the predicted amount.
 
+## Ore Marks (OreMarks)
+
+Put a label on an ore when you buy it, and in the storage you still know what it was for.
+
+- **Four labels:** `1` Crush, `2` Careful, `3` Commission, `4` Keep. Point at an ore and press the key. Press it again to take the label off. The keys work at the merchant's, in the storage and on the workbench.
+- **Right click** an ore in the storage for a menu with all labels. You can rename them there and add your own, up to nine in all.
+- **In the storage** every label is shown on its ore. The line at the bottom counts them. Click a label there to see only its ores.
+- **Cut an ore**, and the pieces keep its label. Pieces from the crusher lose "Crush".
+- Names and keys are also in `options.txt` in the mod's folder, which is there after the first start. The labels on your ores are kept in `%LOCALAPPDATA%\GCMC\Saved\OreMarks.txt`, not in your save.
+
 ## Auto-Sort Animation (SortAnimation)
 
 For players who want to keep the game's own Auto-Sort. It changes one thing: the ore slides to its new place instead of jumping there. The result is the same as without the mod, and there are no new buttons and no keys. To make it faster or slower, change `seconds` in `options.txt` in the mod's folder.
@@ -65,7 +75,7 @@ If you use WorkshopLoader already, subscribing to the mods is enough and you do 
 
 | File | For whom |
 | --- | --- |
-| `SmartAutoSort.zip`, `FacetPlanner.zip`, `SortAnimation.zip` | One mod each. You use the manager or have UE4SS v4 already. |
+| `SmartAutoSort.zip`, `FacetPlanner.zip`, `OreMarks.zip`, `SortAnimation.zip` | One mod each. You use the manager or have UE4SS v4 already. |
 | `SmartAutoSort-FacetPlanner.zip` | The first two in one zip, likewise. |
 | `SmartAutoSort-FacetPlanner-with-UE4SS.zip` | You do not want the manager and have no other mods. The first two and UE4SS. |
 
@@ -79,13 +89,13 @@ If you use WorkshopLoader already, subscribing to the mods is enough and you do 
 
 **If Windows or your antivirus complains about the manager:** it has no digital signature, so Windows may warn you about an unknown publisher, and some antivirus programs have taken earlier versions for malware. Please do not switch your protection off. The zips here work without it. The release notes give the SHA-256 of every file.
 
-To check that the mods work, open `Win64\ue4ss\UE4SS.log` and look for `[StorageArranger] ready`, `[FacetPlanner] ready` or `[SortAnimation] ready`.
+To check that the mods work, open `Win64\ue4ss\UE4SS.log` and look for `[StorageArranger] ready`, `[FacetPlanner] ready`, `[OreMarks] ready` or `[SortAnimation] ready`.
 
 ## Good to know
 
 - Tested on game version 1.0.7 (Steam build 27480323) with UE4SS v4.0.0, by one player. A game update can break it; if the game misbehaves, remove the mods first.
 - The mods never edit save files. They move ore the way you would by hand, and the game saves the result as usual.
-- Not tested much yet: several storage rooms, and making room for new ore.
+- Not tested much yet: several storage rooms, making room for new ore, and Ore Marks, which is new.
 - Making room has one gap: when you swap the ore on the workbench for another one while loose pieces lie around it, the game decides on its own what fits. Put the ore back into the storage first, then take the other one.
 - Language follows the game: English and Simplified Chinese. Other languages fall back to English. To translate, copy the `en` part of `Scripts\texts.lua` in each mod and name it after the game's language code (`de`, `fr`, `ja` ...).
 - `SmartAutoSort-FacetPlanner-with-UE4SS.zip` contains [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) (MIT license, see `ue4ss\LICENSE`) unchanged, except that its example mods are switched off in `mods.txt`. That is the setup these mods were tested with.
@@ -155,6 +165,16 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 
 价格是游戏自己对 100 分切割的估价，已经算上你的售价加成；实际切割分数会影响最终价格。测试中一次真实交付拿到的钱和预测的完全一样。
 
+### 矿石标记（OreMarks）
+
+买矿时贴个标签，放进仓库以后还知道当初买来做什么。
+
+- **自带四个标签：** 1 粉碎、2 精雕、3 委托、4 收藏。鼠标指着矿石按数字键就贴上，再按一次撕掉。矿商那里、仓库里、工作台上都能用。
+- **右键点仓库里的矿石**，弹出标签菜单。可以改名，也可以加自己的标签，一共最多九个。
+- **仓库里**，标签直接显示在矿石上。底下一排写着每种有几块，点一个就只亮出这一类。
+- **矿石切开以后**，碎块还带着原来的标签。从粉碎机里出来的会去掉“粉碎”。
+- 名字和按键也在 mod 文件夹的 `options.txt` 里，第一次启动后出现。矿石上的标签存在 `%LOCALAPPDATA%\GCMC\Saved\OreMarks.txt`，不写进存档。
+
 ### 整理动画（SortAnimation）
 
 适合想继续用原版“自动整理”的玩家。它只改一处：矿石会滑到新位置，不再一下子跳过去。整理结果和不装模组时一样，没有新按钮，也没有按键。想快一点或慢一点，改模组文件夹里 `options.txt` 的 `seconds`。
@@ -175,7 +195,7 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 
 | 文件 | 适合谁 |
 | --- | --- |
-| `SmartAutoSort.zip`、`FacetPlanner.zip`、`SortAnimation.zip` | 每个只有一个模组：更好的整理、刻面估价、整理动画。在用管理器，或者已经装了 UE4SS v4 |
+| `SmartAutoSort.zip`、`FacetPlanner.zip`、`OreMarks.zip`、`SortAnimation.zip` | 每个只有一个模组：更好的整理、刻面估价、矿石标记、整理动画。在用管理器，或者已经装了 UE4SS v4 |
 | `SmartAutoSort-FacetPlanner.zip` | 前两个模组放在一起，其他同上 |
 | `SmartAutoSort-FacetPlanner-with-UE4SS.zip` | 不想用管理器，也没有装过别的模组。前两个模组加 UE4SS |
 
@@ -189,13 +209,13 @@ The mods are by **Lanti**, [MIT license](LICENSE).
 
 **Windows 或杀毒软件对管理器报警时：** 管理器没有数字签名，Windows 可能提示未知发布者，有些杀毒软件还曾经把以前的版本误认成木马。请不要为此关掉防护，这里的 zip 不用管理器也能装。发布说明里有每个文件的 SHA-256，可以核对。
 
-想确认是否生效，可以打开 `Win64\ue4ss\UE4SS.log`，找 `[StorageArranger] ready`、`[FacetPlanner] ready` 或 `[SortAnimation] ready`。
+想确认是否生效，可以打开 `Win64\ue4ss\UE4SS.log`，找 `[StorageArranger] ready`、`[FacetPlanner] ready`、`[OreMarks] ready` 或 `[SortAnimation] ready`。
 
 ### 注意
 
 - 只由一位玩家在游戏 1.0.7 版（Steam build 27480323）和 UE4SS v4.0.0 上测试过。游戏更新后可能失效；游戏出问题时请先移除 mod。
 - mod 从不修改存档，只是像手动拖动一样移动矿石，结果由游戏照常存档。
-- 测试还不多的情况：多个仓库房间、放不下时自动腾位。
+- 测试还不多的情况：多个仓库房间、放不下时自动腾位，还有刚做好的矿石标记。
 - 自动腾位有一个例外：工作台上的矿石旁边还有切下来的小块时，如果直接换另一块矿石，放不放得下由游戏自己决定。先把工作台上的矿石放回仓库，再拿另一块就行。
 - 界面语言跟随游戏，支持英文和简体中文，其他语言显示英文。想翻译的话，复制每个 mod 里 `Scripts\texts.lua` 的 `en` 部分，改成游戏的语言代码（`de`、`fr`、`ja` 等）再翻译即可。
 - `SmartAutoSort-FacetPlanner-with-UE4SS.zip` 里有原样的 [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)（MIT 许可，见 `ue4ss\LICENSE`），只是在 `mods.txt` 里关掉了它自带的示例 mod，这也是测试时用的设置。

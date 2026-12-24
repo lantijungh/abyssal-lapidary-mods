@@ -1,0 +1,12 @@
+{
+  "id": "OreMarks",
+  "title": "矿石标记",
+  "title_en": "Ore Marks",
+  "version": "1.0.0",
+  "author": "Lanti",
+  "description": "给矿石贴标签，放进仓库也认得，名字可以自己改",
+  "description_en": "Label your ore with the keys 1 to 4 or a right click",
+  "homepage": "https://github.com/lantijungh/abyssal-lapidary-mods",
+  "keys": ["1", "2", "3", "4"],
+  "settings": ["options.txt"]
+}

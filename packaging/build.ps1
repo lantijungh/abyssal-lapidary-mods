@@ -1,9 +1,9 @@
 # Makes the downloads: plain zips without any exe.
 #   .\packaging\build.ps1 -UE4SS <folder> [-OutDir <folder>], default ..\dist
 # UE4SS is the folder of that name beside AbyssalLapidaryModsManager.exe, from https://github.com/lantijungh/abyssal-lapidary-mods-manager/releases
-#   SmartAutoSort.zip, FacetPlanner.zip, SortAnimation.zip   one mod each, for the manager or for players who have UE4SS already
-#   SmartAutoSort-FacetPlanner.zip                           two mods in one, likewise; SortAnimation is not in it, StorageArranger has that built in
-#   SmartAutoSort-FacetPlanner-with-UE4SS.zip                the same two and UE4SS, to be unpacked into the game folder
+#   SmartAutoSort.zip, FacetPlanner.zip, OreMarks.zip, SortAnimation.zip   one mod each, for the manager or for players who have UE4SS already
+#   SmartAutoSort-FacetPlanner.zip                                         two mods in one, likewise; SortAnimation is not in it, StorageArranger has that built in
+#   SmartAutoSort-FacetPlanner-with-UE4SS.zip                              the same two and UE4SS, to be unpacked into the game folder
 # For a new version of a mod, raise "version" in its mod.json: the manager then updates older versions without asking.
 # unpack-me.txt goes into the zip with UE4SS.
 # ASCII only on purpose: Windows PowerShell reads scripts without BOM in the system code page.
@@ -42,7 +42,7 @@ try {
   New-Zip "$tmp\full" "$OutDir\SmartAutoSort-FacetPlanner-with-UE4SS.zip"
 
   # the mods alone
-  foreach ($e in @('SmartAutoSort', 'StorageArranger'), @('FacetPlanner', 'FacetPlanner'), @('SortAnimation', 'SortAnimation'), @('SmartAutoSort-FacetPlanner', 'StorageArranger', 'FacetPlanner')) {
+  foreach ($e in @('SmartAutoSort', 'StorageArranger'), @('FacetPlanner', 'FacetPlanner'), @('OreMarks', 'OreMarks'), @('SortAnimation', 'SortAnimation'), @('SmartAutoSort-FacetPlanner', 'StorageArranger', 'FacetPlanner')) {
     $name, $mods = $e
     foreach ($id in $mods) { Copy-Mod $id "$tmp\$name\ue4ss\Mods" }
     New-Zip "$tmp\$name" "$OutDir\$name.zip"
