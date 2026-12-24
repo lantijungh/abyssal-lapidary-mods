@@ -869,8 +869,8 @@ local function addRow(U, m) -- a line of the menu: a click on the mark, or on th
   return r
 end
 
--- Write the name of a mark in its line. fresh: it is a new one. That line starts with a blank: should Esc ever get as far as
--- the line, it is used up there only if something is selected, and otherwise the game leaves the page.
+-- Write the name of a mark in its line. fresh: it is a new one. That line starts with a blank, so that something is selected and
+-- Esc is used up there even if waitForEsc has failed.
 local function startEdit(m, fresh)
   local U = S.menu
   if fresh then MARKS[m].key = keyFor(m) end
@@ -893,10 +893,10 @@ end
 
 local function toGame() find("/Script/UMG.Default__WidgetBlueprintLibrary"):SetFocusToGameViewport() end
 
--- The game gives Esc to its topmost window. In the storage that is the storage itself, which closes, even while the player is
--- writing in a line of ours (seen in the real game). So the menu becomes such a window, too. It takes the key without a word, and
--- is closed in menu(), where UE4SS tells about the key. A function to call instead of nil would end the game: UE4SS 4.0.0 cannot
--- hand one over.
+-- A line to write in uses Esc only while something in it is selected or changed. Otherwise the game gets the key: it goes to the
+-- topmost window that is registered for it, and if there is none, the storage closes. So the menu is registered. It takes the key
+-- without a word and is closed in menu(), where UE4SS tells about the key. A function to call instead of nil would end the game:
+-- UE4SS 4.0.0 cannot hand one over.
 local ESC = "/Script/GCMC.Default__EscInteractionLibrary"
 local function waitForEsc(U, pc)
   try("Esc", function()
