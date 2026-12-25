@@ -3,8 +3,9 @@
 --   Auto-Sort, F7      sorts the room the way the game's panel says, in neat rows; no space is set aside for new ore
 --                      again on a sorted room: the other way round, ascending and descending in turn. Another key: key_sort in options.txt
 --   two new buttons    undo and redo, also Ctrl+Z and Ctrl+Y (Ctrl+F7 undoes too)
---   settings panel     direction, sorting, "make room" and ignored cells are the game's own and are respected; the new
---                      group switches smart packing (off: the game's own way), turning, making room
+--   settings panel     direction, sorting, "make room" and ignored cells are the game's own and are respected; below the game's
+--                      sort rules is a row with more of them, such as weight and breakage; the new group switches smart
+--                      packing (off: the game's own way), turning, making room
 --   line below         free cells, and what the last click did
 -- Makes room, whatever puts ore into the storage: buying, the workbench, the machines, auctions, visitors. When the ore
 -- does not fit but would after sorting, the storage is sorted just before the ore goes in.
@@ -94,6 +95,47 @@ local function guid(g)
   return string.format("%08X%08X%08X%08X", g.A & 0xffffffff, g.B & 0xffffffff, g.C & 0xffffffff, g.D & 0xffffffff)
 end
 
+---------------------------------------------------------------- sort rules that the game does not have
+
+-- the answer of a function that has it in a parameter, whatever that is called; -1 while the game is still working it out
+local function told(ore, name) local t = {}; ore[name](ore, t); local _, v = next(t); return v or -1 end
+local function weight(ore) local v = told(ore, "GetNetWeight"); return v >= 0 and v or nil end
+-- in tenths of a percent, as exact as the game shows it
+local function share(v) return v >= 0 and math.floor(v * 1000 + 0.5) or nil end
+local function gemRank(ore)
+  local name, index, mineral = {}, {}, {}
+  ore:GetMajorMineral(name, index, mineral)
+  return mineral.GemRank or 0
+end
+
+-- What each of them looks at: a group, low ones come first whichever way it is sorted, and the number that is sorted by in it,
+-- nil if there is none yet. All of it is something the game tells the player, on the card of an ore or at the tables.
+local OWN = {
+  facet = function(ore) -- can go on the faceting table; needs some work first; its mineral is not for faceting
+    return ore:IsValidFacetTarget() and 0 or ore:IsValidFacetTarget_MaterialType() and 1 or 2, weight(ore)
+  end,
+  weight = function(ore) return 0, weight(ore) end,
+  breakage = function(ore) return 0, share(told(ore, "GetDamagedRatio")) end,
+  quickening = function(ore) return 0, ore.AnomalyVariantDetected == true and share(ore:GetMajorAnomalyVariantRatio()) or 0 end,
+  corruption = function(ore) return 0, share(ore.FacetTarget_CorruptedRatio) end,
+  impurity = function(ore) -- plain rock comes last
+    local purity = ore:GetPurity()
+    return gemRank(ore) > 0 and 0 or 1, purity >= 0 and share(math.max(0, 1 - purity)) or nil
+  end,
+}
+-- The ones that are on, by room: { rule = one of the above, up = small numbers first }. The game's rule for the room stays as it
+-- is, because it goes into the save, and counts again as soon as the player picks one of the game's.
+local chosen = {}
+local noOwn = false -- there are no buttons for them, so they do not count
+local LAST = 9 -- the group of ores of which the game has no number yet
+local failed = {} -- said once: by rule
+local function ownInfo(rule, ore)
+  local ok, group, value = pcall(OWN[rule], ore)
+  if not ok and not failed[rule] then failed[rule] = true; log("ERROR no %s of an ore: %s", rule, tostring(group)) end
+  if ok and value then return group, value end
+  return LAST, 0
+end
+
 ---------------------------------------------------------------- options, kept in a small file next to this mod
 
 -- buy: make room for new ore, not only when buying; down: the last sorting was a descending one
@@ -116,17 +158,20 @@ end
 local function option(line) return line:match("^%s*([%w_]+)%s*=%s*([%w_]*)") end
 
 -- Switches change while the game runs, and the player or the manager may have changed the file in the meantime. So only
--- the switches are written anew; everything else stays as it is in the file.
+-- the switches are written anew, and our sort rules, one line for a room: rule_1=weight, rule_1=weight_up the other way round,
+-- rule_1=game when the game's own rule counts. Everything else stays as it is in the file.
 local function saveOptions()
-  local lines, there = optionLines() or {}, {}
+  local lines, there, now, order = optionLines() or {}, {}, {}, {}
+  for room, r in pairs(chosen) do now["rule_" .. room] = r.rule .. (r.up and "_up" or ""); order[#order + 1] = "rule_" .. room end
+  table.sort(order)
+  for k, on in pairs(OPTIONS) do now[k] = on and "1" or "0" end
   for i, line in ipairs(lines) do
     local k = option(line)
     if k then there[k] = true end
-    if k and OPTIONS[k] ~= nil then lines[i] = k .. "=" .. (OPTIONS[k] and "1" or "0") end
+    if k and (now[k] or k:find("^rule_%d+$")) then lines[i] = k .. "=" .. (now[k] or "game") end
   end
-  for _, k in ipairs({ "smart", "turn", "buy", "down" }) do
-    if not there[k] then lines[#lines + 1] = k .. "=" .. (OPTIONS[k] and "1" or "0") end
-  end
+  for i, k in ipairs({ "smart", "turn", "buy", "down" }) do table.insert(order, i, k) end
+  for _, k in ipairs(order) do if not there[k] then lines[#lines + 1] = k .. "=" .. now[k] end end
   if not there.key_sort then lines[#lines + 1] = KEY_NOTE; lines[#lines + 1] = "key_sort=" .. KEYS.key_sort end
   local f = io.open(ROOT .. "options.txt", "w")
   if not f then log("could not save the options") return end
@@ -137,7 +182,9 @@ local function loadOptions()
   local lines, name = optionLines(), nil
   for _, line in ipairs(lines or {}) do
     local k, v = option(line)
+    local room, rule = k and k:match("^rule_(%d+)$"), v and v:gsub("_up$", "")
     if k == "key_sort" then name = v
+    elseif room and OWN[rule] then chosen[tonumber(room)] = { rule = rule, up = rule ~= v }
     elseif k and OPTIONS[k] ~= nil and v:find("^%d") then OPTIONS[k] = v:sub(1, 1) == "1" end
   end
   if not name then saveOptions() return end -- the first start, or a file of a version without this setting
@@ -150,6 +197,8 @@ end
 local S -- the open storage page: pawn, page, our widgets, the plan worked out for the present layout
 local glide -- ores sliding to their places
 
+-- the room on the open page
+local function shown() local m = S.pawn.StorageMgr; local st = alive(m) and m:GetViewedStorage(); return alive(st) and st or nil end
 -- the room the player looks at, unless ores are being dragged or selected right now
 local function viewed(pawn)
   if not alive(pawn) or not alive(pawn.StorageMgr) then return nil, T.noStorage end
@@ -206,23 +255,41 @@ function M.freeCells(W, H, list)
   return free
 end
 
-local history = {} -- by room: { undo = { layout, ... }, redo = { layout, ... }, rule = the last sorting's }
+local history = {} -- by room: { undo = { layout, ... }, redo = { layout, ... }, rule = the last sorting's, number = the room's }
 local function past(st)
   local room = st:GetFullName()
   history[room] = history[room] or { undo = {}, redo = {} }
   return history[room]
 end
 
--- true: descending. The way of the last sorting stays until a click finds nothing left to do, see M.plan and work; a rule
--- that was just chosen starts with ascending.
+-- which room it is, counted from 1 as the game does; 0 if the game does not say
+local function number(st)
+  local h = past(st)
+  if h.number then return h.number end
+  local pages = only("OreStoragePages")
+  for i = 0, pages and #pages.Managers - 1 or -1 do
+    local s = pages:GetOpenDepositStorage(i)
+    if alive(s) and s:GetAddress() == st:GetAddress() then h.number = i + 1 end
+  end
+  return h.number or 0
+end
+-- our own rule for the room, nil while the game's counts
+local function own(st) return not noOwn and next(chosen) and chosen[number(st)] or nil end
+-- what the room is sorted by: a name from OWN or a number of the game's
+local function ruleOf(st) local r = own(st) return r and r.rule or st.AutoArrangeRule end
+
+-- true: descending. The way of the last sorting stays until a click finds nothing left to do, see M.plan and work. A rule
+-- that was just chosen starts with ascending if it is the game's; ours are for finding the heaviest, the most broken and so
+-- on, they start with descending.
 local function direction(st)
-  local rule = past(st).rule
+  local r, rule = own(st), past(st).rule
+  if r then return not r.up end
   return OPTIONS.down and (rule == nil or rule == st.AutoArrangeRule)
 end
 
 -- everything that decides how the room would be arranged
 local function signature(st, extra)
-  local t = { st:GetFullName(), st.StorageSize.X, st.StorageSize.Y, st.AutoArrangeRule, st.AutoArrangeStartDirection,
+  local t = { st:GetFullName(), st.StorageSize.X, st.StorageSize.Y, ruleOf(st), st.AutoArrangeStartDirection,
     tostring(st.bAutoArrangeMakeRoom), tostring(OPTIONS.turn), tostring(direction(st)), extra or "" }
   for _, it in ipairs(readItems(st)) do t[#t + 1] = it.id .. it.x .. "," .. it.y .. "," .. it.w .. "," .. it.h end
   local cells = st.AutoArrangeIgnoredCells
@@ -232,20 +299,17 @@ end
 
 ---------------------------------------------------------------- the wanted order
 
--- what the game's own sorting looks at; also covers ores that matter more right now, for a request or a customer
+-- what the game's own sorting looks at, or ours; also covers ores that matter more right now, for a request or a customer
 local function sortInfo(pawn, ore, rule)
   local i = {}
   pawn:GetArrangeInfo(ore, i)
   local e = { priority = i.ContextPriority, quality = i.Quality, name = i.Name:ToString(), price = i.bHasPrice and i.Price or -1,
     mineral = i.MineralTypeRank, color = i.ColorRank, hue = i.Hue, rank = 0 }
-  if rule == GEM_RANK then
-    local name, index, mineral = {}, {}, {}
-    ore:GetMajorMineral(name, index, mineral)
-    e.rank = mineral.GemRank or 0
-  end
+  if rule == GEM_RANK then e.rank = gemRank(ore) end
+  if OWN[rule] then e.group, e.value = ownInfo(rule, ore) end
   return e
 end
-local NOTHING = { priority = 0, quality = 0, name = "", price = -1, mineral = 99, color = 99, hue = 999, rank = 0 }
+local NOTHING = { priority = 0, quality = 0, name = "", price = -1, mineral = 99, color = 99, hue = 999, rank = 0, group = LAST, value = 0 }
 
 local function compare(a, b)
   for k = 1, #a do if a[k] ~= b[k] then return a[k] < b[k] end end
@@ -254,15 +318,17 @@ end
 -- The game's order, read off its own arrangements: ores for the present request (low priority numbers) first, then size
 -- if "make room" is on, then the chosen rule. The game sorts colors and minerals up and everything else down; here down
 -- decides, and only about the rule. Ties go by name, quality and price, so that arranging twice the same way changes
--- nothing. Returns the list sorted; items that are equal by the rule itself share a key.
+-- nothing. A rule of our own is there to find an ore by, so size only comes after it. Returns the list sorted; items that are
+-- equal by the rule itself share a key.
 function M.sort(list, infos, rule, room, down)
+  local ours = OWN[rule] ~= nil
   for _, it in ipairs(list) do
     local e, area = infos[it.id] or NOTHING, it.w * it.h
-    local by = rule == QUALITY and e.quality or rule == GEM_RANK and e.rank or rule == HUE and e.color
+    local by = ours and e.value or rule == QUALITY and e.quality or rule == GEM_RANK and e.rank or rule == HUE and e.color
       or rule == MINERAL and e.mineral or rule == PRICE and e.price or area
     local sign = down and -1 or 1
-    it.main = { e.priority, room and rule ~= SIZE and -area or 0, sign * by }
-    it.rest = { rule == HUE and sign * e.hue or 0, rule == PRICE and -area or 0, e.name, -e.quality, -e.price, it.id }
+    it.main = { e.priority, ours and e.group or room and rule ~= SIZE and -area or 0, sign * by }
+    it.rest = { rule == HUE and sign * e.hue or 0, (rule == PRICE or ours and room) and -area or 0, e.name, -e.quality, -e.price, it.id }
   end
   table.sort(list, function(a, b)
     local r = compare(a.main, b.main)
@@ -314,7 +380,7 @@ local function puzzle(st, infos, down, need, stuck, leaving)
       for y = it.y, it.y + it.h - 1 do for x = it.x, it.x + it.w - 1 do if not locked[y * W + x] then block(x, y) end end end
     elseif it.id ~= leaving then movable[#movable + 1] = { id = it.id, w = it.w, h = it.h } end
   end
-  for k, it in ipairs(M.sort(movable, infos, st.AutoArrangeRule, st.bAutoArrangeMakeRoom, down)) do
+  for k, it in ipairs(M.sort(movable, infos, ruleOf(st), st.bAutoArrangeMakeRoom, down)) do
     local _, _, du, dv = toLines(side, W, H, 0, 0, it.w, it.h)
     o.items[k] = { id = it.id, du = du, dv = dv, key = it.key }
   end
@@ -382,7 +448,7 @@ end
 
 -- in one go, for the hotkey away from the storage page
 function M.plan(st, pawn)
-  local infos = askAll(pawn, actors(st), st.AutoArrangeRule)
+  local infos = askAll(pawn, actors(st), ruleOf(st))
   local function try(down)
     local c = puzzle(st, infos, down)
     return read(c, packer.solve(c.o))
@@ -403,7 +469,7 @@ local function askRoom(st, pawn, need)
     local ore = ores[id]
     if not ore or ore.TweeningPlaceOnGround or st:HasQuickstoneMoveReservation(items[k].GUID) then stuck[id], any = true, true end
   end
-  local infos, down = askAll(pawn, ores, st.AutoArrangeRule), direction(st)
+  local infos, down = askAll(pawn, ores, ruleOf(st)), direction(st)
   local list = { puzzle(st, infos, down, need, stuck) }
   if need.leaving then table.insert(list, 1, puzzle(st, infos, down, need, stuck, need.leaving)) end
   return list, any
@@ -428,18 +494,22 @@ end
 -- a little per frame: first the game's opinion on every ore, then the packing. Only the packing runs in a coroutine,
 -- because UE4SS functions cannot be called from inside one.
 local function startJob(st, sig)
-  S.job = { sig = sig, st = st, rule = st.AutoArrangeRule, down = direction(st), infos = {} }
+  S.job = { sig = sig, st = st, rule = ruleOf(st), down = direction(st), infos = {}, unknown = 0, patient = os.clock() + 1 }
 end
 local function work(ms)
   local j = S.job
   j.stop = os.clock() + ms / 1000
   if not j.asked then
+    local measuring = false -- the game is just working out an ore: that takes some frames
     for id, ore in pairs(actors(j.st)) do
       if not j.infos[id] then
-        j.infos[id] = sortInfo(S.pawn, ore, j.rule)
+        local e = sortInfo(S.pawn, ore, j.rule)
+        local unknown = e.group == LAST
+        if unknown and os.clock() < j.patient then measuring = true else j.infos[id], j.unknown = e, j.unknown + (unknown and 1 or 0) end
         if os.clock() > j.stop then return end
       end
     end
+    if measuring then return end
     j.asked = true
   end
   if not j.co then
@@ -456,6 +526,7 @@ local function work(ms)
     return
   end
   if not plan and j.first then plan, reason = j.first[1], j.first[2] end
+  if plan then plan.unknown = j.unknown end
   S.job, S.plan, S.reason, S.planned = nil, plan, reason, j.sig
 end
 
@@ -575,8 +646,14 @@ local function carryOut(st, pawn, p, smooth)
   local ok, why = M.apply(st, pawn, p.target, smooth)
   if not ok then say(why, true) return end
   remember(st, p.now)
-  past(st).rule = st.AutoArrangeRule
-  if OPTIONS.down ~= p.down then OPTIONS.down = p.down; saveOptions() end
+  local r = own(st)
+  if r then
+    if (p.unknown or 0) > 0 then log("%d ores without a number for %s, they are at the end", p.unknown, r.rule) end
+    if r.up == p.down then r.up = not p.down; saveOptions() end
+  else
+    past(st).rule = st.AutoArrangeRule
+    if OPTIONS.down ~= p.down then OPTIONS.down = p.down; saveOptions() end
+  end
   say((p.down and T.movedDown or T.movedUp):format(p.moved) .. rest(p.free))
 end
 
@@ -600,7 +677,7 @@ end
 function M.arrange()
   local st, pawn = M.findStorage()
   if not st then say(pawn, true) return end
-  if not OPTIONS.smart then original(st, pawn) return end
+  if not OPTIONS.smart and not own(st) then original(st, pawn) return end -- the game cannot sort by a rule of ours
   if not S then
     local p, why = M.plan(st, pawn)
     if p then carryOut(st, pawn, p) else log("no plan: %s", tostring(why)) end
@@ -926,6 +1003,20 @@ function M.toggle(name)
   say(T[name .. (OPTIONS[name] and "On" or "Off")])
 end
 
+-- A click on one of the sort rules, nil: on one of the game's, which has taken care of its own part. A rule that is on already
+-- stays on, as with the game's.
+function M.choose(rule)
+  local st = shown()
+  if not st then return end
+  local r, room = own(st), number(st)
+  if rule == (r and r.rule) then return end
+  chosen[room] = rule and { rule = rule, up = false }
+  past(st).rule = false -- see direction
+  saveOptions()
+  S.look = 0
+  log("storage room %d: sort by %s", room, rule or "the game's rule")
+end
+
 -- A click can come and go between two looks. So every button throws a small empty widget of its own out of a box where all of them
 -- are: one look at that box is enough for all buttons, and no click is missed. The button gets a new widget for the next click,
 -- the game may have thrown the old one away already.
@@ -940,6 +1031,40 @@ end
 local function settingsRow(page)
   local model = part(page, "WBP_GCMCWindow_自动整理_排序规则")
   return part(part(model, "Slot"), "Parent"), model
+end
+
+local function child(panel, i)
+  local c = panel:GetChildAt(i)
+  if alive(c) then return c end
+  error("the game has less in " .. panel:GetFullName(), 0)
+end
+-- the column of one of the game's groups in the panel: 0 title, 1 line, 2 buttons
+local function columnOf(page, name) return child(child(part(part(page, "WBP_GCMCWindow_自动整理_" .. name), "NamedSlot"), 0), 0) end
+
+-- the game's sort rules by their numbers, and ours with their icons, in the order of the buttons
+local GAMES = { [0] = "品质", "矿物等级", "大小", "颜色_0", "类型_0", "价格_0" }
+local OURS = { { "facet", "NobleCrystal" }, { "weight", "injustice" }, { "breakage", "Silex" },
+  { "quickening", "JewelryDesign_SunburstGem" }, { "corruption", "FleshMass_Corruption" }, { "impurity", "Waste" } }
+
+-- one more row of buttons in the game's group of sort rules
+local function moreRules(page)
+  local column, line = columnOf(page, "排序规则"), construct("HorizontalBox", page)
+  clear(column)
+  -- The other groups grow with this one, and the thin line below their title would fill the new room: let it stay as it is.
+  for _, name in ipairs({ "忽略整理", "堆叠位置" }) do part(child(columnOf(page, name), 1), "Slot"):SetSize({ Value = 1, SizeRule = 0 }) end
+  for _, d in ipairs(OURS) do
+    local e = icon(named(ICONS, d[2]), T[d[1]], 60, function() M.choose(d[1]) end)
+    line:AddChildToHorizontalBox(e.box):SetPadding(pad(10, 10, 10, 10))
+    e.w:Refresh_1()
+    S.rules[d[1]] = e
+  end
+  for i = 0, #GAMES do
+    local b = part(page, "Button_排序规则_" .. GAMES[i])
+    S.buttons[#S.buttons + 1] = { w = b, inner = part(b, "Button"), run = M.choose }
+  end
+  local row = wrapped(page, line)
+  column:AddChildToVerticalBox(row)
+  S.at.rules = row:GetAddress()
 end
 
 local deaf = false -- the buttons cannot tell about clicks, so they are looked at in every frame
@@ -1008,7 +1133,17 @@ local function build()
   slot = column:AddChildToVerticalBox(S.lineBox)
   slot:SetHorizontalAlignment(CENTER); slot:SetPadding(pad(0, 5, 0, 0))
   S.at = { undo = S.undo.box:GetAddress(), redo = S.redo.box:GetAddress(), group = group:GetAddress(), line = S.lineBox:GetAddress() }
-  local ok, err = pcall(function() for _, b in ipairs(S.buttons) do listen(b) end end)
+  -- our sort rules; when the game's group looks different in another version, all the rest works without them
+  S.rules = {}
+  local count, was = #S.buttons, noOwn
+  local ok, err = pcall(moreRules, page)
+  noOwn = not ok
+  if noOwn then
+    S.rules = {}
+    for i = #S.buttons, count + 1, -1 do S.buttons[i] = nil end
+    if not was then log("no more sort rules than the game's: %s", tostring(err)) end
+  end
+  ok, err = pcall(function() for _, b in ipairs(S.buttons) do listen(b) end end)
   if not ok and not deaf then deaf = true; log("very short clicks may be missed: %s", tostring(err)) end
 end
 
@@ -1024,6 +1159,7 @@ end
 local function intact(page)
   local bar, at = page.AutoArrangeControls_0, S.at
   return holds(bar, at.redo) and holds(bar, at.undo) and holds(page.VerticalBox_AutoArrange, at.line) and holds(settingsRow(page), at.group)
+    and (not at.rules or holds(columnOf(page, "排序规则"), at.rules))
 end
 
 -- the page that we have changed, if the game still has it
@@ -1041,11 +1177,33 @@ local function takeOver(on)
   if not on then d:Add(S.pawn, EVENT) end
 end
 
+-- Only one sort rule is lit, ours or the game's. The game lights its own again after every click in the panel, so look at it in
+-- every frame as long as the panel is open. There is no variable for that, only the color of the icon.
+local function dim()
+  S.dimmed = true
+  local panel = S.page["Window_自动整理设置"]
+  if not alive(panel) or panel:GetVisibility() == COLLAPSED then return end
+  for i = 0, #GAMES do
+    local b = S.page["Button_排序规则_" .. GAMES[i]]
+    if alive(b) and alive(b.Icon) and b.Icon.Brush.TintColor.SpecifiedColor.R > 0.5 then b:SetHighlighted(false) end
+  end
+end
+local function light()
+  S.dimmed = nil
+  local st = shown()
+  for i = 0, st and #GAMES or -1 do
+    local b = S.page["Button_排序规则_" .. GAMES[i]]
+    if alive(b) then b:SetHighlighted(i == st.AutoArrangeRule) end
+  end
+end
+
 -- the page as the game has made it
 local function tidy()
   local page = changed()
   if not page then return end
+  if S.dimmed then light() end
   for _, name in ipairs({ "AutoArrangeControls_0", "VerticalBox_AutoArrange" }) do if alive(page[name]) then clear(page[name]) end end
+  if S.at and S.at.rules then clear(columnOf(page, "排序规则")) end
   clear(settingsRow(page))
 end
 
@@ -1061,6 +1219,8 @@ local function refresh(now)
   show("color", color, function(v) S.line:SetColorAndOpacity({ SpecifiedColor = v, ColorUseRule = 0 }) end)
   show("box", s == "" and COLLAPSED or NO_CLICKS, function(v) S.lineBox:SetVisibility(v) end)
   for name, e in pairs(S.switches) do show(name, OPTIONS[name], function(v) e.w:SetHighlighted(v) end) end
+  for name, e in pairs(S.rules) do show(name, S.own ~= nil and S.own.rule == name, function(v) e.w:SetHighlighted(v) end) end
+  if S.own then dim() elseif S.dimmed then light() end
   local h = S.room and history[S.room] or { undo = {}, redo = {} }
   show("undo", #h.undo > 0, function(v) S.undo.w:SetEnable(v) end)
   show("redo", #h.redo > 0, function(v) S.redo.w:SetEnable(v) end)
@@ -1101,7 +1261,8 @@ local function ours(on) pcall(function() ModRef:SetSharedVariable("StorageArrang
 local function open(pawn, pc)
   local page = pawn.WBP_Storage
   if not alive(page) then return end
-  S = { pawn = pawn, pc = pc, page = page, pawnAt = pawn:GetAddress(), pageAt = page:GetAddress(), shown = {}, look = 0 }
+  S = { pawn = pawn, pc = pc, page = page, pawnAt = pawn:GetAddress(), pageAt = page:GetAddress(), shown = {}, look = 0,
+    dimmed = next(chosen) ~= nil } -- maybe still from the last time
   ours(true)
   language()
   takeOver(true)
@@ -1149,7 +1310,8 @@ function M.tick()
         if S.job and S.job.sig ~= sig then S.job = nil end
         S.free = M.freeCells(st.StorageSize.X, st.StorageSize.Y, readItems(st))
       end
-      if OPTIONS.smart and S.planned ~= sig and not S.job and (S.go or now - S.since > 0.4 and not glide) then startJob(st, sig) end
+      S.own = own(st)
+      if (OPTIONS.smart or S.own) and S.planned ~= sig and not S.job and (S.go or now - S.since > 0.4 and not glide) then startJob(st, sig) end
     end
   end
   if S.go then
@@ -1332,6 +1494,7 @@ if not STORAGE_ARRANGER_NO_KEYS then
     pcall(M.close, true)
     nextLook = os.clock() + 5
     if failures < 3 then return end
+    noOwn = true
     ours(false)
     log("the buttons on the storage page are off after 3 errors, the game's own Auto-Sort is back; %s and making room still work", hotkey)
   end)

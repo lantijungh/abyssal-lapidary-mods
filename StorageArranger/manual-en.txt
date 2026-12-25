@@ -1,4 +1,4 @@
-Much better smart auto-sort   v1.4.3   Lanti
+Much better smart auto-sort   v1.5.0   Lanti
 
 F7                  Sort the storage, press again to reverse the order. The game's own Auto-Sort button does the same
 Ctrl+F7 / Ctrl+Z    Undo sorting
@@ -6,6 +6,10 @@ Ctrl+Y              Redo
 
 - It uses the sort rule, the stacking direction and "Clear Space" from the game's Auto-Sort settings. Ore for a
   current commission comes first.
+- "Sort by" has a second row of buttons: facetable, weight, breakage, quickening rate, corruption rate, impurity rate.
+  The first click on Auto-Sort puts the highest first, the next one reverses the order. "Facetable" starts with ore you
+  can facet right now, then ore that needs some work first, heaviest first in each group. All six also work with smart
+  packing off. Click one of the game's rules to go back to it. Each storage room keeps its own rule.
 - Sorting is animated: the ore slides to its new place.
 - The settings have a new group "Enhancements": smart packing, allow rotating ore, make room for new ore. Turn smart
   packing off to get the original Auto-Sort back.

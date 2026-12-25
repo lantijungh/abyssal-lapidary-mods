@@ -19,13 +19,14 @@ Small mods for **Abyssal Lapidary** (Steam), best installed with the [Mods Manag
 
 ## Much better smart auto-sort (StorageArranger)
 
-The game already has Auto-Sort, with sort rules, commission ore first and *Clear Space*. All of that stays. The mod adds **undo and redo**, **ascending or descending order**, **room for new ore** when it only fits after sorting, and **an animation**: the ore slides to its new place.
+The game already has Auto-Sort, with sort rules, commission ore first and *Clear Space*. All of that stays. The mod adds **six more sort rules**, **undo and redo**, **ascending or descending order**, **room for new ore** when it only fits after sorting, and **an animation**: the ore slides to its new place.
 
 ![Illustration, sorted by size: before, ascending after the first click, descending after the second](images/order-en.jpg)
 
 - **Same rules as the game.** It uses the settings in the game's Auto-Sort panel: stacking direction, sort rule, *Clear Space* and the cells you excluded. Ore for a current commission comes first, just like in the game.
+- **Six more sort rules** in a second row below the game's: facetable, weight, breakage, quickening rate, corruption rate and impurity rate. The first click puts the highest first, the next one reverses the order, so the heaviest ore or the one that needs repair most is quick to find. *Facetable* starts with ore you can facet right now, then ore that needs some work first, heaviest first in each group. Ore without detected quickening counts as 0. Each storage room keeps its own rule; click one of the game's rules to go back to it.
 - **Neat rows, few gaps.** It tries many variations of the game's order and keeps the one that stays closest to your sort rule, has the fewest gaps between the ores and ends in a clean edge. No space is set aside: the free cells are simply what is left behind the last ore.
-- **Ascending and descending.** Click Auto-Sort once for ascending, again for descending, and so on. When something has changed in between, for example a new ore, the next click tidies up in the same direction first. Ore for a commission stays in front, and with *Clear Space* on, large ore stays ahead of small ore unless you sort by size. Smart packing has to be on.
+- **Ascending and descending.** Click Auto-Sort once for ascending, again for descending, and so on. When something has changed in between, for example a new ore, the next click tidies up in the same direction first. Ore for a commission stays in front, and with *Clear Space* on, large ore stays ahead of small ore unless you sort by size or by one of the six new rules. Smart packing has to be on, except for the new rules.
 - **Undo and redo.** Two new buttons next to Auto-Sort, or Ctrl+Z / Ctrl+Y (up to 20 steps per room).
 - **Ore slides** to its new place instead of jumping. If this is all you want, take [Auto-Sort Animation](#auto-sort-animation-sortanimation) instead.
 - **Free-space line** below the bar, for example "28 cells free".
@@ -134,7 +135,7 @@ To check that the mods work, open `Win64\ue4ss\UE4SS.log` and look for `[Storage
 - Tested on game version 1.0.7 (Steam build 27480323) with UE4SS v4.0.0, by one player. A game update can break it; if the game misbehaves, remove the mods first.
 - The mods never edit save files. They move ore the way you would by hand, and the game saves the result as usual.
 - Not tested much yet: several storage rooms, making room for new ore, Ore Marks, Jewellery Lock and Gramophone, which are new.
-- Not tried in the game yet: the Russian, Korean and Traditional Chinese texts, and labelling an ore in the market.
+- Not tried in the game yet: the six new sort rules, the Russian, Korean and Traditional Chinese texts, and labelling an ore in the market.
 - Making room has one gap: when you swap the ore on the workbench for another one while loose pieces lie around it, the game decides on its own what fits. Put the ore back into the storage first, then take the other one.
 - Language follows the game: English, Simplified and Traditional Chinese, Russian and Korean. Other languages fall back to English. To translate, copy the `en` part of `Scripts\texts.lua` in each mod and name it after the game's language code (`de`, `fr`, `ja` ...). Corrections are welcome too, please open an issue.
 - `SmartAutoSort-FacetPlanner-with-UE4SS.zip` contains [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) (MIT license, see `ue4ss\LICENSE`) unchanged, except that its example mods are switched off in `mods.txt`. That is the setup these mods were tested with.
@@ -178,13 +179,14 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 
 ### 更好的整理（StorageArranger）
 
-游戏自带整理，能选排序规则，委托要的矿石排在前面，还能“腾空”。这些都保留，模组再加上**撤销和重做**、**升序降序切换**、**放不下时自动腾位**，还有**整理动画**：矿石会滑到新位置。
+游戏自带整理，能选排序规则，委托要的矿石排在前面，还能“腾空”。这些都保留，模组再加上**六种新的排序规则**、**撤销和重做**、**升序降序切换**、**放不下时自动腾位**，还有**整理动画**：矿石会滑到新位置。
 
 ![示意图，按大小排序：整理前、点一次升序、再点一次降序](images/order-zh.jpg)
 
 - **规则和原版一致。** 使用原版整理面板里的设置：堆叠方向、排序规则、“腾空”和忽略整理的格子。当前委托需要的矿石排在最前，和原版相同。
+- **六种新的排序规则**，在原版的下面多了一排按钮：可刻面、重量、破损率、活化率、腐化率、杂质率。第一次点从高到低，再点一次反过来，最重的、最该修的一眼就能找到。“可刻面”把现在就能刻面的排在最前，然后是加工后能刻面的，同一类里重的在前。还没发现活化的矿石，活化率按 0 算。每个仓库各记各的，点原版的规则就换回去。
 - **排得整齐，空隙少。** 在原版顺序的基础上尝试很多种摆法，选出最符合排序规则、矿石之间空隙最少、边缘最整齐的一种。不会特意腾出一块空地，空位就是最后一件矿石后面剩下的地方。
-- **升序和降序。** 点一次“自动整理”是升序，再点一次是降序，循环切换。中间仓库有变化时（比如放进了新矿石），下一次点击会先按原来的方向整理好。委托需要的矿石始终在最前；打开“腾空”时，除非按大小排序，大件始终排在小件前面。需要打开“智能摆放”。
+- **升序和降序。** 点一次“自动整理”是升序，再点一次是降序，循环切换。中间仓库有变化时（比如放进了新矿石），下一次点击会先按原来的方向整理好。委托需要的矿石始终在最前；打开“腾空”时，大件始终排在小件前面，按大小排序和六种新规则除外。需要打开“智能摆放”，新规则不用。
 - **撤销和重做。** 按钮在“自动整理”旁边，也可以按 Ctrl+Z / Ctrl+Y（每个仓库最多 20 步）。
 - **矿石会滑动**到新位置，不是瞬间跳过去。只想要这个动画的话，装[整理动画](#整理动画sortanimation)就行。
 - **空位提示**显示在工具栏下方，例如“空 28 格”。
@@ -293,7 +295,7 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 - 只由一位玩家在游戏 1.0.7 版（Steam build 27480323）和 UE4SS v4.0.0 上测试过。游戏更新后可能失效；游戏出问题时请先移除 mod。
 - mod 从不修改存档，只是像手动拖动一样移动矿石，结果由游戏照常存档。
 - 测试还不多的情况：多个仓库房间、放不下时自动腾位，还有刚做好的矿石标记、首饰上锁和留声机。
-- 还没在游戏里试过的：俄语、韩语和繁体中文的界面，还有在集市上贴标签。
+- 还没在游戏里试过的：六种新的排序规则，俄语、韩语和繁体中文的界面，还有在集市上贴标签。
 - 自动腾位有一个例外：工作台上的矿石旁边还有切下来的小块时，如果直接换另一块矿石，放不放得下由游戏自己决定。先把工作台上的矿石放回仓库，再拿另一块就行。
 - 界面语言跟随游戏，支持英文、简体中文、繁体中文、俄语和韩语，其他语言显示英文。想翻译的话，复制每个 mod 里 `Scripts\texts.lua` 的 `en` 部分，改成游戏的语言代码（`de`、`fr`、`ja` 等）再翻译即可。发现译得不对，也欢迎开 issue 告诉我。
 - `SmartAutoSort-FacetPlanner-with-UE4SS.zip` 里有原样的 [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)（MIT 许可，见 `ue4ss\LICENSE`），只是在 `mods.txt` 里关掉了它自带的示例 mod，这也是测试时用的设置。
