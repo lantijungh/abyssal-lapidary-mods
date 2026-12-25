@@ -3,7 +3,8 @@
 --   M                the shelf with all records, everywhere in the workshop. Another key: key_music in options.txt
 --   the gramophone   on a cabinet in the workshop: a click opens the same shelf, and its record turns while there is music
 --   records          the ones that come with this mod, the game's own, and every song in the folder MyMusic
---   music app        what the player's own music app plays, with pause, next and previous; the workshop only keeps quiet
+--   music app        what the player's own music app plays, with pause, next and previous; the workshop only keeps quiet. On
+--                    this page the buttons always work for the app, on the others for what the gramophone plays
 -- At an auction and in the story the game's own music comes back by itself. Nothing in the save changes: what was played last
 -- is kept in a small file of its own. All words are in texts.lua, the records of the mod in music/records.lua.
 
@@ -303,6 +304,7 @@ local arrived = 0 -- since when this level is there
 local function ours(now) return OURS[scene or now - arrived > 10 and 1 or 0] or false end
 local function wanted() return kept.volume ^ 2 end
 
+local P -- everything about the open page
 local toast -- a line at the edge of the screen: text, and when it goes away
 local function say(s, t) toast = { text = s, till = os.clock() + (t or 5) } end
 local announce = function() end -- tells what is on now, see below
@@ -311,9 +313,10 @@ local announce = function() end -- tells what is on now, see below
 
 -- Windows knows what is on in the music apps and passes play, pause, next and previous on to them: its own media controls
 -- live on that. Lua cannot ask Windows, so link/link.dll does; its source lies beside it. Each of its functions is called
--- with 255 values, and the answer is how many of them come back. Without that file, or with an app that Windows knows
--- nothing about, the shop goes quiet all the same, and the player looks after the app.
-local A = { status = 0, name = "", by = "", id = "", far = 0, length = 0, at = 0 } -- status: 0 nothing there, 1 paused, 2 playing
+-- with 255 values, and the answer is how many of them come back. An app that Windows knows nothing about cannot be seen, but
+-- link.dll reaches many of them with the media keys of a keyboard. Without that file the shop still goes quiet.
+-- status: 0 nothing there, 1 paused, 2 playing. apps: how many there are. seen: the last one that was there
+local A = { status = 0, name = "", by = "", id = "", far = 0, length = 0, at = 0, apps = 0 }
 M.app = A
 local PAD = {}
 for i = 1, 255 do PAD[i] = true end
@@ -323,7 +326,7 @@ local APPS = { spotify = "Spotify", applemusic = "Apple Music", foobar2000 = "fo
 
 local function connect()
   local out = {}
-  for _, name in ipairs({ "look", "read", "play", "pause", "next", "previous", "folder" }) do
+  for _, name in ipairs({ "look", "read", "play", "pause", "next", "previous", "toggle", "other", "folder" }) do
     local fn, why
     for _, dir in ipairs({ FILES, ROOT }) do
       fn, why = package.loadlib(dir:gsub("/", "\\") .. "link\\link.dll", "gramophone_" .. name)
@@ -351,21 +354,27 @@ local function played(now) -- for how long the song has been going on
   local far = A.far + (A.status == 2 and now - A.at or 0)
   return A.length > 0 and math.min(far, A.length) or far
 end
-local function tell(what) -- play, pause, next or previous
-  if not link or A.status == 0 then return end
+local function tell(what) -- play or pause, only to an app that is there. toggle, next or previous, also without knowing any
+  if not link then return end
   local now = os.clock()
   link[what]()
+  if A.want ~= what then A.want = nil end
+  log("music app: %s, %s", what, A.status > 0 and A.id or "by media key")
   A.again = now + 2 -- then we look whether the app has done it. Until then it is as if it had
   if what == "play" or what == "pause" then A.far, A.at, A.status = played(now), now, what == "play" and 2 or 1 end
 end
 local function resume() A.wish = os.clock() + 3 end -- play, as soon as it is known that the app is there and silent
-local function hear(now) -- the news: eight lines, byte by byte
+local function another() -- the player means another app than the one that is shown
+  link.other()
+  A.seen, A.want = nil, nil
+end
+local function hear(now) -- the news: nine lines, byte by byte
   local out = {}
   repeat
     local b = link.read()
     out[#out + 1] = b > 0 and string.char(b) or nil
   until b == 0 or #out > 4000
-  local status, far, length, name, by, id, step, said = table.concat(out):match("^(%d)\n(%d+)\n(%d+)\n(.-)\n(.-)\n(.-)\n(%d)\n(%d+)\n")
+  local status, far, length, name, by, id, step, said, apps = table.concat(out):match("^(%d)\n(%d+)\n(%d+)\n(.-)\n(.-)\n(.-)\n(%d)\n(%d+)\n(%d+)\n")
   if not status then return end
   if step ~= A.step then -- 3: Windows answers. 1: it is too old for this, or a part of it is missing. 2: it has it, but says nothing
     A.step = step
@@ -373,8 +382,8 @@ local function hear(now) -- the news: eight lines, byte by byte
     else log("music app: Windows gives no answer, step %s, error %08X", step, tonumber(said)) end
   end
   local new = name ~= A.name or by ~= A.by
-  A.status, A.far, A.length, A.at, A.name, A.by, A.id = tonumber(status), tonumber(far), tonumber(length), now, name, by, id
-  if A.status > 0 and not A.seen then A.seen = true; log("music app: %s", id) end
+  A.status, A.far, A.length, A.at, A.name, A.by, A.id, A.apps = tonumber(status), tonumber(far), tonumber(length), now, name, by, id, tonumber(apps)
+  if A.status > 0 and A.seen ~= id then A.seen = id; log("music app: %s, one of %s", id, apps) end
   -- some apps write the words of the song where its name should be: not one after the other, please
   if new and name ~= "" and A.status == 2 and D.on and D.now and D.now.app and now - (A.told or -99) > 20 then A.told = now; announce(A) end
 end
@@ -391,6 +400,10 @@ local function ask(now) -- a few times a second, while the page or the record wa
   if A.wish then
     if A.status == 1 then tell("play") end
     if A.status > 0 or now > A.wish then A.wish = nil end
+  end
+  if A.want and now > A.due then -- play or pause, by the player's hand, and there was time enough for it
+    if A.status == (A.want == "play" and 1 or 2) then log("music app: %s does not do it", A.id); say(T.appDeaf:format(appName()), 8) end
+    A.want = nil
   end
 end
 
@@ -500,8 +513,15 @@ local function going() -- is there music from the gramophone, as far as we can k
   local r = D.next or D.now
   return not (r and r.app and (A.status == 1 or A.status == 0 and A.seen))
 end
+-- Whose are the buttons, the app's or the records'? The app's while its own page is open, whatever the gramophone plays.
+local function theirs() return P and P.shelf == "app" or D.on and D.shelf == "app" or false end
 function M.toggle() -- the big button
-  if D.on and D.shelf == "app" then tell(A.status == 2 and "pause" or "play") return end
+  if theirs() then
+    if A.status == 0 then tell("toggle") return end -- nobody knows if it plays
+    A.want, A.due = A.status == 2 and "pause" or "play", os.clock() + 4
+    if A.status == 2 or D.on and D.shelf == "app" then tell(A.want) else M.play("app", shelves.app[1]) end
+    return
+  end
   if D.on then D.paused = not D.paused return end
   if kept.shelf == "mine" and #shelves.mine == 0 then loadMine() end
   local shelf = #shelves[kept.shelf] > 0 and kept.shelf or #shelves.light > 0 and "light" or "game"
@@ -509,10 +529,9 @@ function M.toggle() -- the big button
   if r then M.play(shelf, r) end
 end
 -- the next record on the shelf, or with step = -1 the one before
-function M.skip(step)
+local function skip(step)
   local shelf = D.shelf or kept.shelf
   local list = shelves[shelf]
-  if D.on and shelf == "app" then tell(step > 0 and "next" or "previous") return end
   if #list == 0 then return M.stop() end
   local _, i = record(shelf, kept.track)
   if kept.mode == "shuffle" and step > 0 and #list > 1 then
@@ -520,6 +539,11 @@ function M.skip(step)
     i = i and n >= i and n + 1 or n
   else i = ((i or (step > 0 and 0 or 1)) + step - 1) % #list + 1 end
   M.play(shelf, list[i])
+end
+function M.skip(step) -- the two buttons beside it
+  if not theirs() then return skip(step) end
+  tell(step > 0 and "next" or "previous")
+  if A.status > 0 and not (D.on and D.shelf == "app") then M.play("app", shelves.app[1]) end
 end
 
 local function failed(why)
@@ -532,7 +556,7 @@ local function failed(why)
     M.stop()
     say(T.broken, 10)
   else
-    M.skip(1)
+    skip(1)
     say(T.skipped, 6)
   end
 end
@@ -542,7 +566,7 @@ local function over(now) -- the engine has stopped
     D.look, D.began, D.quiet = now + 3, now, nil
     wave:Play(D.heard)
   elseif D.now.file and D.heard < 1 then failed("it ends at once")
-  elseif kept.mode == "one" then D.next = D.now else M.skip(1) end
+  elseif kept.mode == "one" then D.next = D.now else skip(1) end
 end
 -- The engine knows how long one of the player's own songs is once it has opened it, but for some files that is only a guess.
 local function measure(now)
@@ -782,9 +806,11 @@ local BOARD = { x = 28, y = 62, w = 320, h = 300, cx = 142, cy = 150, r = 122, l
 local ARM = { w = 60, h = 250, x = 30, y = 40, rest = 5, from = 15, to = 35 } -- the picture, its pivot, and the angles
 local SPEED = 200 -- 33 1/3 turns a minute, in degrees per second
 local LABELS = { rgba(0.42, 0.04, 0.03), rgba(0.03, 0.13, 0.22), rgba(0.05, 0.17, 0.09), rgba(0.25, 0.11, 0.02), rgba(0.16, 0.05, 0.20), rgba(0.30, 0.20, 0.06) }
-local P -- everything about the open page
 local turn = 0 -- how fast the record turns at the moment
-local function turning() return D.now and not D.halted and going() end
+local function turning() -- the record
+  if theirs() and A.status > 0 then return A.status == 2 end
+  return D.now and not D.halted and going()
+end
 
 local function bar(outer, w, h, color) -- a filled rectangle
   local i = construct("Image", outer)
@@ -843,9 +869,12 @@ local function buildButtons(U)
     put(round(mid + step * 52 - 18, 456, 36, function() M.skip(step) end), row, { h = CENTER, v = CENTER })
   end
   local all = round(mid - 23, 451, 46, M.toggle, BRASS)
-  U.play, U.wait = text(all, 17, GOLD, nil, "▶"), construct("HorizontalBox", all)
-  put(U.wait, bar(U.wait, 4, 16, GOLD), { pad = pad(0, 0, 6, 0) }); put(U.wait, bar(U.wait, 4, 16, GOLD))
-  put(all, U.play, { h = CENTER, v = CENTER }); put(all, U.wait, { h = CENTER, v = CENTER })
+  local function bars(row, w, h) for k = 1, 2 do put(row, bar(row, w, h, GOLD), { v = CENTER, pad = pad(0, 0, k == 1 and w * 1.5 or 0, 0) }) end end
+  -- both: play or pause, as on a keyboard, for an app that cannot be seen
+  U.play, U.wait, U.both = text(all, 17, GOLD, nil, "▶"), construct("HorizontalBox", all), construct("HorizontalBox", all)
+  bars(U.wait, 4, 16)
+  put(U.both, text(U.both, 11, GOLD, nil, "▶"), { v = CENTER, pad = pad(0, 0, 3, 0) }); bars(U.both, 2, 11)
+  for _, w in ipairs({ U.play, U.wait, U.both }) do put(all, w, { h = CENTER, v = CENTER }) end
   U.mode = word(U, S, T.modes[kept.mode], 11, GREY, { edge = BRASS }, function()
     for i, m in ipairs(MODES) do if m == kept.mode then keep("mode", MODES[i % #MODES + 1]) break end end
   end, pad(8, 3, 8, 4))
@@ -916,16 +945,18 @@ local function buildList(U)
   end
 end
 
--- instead of the list: some words, and for the music app a button
+-- instead of the list: some words, and for the music app two buttons
 local function buildWords(U)
   local col = construct("VerticalBox", U.sheet)
   U.words, U.head, U.more = col, text(col, 15, WHITE), text(col, 11, GREY, "Medium")
   U.head:SetAutoWrapText(true); U.more:SetAutoWrapText(true)
-  U.quiet = word(U, col, T.quiet, 13, GOLD, { line = BRASS, over = GLOW, radius = 3 }, function()
+  local row = construct("HorizontalBox", col)
+  U.quiet = word(U, row, T.quiet, 13, GOLD, { line = BRASS, over = GLOW, radius = 3 }, function()
     if D.on and D.shelf == "app" then M.stop() else M.play("app", shelves.app[1]) end
   end, pad(18, 6, 18, 8))
-  put(col, U.head, { pad = pad(0, 0, 0, 8) }); put(col, U.more, { pad = pad(0, 0, 0, 22) })
-  put(col, U.quiet.w):SetHorizontalAlignment(1)
+  U.other = word(U, row, T.appOther, 11, GREY, { edge = BRASS }, another, pad(8, 3, 8, 4))
+  put(col, U.head, { pad = pad(0, 0, 0, 8) }); put(col, U.more, { pad = pad(0, 0, 0, 22) }); put(col, row)
+  put(row, U.quiet.w, { pad = pad(0, 0, 10, 0) }); put(row, U.other.w, { v = CENTER })
   place(U.sheet, col, LIST.x + 12, LIST.y + 26, LIST.w - 40, 300)
 end
 
@@ -1032,8 +1063,8 @@ end
 local function title(r) return r.name ~= "" and r.name .. (r.by ~= "" and " · " .. r.by or "") or appName() end
 local function clock(s) return ("%d:%02d"):format(s // 60, math.floor(s % 60)) end
 
-local function drawTurntable(U, now, dt)
-  local on, app = turning(), D.now and D.now.app
+local function drawTurntable(U, now, dt, app)
+  local on = turning()
   U.angle = (U.angle + turn * dt) % 360
   if turn > 0 then for _, w in ipairs({ U.label or false, U.lines or false }) do if w then w:SetRenderTransformAngle(U.angle) end end end
   local what = app and A.name or D.now
@@ -1080,15 +1111,16 @@ local function page(now, dt)
     end
     U.footSlot:SetSize({ X = U.shelf == "mine" and 300 or LIST.w - 8, Y = 20 }) -- there it has two buttons beside it
   end
-  local list, app = shelves[U.shelf], U.shelf == "app"
+  local list, app, there = shelves[U.shelf], U.shelf == "app", A.status > 0
+  local waits = link ~= false and not there and now - (A.since or now) < 1.5
   local empty = #list == 0
   show(U, U.scroll, not (app or empty), true)
   show(U, U.words, app or empty, true)
   show(U, U.quiet.w, app, true)
   show(U, U.tools, U.shelf == "mine", true)
+  show(U, U.other.w, app and A.apps > 0, true)
   if app then
-    local on, there = D.on and D.shelf == "app", A.status > 0
-    local waits = link ~= false and now - (A.since or now) < 1.5
+    local on = D.on and D.shelf == "app"
     set(U, U.head, there and (on and T.appHere:format(appName()) or "♪ " .. title(A)) or on and T.appOn or T.appTitle)
     set(U, U.more, there and (on and T.appHereMore or T.appThere):format(appName()) or waits and T.appWait or on and T.appOnMore or link and (A.step or "3") == "3" and T.appNone or T.appMore)
     set(U, U.quiet.text, on and T.stop or there and T.appPlay or T.quiet)
@@ -1097,25 +1129,29 @@ local function page(now, dt)
   local s = toast and now < toast.till and toast.text
   set(U, U.foot, s or not (app or empty) and T.foot[U.shelf]:format(#list) or ""); tint(U, U.foot, s and GOLD or GREY)
   local r = D.on and (D.next or D.now)
-  local other = r and r.app or false -- the music comes from the app, and so does all we know about it
+  local other = theirs() -- the buttons are for the app, and so is all that is written above them
   local it, heard, length = r, D.heard, D.length or 0
-  if other then it, heard, length = { name = A.status > 0 and A.name ~= "" and A.name or appName(), by = A.status > 0 and A.by or "" }, played(now), A.length end
+  if other then
+    it = { name = there and A.name ~= "" and A.name or appName(), by = there and A.by or link and not waits and T.appKeys or "" }
+    heard, length = played(now), A.length
+  end
   set(U, U.name, it and it.name or T.off); set(U, U.by, it and it.by or not it and T.offMore or "")
   set(U, U.mode.text, T.modes[kept.mode]); show(U, U.mode.w, not other, true)
   show(U, U.stop.w, D.on, true)
-  for _, b in ipairs(U.round) do show(U, b, not other or A.status > 0, true) end
-  show(U, U.play, not going()); show(U, U.wait, going())
-  if U.other ~= other then
-    U.other = other
+  for _, b in ipairs(U.round) do show(U, b, not other or link ~= false, true) end
+  local sign = other and (A.status == 0 and U.both or A.status == 2 and U.wait) or not other and going() and U.wait or U.play
+  for _, w in ipairs({ U.play, U.wait, U.both }) do show(U, w, w == sign) end
+  if U.theirs ~= other then
+    U.theirs = other
     set(U, U.loud, other and T.appVolume or T.volume); U.loudSlot:SetSize({ X = other and BOARD.w or 60, Y = 22 })
     for _, w in ipairs({ U.percent, U.fill }) do show(U, w, not other) end
     show(U, U.slider, not other, true)
   end
-  local timed = r and D.now == r and (not other or A.status > 0 and length > 0)
+  local timed = other and there and length > 0 or not other and r and D.now == r
   set(U, U.at, timed and clock(heard) or ""); set(U, U.all, timed and length > 0 and clock(length) or "")
   local far = timed and length > 0 and math.floor(math.min(1, heard / length) * 320) or 0
   if U.far ~= far then U.far = far; U.bar:SetPercent(far / 320) end
-  drawTurntable(U, now, dt)
+  drawTurntable(U, now, dt, other)
 end
 
 -- the line at the edge of the screen, while the page is closed
