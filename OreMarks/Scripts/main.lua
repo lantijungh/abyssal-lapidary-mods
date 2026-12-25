@@ -476,6 +476,11 @@ local function plate(outer, m, size)
 end
 
 local function layouts() return find("/Script/UMG.Default__WidgetLayoutLibrary") end
+local function onScreen(pc, world) -- where a point of the world is on the screen, and whether it is in front of the player at all
+  local out = {}
+  local ahead = layouts():ProjectWorldLocationToWidgetPosition(pc, world, out, false)
+  return out.ScreenPosition or out, ahead ~= false
+end
 
 ---------------------------------------------------------------- the open storage page
 
@@ -483,14 +488,8 @@ local S -- everything about it
 
 -- where the storage grid is on screen: the middle of its first cell and the steps from cell to cell
 local function view(pc)
-  local lib, p = layouts(), {}
-  for i, world in ipairs({ S.from, S.to }) do
-    local out = {}
-    lib:ProjectWorldLocationToWidgetPosition(pc, world, out, false)
-    out = out.ScreenPosition or out
-    p[i] = { x = out.X, y = out.Y }
-  end
-  return { x = p[1].x, y = p[1].y, dx = (p[2].x - p[1].x) / math.max(1, S.W - 1), dy = (p[2].y - p[1].y) / math.max(1, S.H - 1) }
+  local from, to = onScreen(pc, S.from), onScreen(pc, S.to)
+  return { x = from.X, y = from.Y, dx = (to.X - from.X) / math.max(1, S.W - 1), dy = (to.Y - from.Y) / math.max(1, S.H - 1) }
 end
 
 -- how far two views are apart
@@ -1071,13 +1070,14 @@ local taught = false -- the line with all keys was shown once by itself
 
 -- Merchants have ores for sale in the bazaar, and customers bring theirs to the counter of the shop. These pages know the ore whose
 -- card is open or that is being inspected, and in these variables what the mouse is on: the ore, or something that hangs on it.
+-- An open card is one with buttons, after a click. As long as the mouse only points at an ore, its card has none.
 local STALLS = {
   BP_BuyOreWorkPawn_C = { "Hit Actor" },
   BP_ReceptionTable_C = { "QuickPurchaseHoveredOre", "TraceTarget" }, -- the first one is empty with a tool in the hand
 }
-local function opened(pawn)
-  if pawn.OreInspecting == true and isOre(pawn.InspectedOre) then return pawn.InspectedOre end
-  if isOre(pawn.CurrentClickedOre) then return pawn.CurrentClickedOre end
+local function opened(pawn) -- the ore, and whether its card is open
+  if isOre(pawn.CurrentClickedOre) then return pawn.CurrentClickedOre, true end
+  if pawn.OreInspecting == true and isOre(pawn.InspectedOre) then return pawn.InspectedOre, false end
 end
 local function underMouse(pawn, names)
   for _, name in ipairs(names) do
@@ -1089,13 +1089,22 @@ local function underMouse(pawn, names)
   end
 end
 
-local function onBench(pawn)
-  local ore = pawn.CurrentVoxelWorldCtl
-  if isOre(ore) then return ore end
+-- the middle of an ore on the screen; the game puts the card beside it
+local function middle(pc, ore)
+  local at = ore:K2_GetActorLocation()
+  local p, ahead = onScreen(pc, { X = at.X, Y = at.Y, Z = at.Z })
+  return ahead and p or nil
+end
+
+local function onBench(pawn) -- the ore on the workbench, or wherever else there are tools, and whether its card is open
   local class = StaticFindObject(TOOLS)
   local tools = alive(class) and pawn:GetComponentByClass(class)
-  ore = alive(tools) and tools:GetTargetOre()
-  if isOre(ore) then return ore end
+  if not alive(tools) then tools = nil end
+  local info = tools and tools.OreInfoCard -- the tools know the card for longer than it is there
+  local open = alive(info) and info:IsInViewport()
+  if isOre(pawn.CurrentVoxelWorldCtl) then return pawn.CurrentVoxelWorldCtl, open end
+  local ore = tools and tools:GetTargetOre()
+  if isOre(ore) then return ore, open end
 end
 
 local function buildTip(pc)
@@ -1119,8 +1128,9 @@ end
 local function hideTip() remove(tip); tip = nil end
 
 -- Beside the mouse: the mark of the ore, and a line of text. stall: the game's own card about the ore stands there, to the right of
--- the ore or below it.
-local function drawTip(pc, now, m, s, stall)
+-- the ore or below it. at: the middle of the ore. The mouse is on its way to the buttons of the open card then, so the plate stays
+-- there, on the upper left, where the card never is.
+local function drawTip(pc, now, m, s, stall, at)
   if lost(tip) then hideTip() end
   if m or s then
     if not tip then buildTip(pc) end
@@ -1135,16 +1145,16 @@ local function drawTip(pc, now, m, s, stall)
   if s then set(tip, tip.words, s) end
   show(tip, tip.line, s)
   local lib = layouts()
-  local p, size, scale = lib:GetMousePositionOnViewport(pc), lib:GetViewportSize(pc), lib:GetViewportScale(pc)
+  local p, size, scale = at or lib:GetMousePositionOnViewport(pc), lib:GetViewportSize(pc), lib:GetViewportScale(pc)
   local wide, room = size.X / scale, s and width(s) * 14.7 + 40 or 0 -- the line with all keys can be long
   local left, up = p.X > wide * 0.75 or p.X > wide / 2 and p.X + room > wide, p.Y > size.Y / scale * 0.88 -- away from the edges
-  if stall then left, up = p.X > math.max(room, 180), p.Y > 90 end
+  if stall or at then left, up = p.X > math.max(room, 180), at or p.Y > 90 end
   if tip.left ~= left then
     tip.left = left
     for _, slot in ipairs(tip.slots) do slot:SetHorizontalAlignment(left and RIGHT or LEFT) end
   end
   tip.slot:SetAlignment({ X = left and 1 or 0, Y = up and 1 or 0 })
-  tip.slot:SetPosition({ X = p.X + (left and -14 or 20), Y = p.Y + (up and -14 or 20) })
+  tip.slot:SetPosition({ X = p.X + (left and -14 or 20), Y = up and math.max(p.Y - 14, 60) or p.Y + 20 })
 end
 
 local function allKeys()
@@ -1246,12 +1256,12 @@ end
 local function elsewhere(pc, pawn, now)
   local at = pawn:GetAddress()
   if here.at ~= at then here = { at = at, look = 0, where = className(pawn), till = 0, keysTill = 0, sayTill = 0 } end
-  local stall = STALLS[here.where]
-  if now >= here.look or #pressed > 0 then
-    here.look = now + 0.25
-    language()
-    local ore, before = nil, here.ore
-    if stall then ore = try("open card", opened, pawn) else ore = onBench(pawn) end
+  local stall, look, open = STALLS[here.where], now >= here.look or #pressed > 0, nil
+  if look then here.look = now + 0.25; language() end
+  if look or stall or tip then -- in every frame while the plate may be there: it must not go along with the mouse to an open card
+    local before, ore = here.ore, nil
+    ore, open = try("open card", stall and opened or onBench, pawn)
+    open = open and ore
     here.ore = ore and card(ore) or nil
     if ore and not (before and before.name == here.ore.name) then -- the work on it begins, or its card was opened: a reminder
       if markOf(here.ore) then here.till = now + 4 end
@@ -1271,8 +1281,8 @@ local function elsewhere(pc, pawn, now)
     end
   end
   local m = ore and (under or now < here.till) and markOf(ore) or nil
-  local s = now < here.sayTill and here.say or ore and now < here.keysTill and allKeys() or nil
-  drawTip(pc, now, m, s, stall)
+  local s = ore and (now < here.sayTill and here.say or now < here.keysTill and allKeys()) or nil
+  drawTip(pc, now, m, s, stall, open and (m or s) and try("place", middle, pc, open))
 end
 
 function M.tick()
