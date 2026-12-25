@@ -82,7 +82,7 @@ Puts a lock on the jewellery and faceted gems you want to keep, so that you do n
 
 ## Gramophone (Beta)
 
-**This is a beta, only tried a little in the real game so far. Back up your save first.** Tried there: the page, its records, your own mp3, m4a, wav and flac files, and turning it off again. Not yet: an auction, the gramophone in the shop, and the new buttons for the music app.
+**This is a beta, only tried a little in the real game so far. Back up your save first.** Tried there: the page, its records, your own mp3, m4a, wav and flac files, the gramophone in the shop, and turning it off again. Not yet: an auction and the new buttons for the music app.
 
 Choose the music in your shop. Press **M** anywhere in the shop, or click the gramophone on the cabinet by the wall between the Ore Workbench and the Gem Faceting Table.
 
@@ -137,7 +137,7 @@ To check that the mods work, open `Win64\ue4ss\UE4SS.log` and look for `[Storage
 - The mods never edit save files. They move ore the way you would by hand, and the game saves the result as usual.
 - **Subscribed to a lot of mods?** The game takes everything from the Workshop for a jewellery design and reports each mod in three lines. With a dozen mods there was no room left for the designs under Steam Workshop at the Jewellery Bench. Every mod here turns those lines into one number, such as "Mods: 12", and the designs are back. One of them is enough.
 - Not tested much yet: several storage rooms, making room for new ore, Ore Marks, Jewellery Lock and Gramophone, which are new.
-- Not tried in the game yet: the six new sort rules, designs in the list under Steam Workshop at the Jewellery Bench (only mods were subscribed), the Russian, Korean and Traditional Chinese texts, and labelling an ore in the market.
+- Not tried in the game yet: designs in the list under Steam Workshop at the Jewellery Bench (only mods were subscribed); with the six new sort rules, commission ore staying in front and a second storage room; Facet Planner working out only the changed ore again after a cut; labelling an ore in the market, and a label staying on an ore you buy; the Russian, Korean and Traditional Chinese texts. Sorting by quickening, corruption or impurity rate works, but the order was not compared with the numbers on the cards.
 - Making room has one gap: when you swap the ore on the workbench for another one while loose pieces lie around it, the game decides on its own what fits. Put the ore back into the storage first, then take the other one.
 - Language follows the game: English, Simplified and Traditional Chinese, Russian and Korean. Other languages fall back to English. To translate, copy the `en` part of `Scripts\texts.lua` in each mod and name it after the game's language code (`de`, `fr`, `ja` ...). Corrections are welcome too, please open an issue.
 - `SmartAutoSort-FacetPlanner-with-UE4SS.zip` contains [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) (MIT license, see `ue4ss\LICENSE`) unchanged, except that its example mods are switched off in `mods.txt`. That is the setup these mods were tested with.
@@ -244,7 +244,7 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 
 ### 留声机（Gramophone，测试版）
 
-**这是测试版，在真游戏里只简单试过。用之前先备份存档。** 试过的：面板、自带唱片、放自己的 mp3、m4a、wav 和 flac、关掉以后游戏的音乐回来。没试过的：拍卖会、店里那台留声机、新改的音乐软件按钮。
+**这是测试版，在真游戏里只简单试过。用之前先备份存档。** 试过的：面板、自带唱片、放自己的 mp3、m4a、wav 和 flac、店里那台留声机、关掉以后游戏的音乐回来。没试过的：拍卖会、新改的音乐软件按钮。
 
 店里放什么音乐，自己挑。在店里任何地方按 **M** 就能打开，点矿石加工台和宝石刻面台中间靠墙柜子上的那台也行。
 
@@ -299,7 +299,7 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 - mod 从不修改存档，只是像手动拖动一样移动矿石，结果由游戏照常存档。
 - **订阅的模组多？** 游戏把创意工坊里订阅的都当成饰品方案，每个模组报三行。订阅十几个，首饰工作台里「创意工坊」的饰品就被挤没了。这里的每个模组都会把这些提示缩成一个数，比如「模组 12 项」，饰品就能选了。装一个就行。
 - 测试还不多的情况：多个仓库房间、放不下时自动腾位，还有刚做好的矿石标记、首饰上锁和留声机。
-- 还没在游戏里试过的：六种新的排序规则，「创意工坊」的列表里有饰品的时候（试的时候只订阅了模组），俄语、韩语和繁体中文的界面，还有在集市上贴标签。
+- 还没在游戏里试过的：「创意工坊」的列表里有饰品的时候（试的时候只订阅了模组）；用六种新规则时，委托要的矿石排在最前，还有第二个仓库；刻面估价切完一块矿石后只重新算那一块；在集市上贴标签，还有买回来以后标签还在；俄语、韩语和繁体中文的界面。按活化率、腐化率、杂质率能排，但没有和卡片上的数字逐块对过。
 - 自动腾位有一个例外：工作台上的矿石旁边还有切下来的小块时，如果直接换另一块矿石，放不放得下由游戏自己决定。先把工作台上的矿石放回仓库，再拿另一块就行。
 - 界面语言跟随游戏，支持英文、简体中文、繁体中文、俄语和韩语，其他语言显示英文。想翻译的话，复制每个 mod 里 `Scripts\texts.lua` 的 `en` 部分，改成游戏的语言代码（`de`、`fr`、`ja` 等）再翻译即可。发现译得不对，也欢迎开 issue 告诉我。
 - `SmartAutoSort-FacetPlanner-with-UE4SS.zip` 里有原样的 [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)（MIT 许可，见 `ue4ss\LICENSE`），只是在 `mods.txt` 里关掉了它自带的示例 mod，这也是测试时用的设置。
