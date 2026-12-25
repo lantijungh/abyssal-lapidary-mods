@@ -1,10 +1,12 @@
-Gramophone (Beta)   v0.10.0   Lanti
+Gramophone (Beta)   v0.11.0   Lanti
 Beta: only tried a little in the real game so far. Back up your save first, the manager has a button for it: "Back up saves".
 
 You choose the music in your shop.
 
 M             opens the gramophone and closes it again
 
+- There is one in the shop, too, on the cabinet by the wall between the Ore Workbench and the Gem Faceting Table. Click
+  it to open it.
 - Records: calm music for cutting stones. Click a record to play it, click it again to pause.
 - Game music: 18 pieces of the game itself.
 - My music: click "Open folder", put your songs in there and click "Look again". mp3, m4a, wma, wav and flac all work,
