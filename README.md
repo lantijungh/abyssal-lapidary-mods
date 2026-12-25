@@ -81,14 +81,14 @@ Puts a lock on the jewellery and faceted gems you want to keep, so that you do n
 
 ## Gramophone (Beta)
 
-**This is a beta, only tried a little in the real game so far. Back up your save first.** Tried there: the page, its records, your own mp3, m4a, wav and flac files, and turning it off again. Not yet: an auction, and the music app.
+**This is a beta, only tried a little in the real game so far. Back up your save first.** Tried there: the page, its records, your own mp3, m4a, wav and flac files, and turning it off again. Not yet: an auction, the gramophone in the shop, and the new buttons for the music app.
 
 Choose the music in your shop. Press **M** anywhere in the shop, or click the gramophone on the cabinet by the wall between the Ore Workbench and the Gem Faceting Table.
 
 - **Records:** calm music for cutting stones, from Bach to Chopin, played by real musicians and free to share. `music\credits.txt` names the musicians and the licenses.
 - **Game music:** 18 pieces of the game itself, whenever you like and without the two minutes of silence between them.
 - **My music:** your own files, mp3, m4a, wma, wav or flac. The page has a button that opens the folder. It is `MyMusic` in the game's folder, so updating or removing the mod leaves your songs alone.
-- **Music app:** the gramophone shows what your music app is playing, for example Spotify, NetEase Cloud Music or QQ Music. You can pause it and change the song from the shop. NetEase Cloud Music needs SMTC switched on in its settings. With an app that Windows knows nothing about, the shop at least goes quiet for it.
+- **Music app:** the gramophone shows what your music app is playing, for example Spotify, NetEase Cloud Music or QQ Music. The buttons on the left of that page pause it and change the song. NetEase Cloud Music shows up once SMTC is switched on in its settings. With an app that does not show up, the buttons work like the media keys on a keyboard. If the wrong app is shown, click **Another app**.
 - **At an auction and in the story** the gramophone stops, and the game plays its own music. Back in the shop it goes on.
 - To use another key, change `key_music=M` in `options.txt` in the mod's folder. The volume and your last record are kept in `%LOCALAPPDATA%\GCMC\Saved\Gramophone.txt`, not in your save.
 
@@ -241,14 +241,14 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 
 ### 留声机（Gramophone，测试版）
 
-**这是测试版，在真游戏里只简单试过。用之前先备份存档。** 试过的：面板、自带唱片、放自己的 mp3、m4a、wav 和 flac、关掉以后游戏的音乐回来。没试过的：拍卖会、接音乐软件。
+**这是测试版，在真游戏里只简单试过。用之前先备份存档。** 试过的：面板、自带唱片、放自己的 mp3、m4a、wav 和 flac、关掉以后游戏的音乐回来。没试过的：拍卖会、店里那台留声机、新改的音乐软件按钮。
 
 店里放什么音乐，自己挑。在店里任何地方按 **M** 就能打开，点矿石加工台和宝石刻面台中间靠墙柜子上的那台也行。
 
 - **自带唱片：** 适合切石头时听的轻音乐，有巴赫、肖邦、格里格，都是真人演奏的，可以自由分享。谁演奏的、什么授权，写在 `music\credits.txt` 里。
 - **游戏里的：** 游戏自己的 18 首曲子，想听哪首放哪首，中间也不会再停两分钟。
 - **我的音乐：** 放你自己的歌，mp3、m4a、wma、wav、flac 都行。面板上有按钮直接打开文件夹。它是游戏目录里的 `MyMusic`，更新或卸载 mod 都不会动你的歌。
-- **音乐软件：** 网易云音乐、QQ音乐、酷狗、Spotify 这些正在放什么，留声机上看得到，暂停和换歌也能在店里按。网易云音乐要先在它的设置里打开“开启SMTC”。Windows 认不出的软件，也能让店里先安静下来，歌自己放。
+- **音乐软件：** 网易云音乐、QQ音乐、酷狗、Spotify 这些正在放什么，留声机上看得到，暂停和换歌按这一页左边的按钮。网易云音乐要在设置里打开“开启SMTC”才会显示。没显示出来的软件也能按，和键盘上的多媒体键一样。认错了软件，点“换一个软件”。
 - **拍卖会和剧情里**留声机会停下，让游戏放自己的音乐，回到店里接着放。
 - 想换键，就改 mod 文件夹里 `options.txt` 的 `key_music=M`。音量和上次放的唱片存在 `%LOCALAPPDATA%\GCMC\Saved\Gramophone.txt`，不写进存档。
 
