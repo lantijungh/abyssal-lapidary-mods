@@ -1,6 +1,7 @@
 -- Gramophone for Abyssal Lapidary (GCMC, UE 5.7), needs UE4SS v4.
 -- Plays what the player likes in the workshop, and the game's own music keeps quiet meanwhile.
 --   M                the shelf with all records, everywhere in the workshop. Another key: key_music in options.txt
+--   the gramophone   on a cabinet in the workshop: a click opens the same shelf, and its record turns while there is music
 --   records          the ones that come with this mod, the game's own, and every song in the folder MyMusic
 --   music app        what the player's own music app plays, with pause, next and previous; the workshop only keeps quiet
 -- At an auction and in the story the game's own music comes back by itself. Nothing in the save changes: what was played last
@@ -32,6 +33,7 @@ local FRAME = "/Game/AGCMC/UIMisc/WBPs/WBP_GCMCBorder.WBP_GCMCBorder_C"
 local FONTS = "/Game/AGCMC/UIMisc/Fonts/SourceHanSerifSC-"
 local MUSIC_CLASS = "/Game/AGCMC/Audio/SoundClass/SC_Music.SC_Music" -- what the music slider in the game's settings is for
 local GAME_MUSIC = "/Game/AGCMC/Audio/SoundWave/Music/"
+local THING = "/Game/AGCMC/THESHOP/MiscInteractives/BP_GCMCInteractive.BP_GCMCInteractive_C" -- what can be clicked, as the radio
 local CASE = "Gramophone" -- the game counts by name who needs the mouse pointer
 
 local function log(fmt, ...)
@@ -1141,6 +1143,97 @@ local function drawToast(now)
 end
 announce = function(r) if not P then say("♪ " .. title(r)) end end
 
+---------------------------------------------------------------- the gramophone in the workshop
+
+-- The house has one, but it stands in the guests' hall, where the player cannot go. So another one of that make is put on the
+-- empty cabinet by the wall, between the Ore Workbench and the Gem Faceting Table. It is a thing of the kind that can be
+-- clicked, with the gramophone for its body, and the game itself shows the name and the frame around it. The record belongs to
+-- that body and cannot turn, so a second one lies on it.
+local CABINET = "/Game/AGCMC/Maps/Map_SL_1f.Map_SL_1f:PersistentLevel.StaticMeshActor_260"
+local CABINET_MESH, BODY = "SM_ConsoleTable_Large", "/Game/AbandonedBar/Meshes/SM_Prop_Recordplayer.SM_Prop_Recordplayer"
+local SPOT = { x = -41.1, y = -21.8, z = 95.5, yaw = 3, size = 0.82 } -- on it, measured from the cabinet's own place
+local DISC = { x = 0, y = 5.10, z = 22.22, r = 14.42, corners = 48 } -- the second record, in the units of the body
+local C -- what we have put there
+local cabinetLook = 0 -- when to look for the cabinet again
+local asked = false -- the player has clicked it
+
+local function buildDisc(actor, material)
+  -- first the question if the engine gets lists of points from here as they are
+  local mean = find("/Script/Engine.Default__KismetMathLibrary"):GetVectorArrayAverage({ { X = 1, Y = 2, Z = 3 }, { X = 3, Y = 4, Z = 9 } })
+  if mean.X ~= 2 or mean.Y ~= 3 or mean.Z ~= 6 then error("lists of points do not arrive", 0) end
+  local points, faces, normals, places, sides = {}, {}, {}, {}, {}
+  for k = 0, DISC.corners do -- 0: the middle
+    local a = k * 2 * math.pi / DISC.corners
+    local x, y = k > 0 and DISC.r * math.cos(a) or 0, k > 0 and DISC.r * math.sin(a) or 0
+    points[k + 1], normals[k + 1] = { X = x, Y = y, Z = 0 }, { X = 0, Y = 0, Z = 1 }
+    places[k + 1] = { X = 0.399647 - 0.006867 * y, Y = 0.683952 + 0.006865 * x } -- where that is in the picture of the gramophone
+    sides[k + 1] = { TangentX = { X = 0, Y = -1, Z = 0 }, bFlipTangentY = false }
+    if k > 0 then for _, p in ipairs({ 0, k % DISC.corners + 1, k }) do faces[#faces + 1] = p end end
+  end
+  local disc = component(actor, "/Script/ProceduralMeshComponent.ProceduralMeshComponent")
+  disc:CreateMeshSection(0, points, faces, normals, places, {}, sides, false)
+  disc:SetMaterial(0, material)
+  disc:SetCollisionEnabled(0)
+  disc:SetCastShadow(false)
+  disc:K2_SetRelativeLocation({ X = DISC.x, Y = DISC.y, Z = DISC.z }, false, {}, true)
+  local motor = component(actor, "/Script/Engine.RotatingMovementComponent", function(m) m.RotationRate = { Pitch = 0, Yaw = 0, Roll = 0 } end)
+  motor:SetUpdatedComponent(disc)
+  C.motor, C.turn = motor, 0
+end
+
+local listening -- the function that tells about clicks, by its address: the game may load it anew with every level
+local function furnish(cabinet)
+  local lib, class, shape = find("/Script/Engine.Default__GameplayStatics"), fetch(THING), fetch(BODY)
+  local click = find(THING .. ":Interact"):GetAddress()
+  if listening ~= click then
+    RegisterHook(THING .. ":Interact", function(Self) if C and Self:get():GetAddress() == C.at then asked = true end end)
+    listening = click
+  end
+  local at, yaw = cabinet:K2_GetActorLocation(), cabinet:K2_GetActorRotation().Yaw
+  local cos, sin = math.cos(math.rad(yaw)), math.sin(math.rad(yaw))
+  local place = { X = at.X + SPOT.x * cos - SPOT.y * sin, Y = at.Y + SPOT.x * sin + SPOT.y * cos, Z = at.Z + SPOT.z }
+  local where = { Rotation = HERE.Rotation, Translation = place, Scale3D = { X = SPOT.size, Y = SPOT.size, Z = SPOT.size } }
+  local a = lib:BeginDeferredActorSpawnFromClass(pc, class, where, 1, nil, 0)
+  if not alive(a) then error("nothing can be put there", 0) end
+  a["Interact Text"] = FText(T.name)
+  a["Interact Text Relative Location"] = { X = 0, Y = 0, Z = 40 }
+  lib:FinishSpawningActor(a, where, 0)
+  C.actor, C.at = a, a:GetAddress()
+  a:K2_SetActorLocationAndRotation(place, { Pitch = 0, Yaw = yaw + SPOT.yaw, Roll = 0 }, false, {}, true)
+  local body, material = a["Button base"], shape:GetMaterial(0) -- so far that is a cube which nobody sees
+  body:SetStaticMesh(shape)
+  body:SetMaterial(0, material)
+  body:SetCastShadow(true)
+  body:SetVisibility(true, false)
+  body:SetHiddenInGame(false, false)
+  a:SetActorHiddenInGame(false)
+  local is = a:K2_GetActorLocation()
+  log("a gramophone stands in the workshop and can be clicked: at %.0f %.0f %.0f, turned %.0f, size %.2f, visible %s",
+    is.X, is.Y, is.Z, a:K2_GetActorRotation().Yaw, a:GetActorScale3D().X, tostring(body:IsVisible()))
+  return material
+end
+
+local function workshop(now)
+  if not C and now >= cabinetLook then
+    cabinetLook = now + 0.5
+    local cabinet = StaticFindObject(CABINET) -- comes and goes with that part of the house
+    local at = alive(cabinet) and cabinet:K2_GetActorLocation()
+    if at and (at.X ~= 0 or at.Y ~= 0) then -- as long as that part is only being loaded, everything in it is at 0, 0, 0
+      C = {} -- one try is enough
+      local body = className(cabinet) == "StaticMeshActor" and cabinet.StaticMeshComponent
+      local mesh = alive(body) and body.StaticMesh
+      if alive(mesh) and mesh:GetFName():ToString() == CABINET_MESH then
+        local material = careful("stand", furnish, cabinet)
+        if material then careful("disc", buildDisc, C.actor, material) end
+      else log("no gramophone in the workshop: this version of the game has something else where its cabinet was") end
+    end
+  end
+  if C and C.motor and C.turn ~= turn then
+    C.turn = turn
+    C.motor.RotationRate = { Pitch = 0, Yaw = turn, Roll = 0 }
+  end
+end
+
 ---------------------------------------------------------------- every frame
 
 -- is the player writing something, for example in the search box of the storage's filter?
@@ -1182,6 +1275,7 @@ function M.tick()
       fill()
       D.now = D.now and record(D.shelf, D.now.id) or D.now
       closePage()
+      if C and C.actor then C.actor["Interact Text"] = FText(T.name) end
     end
     if not kept.used and not hinted and now - arrived > 8 and ours(now) then hinted = true; say(T.hint:format(hotkey), 12) end
   end
@@ -1189,11 +1283,13 @@ function M.tick()
   if D.on and D.shelf == "app" or P and P.shelf == "app" then ask(now) end
   local goal = turning() and SPEED or 0
   if turn ~= goal then turn = goal > turn and math.min(goal, turn + 220 * dt) or math.max(goal, turn - 160 * dt) end
+  workshop(now)
   local here = ours(now)
-  if pressed then
-    if P then closePage()
-    elseif here and alive(pc.Pawn) and not try("typing", typing) then openPage() end
-    pressed = false
+  if asked then log("the gramophone in the workshop was clicked") end
+  if pressed or asked then
+    if P then if pressed then closePage() end
+    elseif here and alive(pc.Pawn) and (asked or not try("typing", typing)) then openPage() end
+    pressed, asked = false, false
   end
   if escaped and now - escaped > 0.1 then escaped = nil; closePage() end -- by now the game has had its turn with the key
   if P and not here then closePage() end
@@ -1202,7 +1298,7 @@ function M.tick()
   if unsaved and now - unsaved > 1 then saveKept() end
 end
 
-function M.state() return { page = P, toast = B, scene = scene, hushed = hushed, turn = turn } end
+function M.state() return { page = P, toast = B, stand = C, scene = scene, hushed = hushed, turn = turn } end
 
 ---------------------------------------------------------------- start
 
@@ -1231,8 +1327,8 @@ do
 end
 RegisterLoadMapPreHook(function() -- everything from the old level is gone
   if D.now and D.now.app then pcall(halt, true, 0) end
-  pc, mgr, scene, player, voice, wave, P, B, toast = nil, nil, nil, nil, nil, nil, nil, nil, nil
-  hushed, turn, pressed, escaped = false, 0, false, nil
+  pc, mgr, scene, player, voice, wave, P, B, C, toast = nil, nil, nil, nil, nil, nil, nil, nil, nil, nil
+  hushed, turn, cabinetLook, asked, pressed, escaped = false, 0, 0, false, false, nil
   D.now, D.next, D.halted, D.started, D.level, D.fails, D.on = nil, nil, false, false, 0, 0, kept.on
 end)
 local failures = 0
@@ -1242,7 +1338,7 @@ LoopInGameThreadWithDelay(1, function()
   if ok then return end
   failures = failures + 1
   log("ERROR %s", tostring(err))
-  pressed = false
+  pressed, asked = false, false
   pcall(closePage)
   look = os.clock() + 5
   if failures < 3 then return end
