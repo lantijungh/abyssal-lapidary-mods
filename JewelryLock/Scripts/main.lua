@@ -486,5 +486,6 @@ LoopInGameThreadWithDelay(1, function()
   P, look = nil, os.clock() + 5
   if failures >= 3 then log("off after 3 errors until the next start of the game; nothing is locked now, the file keeps what you locked") end
 end)
+dofile(ROOT .. "Scripts/workshop.lua")("JewelryLock", log) -- a small thing that all of our mods do, see there
 log("ready, key %s, %d pieces set by hand, file: %s", hotkey, known, file or PLACES[1])
 return M

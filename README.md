@@ -97,7 +97,7 @@ The music app needs a small library, `link\link.dll`. It asks Windows what is pl
 
 ## Auto-Sort Animation (SortAnimation)
 
-For players who want to keep the game's own Auto-Sort. It changes one thing: the ore slides to its new place instead of jumping there. The result is the same as without the mod, and there are no new buttons and no keys. To make it faster or slower, change `seconds` in `options.txt` in the mod's folder.
+For players who want to keep the game's own Auto-Sort. It changes one thing about it: the ore slides to its new place instead of jumping there. The result is the same as without the mod, and there are no new buttons and no keys. To make it faster or slower, change `seconds` in `options.txt` in the mod's folder.
 
 **Together with Much better smart auto-sort:** one of the two is enough, because Much better smart auto-sort has this animation built in. If you install both, they do not conflict and nothing slides twice. While Much better smart auto-sort is switched on it plays the animation, and Auto-Sort Animation does nothing. This works with every version of Much better smart auto-sort.
 
@@ -135,8 +135,9 @@ To check that the mods work, open `Win64\ue4ss\UE4SS.log` and look for `[Storage
 
 - Tested on game version 1.0.7 (Steam build 27480323) with UE4SS v4.0.0, by one player. A game update can break it; if the game misbehaves, remove the mods first.
 - The mods never edit save files. They move ore the way you would by hand, and the game saves the result as usual.
+- **Subscribed to a lot of mods?** The game takes everything from the Workshop for a jewellery design and reports each mod in three lines. With a dozen mods there was no room left for the designs under Steam Workshop at the Jewellery Bench. Every mod here turns those lines into one number, such as "Mods: 12", and the designs are back. One of them is enough.
 - Not tested much yet: several storage rooms, making room for new ore, Ore Marks, Jewellery Lock and Gramophone, which are new.
-- Not tried in the game yet: the six new sort rules, the new, faster way Facet Planner works out its prices, the Russian, Korean and Traditional Chinese texts, and labelling an ore in the market.
+- Not tried in the game yet: the six new sort rules, designs in the list under Steam Workshop at the Jewellery Bench (only mods were subscribed), the Russian, Korean and Traditional Chinese texts, and labelling an ore in the market.
 - Making room has one gap: when you swap the ore on the workbench for another one while loose pieces lie around it, the game decides on its own what fits. Put the ore back into the storage first, then take the other one.
 - Language follows the game: English, Simplified and Traditional Chinese, Russian and Korean. Other languages fall back to English. To translate, copy the `en` part of `Scripts\texts.lua` in each mod and name it after the game's language code (`de`, `fr`, `ja` ...). Corrections are welcome too, please open an issue.
 - `SmartAutoSort-FacetPlanner-with-UE4SS.zip` contains [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) (MIT license, see `ue4ss\LICENSE`) unchanged, except that its example mods are switched off in `mods.txt`. That is the setup these mods were tested with.
@@ -258,7 +259,7 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 
 ### 整理动画（SortAnimation）
 
-适合想继续用原版“自动整理”的玩家。它只改一处：矿石会滑到新位置，不再一下子跳过去。整理结果和不装模组时一样，没有新按钮，也没有按键。想快一点或慢一点，改模组文件夹里 `options.txt` 的 `seconds`。
+适合想继续用原版“自动整理”的玩家。整理只改一处：矿石会滑到新位置，不再一下子跳过去。整理结果和不装模组时一样，没有新按钮，也没有按键。想快一点或慢一点，改模组文件夹里 `options.txt` 的 `seconds`。
 
 **和“更好的整理”一起装：** 装一个就够了，“更好的整理”自带这个动画。两个都装也不会冲突，矿石不会滑两次：“更好的整理”开着时由它来放动画，“整理动画”什么都不做。“更好的整理”的每个版本都适用。
 
@@ -296,8 +297,9 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 
 - 只由一位玩家在游戏 1.0.7 版（Steam build 27480323）和 UE4SS v4.0.0 上测试过。游戏更新后可能失效；游戏出问题时请先移除 mod。
 - mod 从不修改存档，只是像手动拖动一样移动矿石，结果由游戏照常存档。
+- **订阅的模组多？** 游戏把创意工坊里订阅的都当成饰品方案，每个模组报三行。订阅十几个，首饰工作台里「创意工坊」的饰品就被挤没了。这里的每个模组都会把这些提示缩成一个数，比如「模组 12 项」，饰品就能选了。装一个就行。
 - 测试还不多的情况：多个仓库房间、放不下时自动腾位，还有刚做好的矿石标记、首饰上锁和留声机。
-- 还没在游戏里试过的：六种新的排序规则，刻面估价新的、更快的算法，俄语、韩语和繁体中文的界面，还有在集市上贴标签。
+- 还没在游戏里试过的：六种新的排序规则，「创意工坊」的列表里有饰品的时候（试的时候只订阅了模组），俄语、韩语和繁体中文的界面，还有在集市上贴标签。
 - 自动腾位有一个例外：工作台上的矿石旁边还有切下来的小块时，如果直接换另一块矿石，放不放得下由游戏自己决定。先把工作台上的矿石放回仓库，再拿另一块就行。
 - 界面语言跟随游戏，支持英文、简体中文、繁体中文、俄语和韩语，其他语言显示英文。想翻译的话，复制每个 mod 里 `Scripts\texts.lua` 的 `en` 部分，改成游戏的语言代码（`de`、`fr`、`ja` 等）再翻译即可。发现译得不对，也欢迎开 issue 告诉我。
 - `SmartAutoSort-FacetPlanner-with-UE4SS.zip` 里有原样的 [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)（MIT 许可，见 `ue4ss\LICENSE`），只是在 `mods.txt` 里关掉了它自带的示例 mod，这也是测试时用的设置。

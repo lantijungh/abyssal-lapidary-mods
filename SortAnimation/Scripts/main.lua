@@ -239,4 +239,5 @@ LoopInGameThreadWithDelay(1, function()
   at, seen, glide, nextLook = nil, nil, nil, os.clock() + 5
   if failures >= 3 then log("no more animations after 3 errors; the game's Auto-Sort works as usual") end
 end)
+dofile(ROOT .. "Scripts/workshop.lua")("SortAnimation", log) -- a small thing that all of our mods do, see there
 log("ready")

@@ -1385,5 +1385,6 @@ LoopInGameThreadWithDelay(1, function()
   if sure then pcall(survived) end
   log("off after 3 errors until the next start of the game")
 end)
+dofile(DIR .. "Scripts/workshop.lua")("Gramophone", log) -- a small thing that all of our mods do, see there
 log("ready, version %s, the key is %s, last time: %s %s, %s", VERSION, hotkey, kept.shelf, kept.track, kept.on and "on" or "off")
 return M

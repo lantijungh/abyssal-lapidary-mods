@@ -1367,5 +1367,6 @@ LoopInGameThreadWithDelay(1, function()
   look = os.clock() + 5
   if failures >= 3 then log("off after 3 errors until the next start of the game; the marks are safe in the file") end
 end)
+dofile(ROOT .. "Scripts/workshop.lua")("OreMarks", log) -- a small thing that all of our mods do, see there
 log("ready, %d marked ores known, file: %s", known, file or PLACES[1])
 return M

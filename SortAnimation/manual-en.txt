@@ -1,4 +1,4 @@
-Auto-Sort Animation   v1.0.2   Lanti
+Auto-Sort Animation   v1.0.3   Lanti
 
 Click the game's own Auto-Sort button in the storage: the ore slides to its new place instead of jumping there.
 
@@ -8,3 +8,5 @@ Click the game's own Auto-Sort button in the storage: the ore slides to its new 
 - Together with Much better smart auto-sort: they do not conflict, and nothing slides twice. Much better smart auto-sort
   has the same animation built in. While it is switched on it plays the animation, and this mod does nothing. Switch it
   off or uninstall it, and this mod takes over. So one of the two is enough.
+- Also, however many mods you have subscribed to, the game's messages about them no longer hide the designs under Steam
+  Workshop at the Jewellery Bench.

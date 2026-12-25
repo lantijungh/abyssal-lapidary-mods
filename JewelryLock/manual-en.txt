@@ -1,4 +1,4 @@
-Jewellery Lock (Beta)   v0.9.2   Lanti
+Jewellery Lock (Beta)   v0.9.3   Lanti
 Beta: only tried a little in the real game so far. Back up your save first, the manager has a button for it: "Back up saves".
 
 Puts a lock on the jewellery you want to wear yourself, so that you do not sell it or hand it in by accident. With a
@@ -19,3 +19,5 @@ X                Point at a line of the list and press X: the same
   restart the game. The file is there after the first start, updates of the mod do not touch it. Typing into a text field
   does not count as the key.
 - What you lock and unlock yourself is kept in %LOCALAPPDATA%\GCMC\Saved\JewelryLock.txt. It never edits save files.
+- However many mods you have subscribed to, the game's messages about them no longer hide the designs under Steam Workshop
+  at the Jewellery Bench.

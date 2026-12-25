@@ -1,4 +1,4 @@
-Much better smart auto-sort   v1.5.0   Lanti
+Much better smart auto-sort   v1.5.1   Lanti
 
 F7                  Sort the storage, press again to reverse the order. The game's own Auto-Sort button does the same
 Ctrl+F7 / Ctrl+Z    Undo sorting
@@ -21,3 +21,5 @@ Ctrl+Y              Redo
   shortcut with Ctrl changes with it.
 - While you type in a text field, Ctrl+Z, Ctrl+Y and a letter chosen as the hotkey do nothing. F1 to F12 always work.
 - It never edits save files. It moves ore the way you would by hand.
+- However many mods you have subscribed to, the game's messages about them no longer hide the designs under Steam Workshop
+  at the Jewellery Bench.

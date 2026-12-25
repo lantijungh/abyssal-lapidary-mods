@@ -1,4 +1,4 @@
-Gramophone (Beta)   v0.11.0   Lanti
+Gramophone (Beta)   v0.11.1   Lanti
 Beta: only tried a little in the real game so far. Back up your save first, the manager has a button for it: "Back up saves".
 
 You choose the music in your shop.
@@ -22,3 +22,5 @@ M             opens the gramophone and closes it again
   the first start.
 - Who plays the records, and their licenses: music\credits.txt.
 - The volume and your last record are kept in %LOCALAPPDATA%\GCMC\Saved\Gramophone.txt. It never edits save files.
+- However many mods you have subscribed to, the game's messages about them no longer hide the designs under Steam Workshop
+  at the Jewellery Bench.

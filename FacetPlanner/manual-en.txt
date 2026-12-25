@@ -1,4 +1,4 @@
-Facet Planner   v1.4.0   Lanti
+Facet Planner   v1.4.1   Lanti
 
 F8         Show or hide Facet Planner
 Ctrl+F8    Switch between your commissions and plain selling
@@ -14,3 +14,5 @@ Ctrl+F8    Switch between your commissions and plain selling
   and restart the game. The shortcut with Ctrl changes with it. A letter does nothing while you type in a text field. The file is there after the first start, and an update
   does not change it.
 - Prices are the game's own estimate for a cut with a score of 100. Your actual score changes the final price.
+- However many mods you have subscribed to, the game's messages about them no longer hide the designs under Steam Workshop
+  at the Jewellery Bench.

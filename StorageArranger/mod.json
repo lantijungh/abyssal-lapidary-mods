@@ -5,7 +5,7 @@
   "title_zh-Hant": "更好的整理",
   "title_ru": "Улучшенная автосортировка",
   "title_ko": "더 나은 자동 정리",
-  "version": "1.5.0",
+  "version": "1.5.1",
   "author": "Lanti",
   "description": "自动整理带动画，能撤销重做，放不下时自动腾位",
   "description_en": "Tidy sorting with animation, makes room for new ore",

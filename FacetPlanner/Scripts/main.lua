@@ -1507,6 +1507,7 @@ if not FACET_PLANNER_LIBRARY then
   RegisterKeyBind(Key[hotkey], { ModifierKey.CONTROL }, onKey(function() M.nextRequest(1) end))
   RegisterLoadMapPreHook(function() table_, pc_, S, undo = nil, nil, nil, nil; pcall(putAway) end) -- everything from the old level is gone
   LoopInGameThreadWithDelay(1, function() safe(M.tick) end) -- every frame, so that the prices stay on their ores
+  dofile(ROOT .. "Scripts/workshop.lua")("FacetPlanner", log) -- a small thing that all of our mods do, see there
   log("ready")
 end
 return M

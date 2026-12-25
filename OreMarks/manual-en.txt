@@ -1,4 +1,4 @@
-Ore Marks   v1.1.5   Lanti
+Ore Marks   v1.1.6   Lanti
 
 You bought an ore with a plan in mind. Put a label on it, and you still know the plan when it lies in the storage.
 
@@ -19,3 +19,5 @@ Right click   on an ore in the storage: a menu with all labels. Click one to put
   change them there, too. That counts from the next start.
 - The labels of your ores are kept in %LOCALAPPDATA%\GCMC\Saved\OreMarks.txt. It never edits save files. Delete that file
   to remove all labels.
+- However many mods you have subscribed to, the game's messages about them no longer hide the designs under Steam Workshop
+  at the Jewellery Bench.

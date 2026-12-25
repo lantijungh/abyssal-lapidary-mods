@@ -1498,6 +1498,7 @@ if not STORAGE_ARRANGER_NO_KEYS then
     ours(false)
     log("the buttons on the storage page are off after 3 errors, the game's own Auto-Sort is back; %s and making room still work", hotkey)
   end)
+  dofile(ROOT .. "Scripts/workshop.lua")("StorageArranger", log) -- a small thing that all of our mods do, see there
   log("ready")
 end
 return M
