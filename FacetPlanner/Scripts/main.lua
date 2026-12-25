@@ -8,13 +8,15 @@
 --   picking an ore      starts with its best cut already chosen
 --   F8                  show / hide            Ctrl+F8   next request            (another key: key_prices in options.txt)
 -- Prices are the game's own estimate for a 100 point cut, plus your sale bonus. Nothing in the save changes.
+-- What takes long is worked out by the game's background threads and kept, see "what a cut leaves of an ore".
 -- The words are in texts.lua and follow the game's language.
 
 local CONFIG = {
   Rows = 10,         -- ores per list page
   WindowCuts = 5,    -- cuts listed in the ore's window
   Preselect = true,  -- choose the best cut for you when you pick an ore
-  FrameMs = 2,       -- time per frame for working out prices; one ore and cut (about 3 ms) is always done
+  FrameMs = 5,       -- time per frame for working out prices; one step is always done
+  AtOnce = 80, Ores = 8, -- the background gets cuts of the next ore while it has fewer than this, and never of more ores at a time
   Width = 196, Top = 140, -- the list: it sits in the empty right margin
 }
 local ROOT = debug.getinfo(1, "S").source:gsub("^@", ""):match("^(.*[\\/])[Ss]cripts[\\/]")
@@ -187,8 +189,12 @@ local function ownedCuts()
     for i = 1, #list do
       local m = list[i][ITEM_ASSET]
       if alive(m) and m:GetClass():GetFName():ToString() == "BPPDA_Item_FacetMethod_C" then
-        local cut = { asset = m, name = m.Name:ToString(), tier = m.Tier, shape = "" }
-        m.DefaultDetails:ForEach(function(a, b) if a:get():ToString() == "FacetShape" then cut.shape = b:get():ToString() end end)
+        local cut = { asset = m, key = (m:GetFName():ToString():gsub("^FacetMethod_", "")), mesh = m.FacetReferenceMesh, inBox = m.Obsolete_VolumeRatioInBound,
+          name = m.Name:ToString(), tier = m.Tier, shape = "", bonus = 0 }
+        m.DefaultDetails:ForEach(function(a, b)
+          local k = a:get():ToString()
+          if k == "FacetShape" then cut.shape = b:get():ToString() elseif k == "SellPriceAddendFactor" then cut.bonus = tonumber(b:get():ToString()) or 0 end
+        end)
         cut.short = brief(cut.name)
         if not T.wholeCut then cut.name = plain(cut.name) end
         cuts[#cuts + 1] = cut
@@ -198,13 +204,22 @@ local function ownedCuts()
   return cuts
 end
 
--- every ore in this room, by id
-local function actors(st)
-  local out, ores = {}, {}
+-- every ore in this room: as the game lists them, one of that list, and all by id
+local function placed(st)
+  local out = {}
   st:GetPlacedOreActors(find(ORE_CLASS), out, false)
-  for _, ore in ipairs(out.OutActors or out) do
-    if type(ore) == "userdata" and ore.get then ore = ore:get() end
-    if alive(ore) then ores[guid(ore.Guid)] = ore end
+  return out.OutActors or out
+end
+local function listed(list, k)
+  local ore = list[k]
+  if type(ore) == "userdata" and ore.get then ore = ore:get() end
+  if alive(ore) then return ore end
+end
+local function actors(st)
+  local list, ores = placed(st), {}
+  for k = 1, #list do
+    local ore = listed(list, k)
+    if ore then ores[guid(ore.Guid)] = ore end
   end
   return ores
 end
@@ -219,21 +234,28 @@ local function describe(t, ore)
   local c = lib:GetMineralQualityColor(q, t)
   c = c.SpecifiedColor or c
   return { mineral = index.MineralIndex, quality = q, name = T.withQuality and grade ~= "" and grade .. " " .. label or label,
-    color = { R = c.R, G = c.G, B = c.B, A = 1 }, value = {}, fits = {} }
+    color = { R = c.R, G = c.G, B = c.B, A = 1 }, value = {} }
 end
 
--- the game's sort estimate for one ore and one cut; the table's own ore is swapped in and put back at once
-local function estimate(t, ore, cut)
-  local before, power, price, valid, weight = t[ORE], {}, {}, {}, 0
-  local had = alive(before)
-  t[ORE] = ore
-  local ok, err = pcall(function()
+-- runs fn while the table holds these things instead of its own, which it gets back at once; false: nothing
+local function with(t, things, fn)
+  local own = {}
+  for k in pairs(things) do local o = t[k]; own[k] = alive(o) and o end
+  local function place(what) for k, o in pairs(what) do if o then t[k] = o else t[k] = nil end end end
+  local ok, res = pcall(function() place(things); return fn() end)
+  place(own)
+  if not ok then error(res, 0) end
+  return res
+end
+
+-- the game's sort estimate for one cut of an ore; things: what the table needs for that, at least the ore
+local function estimate(t, things, cut)
+  return with(t, things, function()
+    local power, price, valid, weight = {}, {}, {}, 0
     t:ComputeFacetSortEstimate(cut.asset, power, price, valid)
     if valid.Valid and alive(t.EstimateStone) then weight = t:GetEstimateWeight(cut.asset, t.EstimateStone) end
+    return { price = valid.Valid and price.Price or 0, weight = weight }
   end)
-  if had then t[ORE] = before else t[ORE] = nil end
-  if not ok then error(err, 0) end
-  return { price = valid.Valid and price.Price or 0, weight = weight }
 end
 
 -- what you are really paid per point of estimate: selling, or handing in for a request
@@ -328,34 +350,74 @@ local function gemRequests(q, t, cuts)
   return list
 end
 
--- what a request misses in this ore with this cut; an empty list means it fits
-local function missing(q, t, entry, i, cut, request)
-  local key = request.id .. i
-  local known = entry.fits[key]
-  if known then return known end
+-- What of the gem a condition is about, by its type. The answer is the same for all gems that are alike in that, so the game is
+-- asked once for each. The other types up to 30 are not about the gem; one that the game gets later may be about anything.
+local ABOUT, TYPES = {}, 30
+for what, types in pairs({ cut = { 9, 16 }, tier = { 25 }, shape = { 26 }, weight = { 11, 18, 21 }, quality = { 12, 19, 22 }, mineral = { 10, 17, 20, 23, 24, 27 } }) do
+  for _, k in ipairs(types) do ABOUT[k] = what end
+end
+local function fact(what, e, i, cut)
+  if what == "cut" then return i elseif what == "tier" or what == "shape" then return cut[what]
+  elseif what == "all" then return table.concat({ e.mineral, e.quality, e.value[i].weight, i }, " ") end
+  return what and e[what] or 0
+end
+
+-- how many conditions of a request the gem of ore e with cut i does not meet, nil if nobody can say; answers: what the game has
+-- said before; list: gets the types of all of them, without it the first one is enough
+local function missing(q, t, answers, request, e, i, cut, list)
+  local a, weight, n = answers[request.id], e.value[i].weight, 0
+  for k = 1, a and #a or 0 do
+    local c, met = a[k], nil
+    if c.what ~= "weight" then met = c.said[fact(c.what, e, i, cut)]
+    elseif weight >= c.enough then met = 1 elseif weight <= c.short then met = 0 end
+    if not met then a = nil break end
+    if met == 0 then
+      n = n + 1
+      if not list then return n end
+      list[n] = c.type
+    end
+  end
+  if a then return n end
   local r = M.requestById(q, request.id)
-  local res = r and conditions(q, t, r, { mineral = entry.mineral, weight = entry.value[i].weight, quality = entry.quality, cut = cut })
-  if not res then return { T.expired } end
-  known = {}
-  for _, c in ipairs(res) do if c.met == 0 then known[#known + 1] = find(WORDS):RequestConditionFailureText(c.type, false):ToString() end end
-  entry.fits[key] = known
-  return known
+  local res = r and conditions(q, t, r, { mineral = e.mineral, weight = weight, quality = e.quality, cut = cut })
+  if not res then return nil end
+  a, n = answers[request.id] or {}, 0
+  answers[request.id] = a
+  for k, c in ipairs(res) do
+    a[k] = a[k] or { type = c.type, what = c.type > TYPES and "all" or ABOUT[c.type], said = {}, enough = math.huge, short = -math.huge }
+    if a[k].what ~= "weight" then a[k].said[fact(a[k].what, e, i, cut)] = c.met
+    elseif c.met == 0 then a[k].short = math.max(a[k].short, weight)
+    else a[k].enough = math.min(a[k].enough, weight) end
+    if c.met == 0 then n = n + 1; if list then list[n] = c.type end end
+  end
+  return n
 end
 
 ---------------------------------------------------------------- ranking (no game calls)
+
+-- the cuts that bring in something, the best paying one first
+local function order(e)
+  local v = e.value
+  e.order = {}
+  for i, x in pairs(v) do if x.price > 0 then e.order[#e.order + 1] = i end end
+  table.sort(e.order, function(a, b)
+    if v[a].price ~= v[b].price then return v[a].price > v[b].price end
+    if v[a].weight ~= v[b].weight then return v[a].weight > v[b].weight end
+    return a < b
+  end)
+  return e
+end
 
 -- one row per ore with its best paying cut among those that ok(entry, i) allows, best first
 local function rank(entries, cuts, ok)
   local rows = {}
   for id, e in pairs(entries) do
-    local best
-    for i in ipairs(cuts) do
-      local v = e.value[i]
-      if v and v.price > 0 and (not best or v.price > best.price or v.price == best.price and v.weight > best.weight) and ok(e, i) then
-        best = { id = id, name = e.name, color = e.color, i = i, cut = cuts[i].short, price = v.price, weight = v.weight }
+    for _, i in ipairs(e.order) do
+      if not ok or ok(e, i) then
+        rows[#rows + 1] = { id = id, name = e.name, color = e.color, i = i, cut = cuts[i].short, price = e.value[i].price, weight = e.value[i].weight }
+        break
       end
     end
-    rows[#rows + 1] = best
   end
   table.sort(rows, function(a, b)
     if a.price ~= b.price then return a.price > b.price end
@@ -363,6 +425,18 @@ local function rank(entries, cuts, ok)
     return a.id < b.id
   end)
   return rows
+end
+
+-- the same but for the last digits, which change when an ore is put somewhere else
+local function near(a, b, by) return math.abs(a - b) <= (by or 1e-6) * math.max(math.abs(a), math.abs(b)) end
+
+-- the first n cuts bring in what they did before
+local function same(old, new, n)
+  for i = 1, n do
+    local a, b = old and old.value[i], new.value[i]
+    if not a or not near(a.price, b.price) or not near(a.weight, b.weight) then return false end
+  end
+  return true
 end
 
 ---------------------------------------------------------------- widgets
@@ -641,9 +715,9 @@ end
 
 local function rowsFor(t, m)
   if S.ranked[m.id] then return S.ranked[m.id] end
-  local q = m.id ~= "any" and first("BP_QuestSubsystem_C")
-  local rows = m.id == "any" and rank(S.entries, S.cuts, function() return true end)
-    or q and rank(S.entries, S.cuts, function(e, i) return #missing(q, t, e, i, S.cuts[i], m) == 0 end) or {}
+  local q = m.id ~= "any" and alive(S.quests) and S.quests
+  local rows = m.id == "any" and rank(S.entries, S.cuts)
+    or q and rank(S.entries, S.cuts, function(e, i) return missing(q, t, S.answers, m, e, i, S.cuts[i]) == 0 end) or {}
   S.ranked[m.id] = rows
   return rows
 end
@@ -740,9 +814,12 @@ local function drawTags(pc)
 end
 
 local function draw(t, pc)
-  S.ranked, S.dirty = {}, false
+  S.ranked, S.dirty, S.fresh, S.drawn = {}, false, false, os.clock()
   S.done, S.all = 0, 0
-  for id in pairs(S.known) do S.all = S.all + 1; if S.entries[id] then S.done = S.done + 1 end end
+  for id in pairs(S.known) do
+    S.all = S.all + 1
+    if S.entries[id] and S.entries[id].all then S.done = S.done + 1 end
+  end
   S.ready = S.done == S.all or #S.cuts == 0
   S.mode, S.modeAt = decide(t)
   S.rows, S.best = rowsFor(t, S.mode), {}
@@ -829,19 +906,21 @@ end
 
 -- lines for one ore: { cut, price, colour } from the best down, or what the request finds wrong with it
 local function cutLines(t, id)
-  local e, list, least, top = S.entries[id], {}, nil, nil
-  local q = S.mode.id ~= "any" and first("BP_QuestSubsystem_C")
+  local e, list, least = S.entries[id], {}, nil
+  local q, top = S.mode.id ~= "any" and alive(S.quests) and S.quests, e.order[1]
   for i, c in ipairs(S.cuts) do
-    local lacks = q and missing(q, t, e, i, c, S.mode) or {}
-    if not least or #lacks < #least then least = lacks end
-    if e.value[i].price > 0 and (not top or e.value[i].price > e.value[top].price) then top = i end
-    if #lacks == 0 and e.value[i].price > 0 then list[#list + 1] = { c.name, pay(e.value[i].price) } end
+    if e.value[i] then
+      local lacks = {}
+      if q and not missing(q, t, S.answers, S.mode, e, i, c, lacks) then lacks = { false } end
+      if not least or #lacks < #least then least = lacks end
+      if #lacks == 0 and e.value[i].price > 0 then list[#list + 1] = { c.name, pay(e.value[i].price) } end
+    end
   end
   table.sort(list, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
   local lines = {}
   for i = 1, math.min(#list, CONFIG.WindowCuts) do lines[i] = { list[i][1], money(list[i][2]), i == 1 and GOLD or WHITE } end
   if #list > 0 then return lines, S.mode.type == REQUEST_GEM and T.rewards or T.prices, GREY end
-  for i, s in ipairs(least or {}) do lines[i] = { s, "", WHITE } end
+  for i, k in ipairs(least or {}) do lines[i] = { k and find(WORDS):RequestConditionFailureText(k, false):ToString() or T.expired, "", WHITE } end
   if #lines > 0 and top then lines[#lines + 1] = { T.sell .. S.cuts[top].name, money(e.value[top].price * S.sell), GREY } end
   return lines, #lines > 0 and T.unfit or T.noUsable, RED
 end
@@ -858,7 +937,9 @@ local function oreWindow(t, pawn)
   if not alive(ore) then S.focus, S.windowKey = nil, nil; return end
   local id = guid(ore.Guid)
   S.focus = id
-  if not S.entries[id] then if S.known[id] then hurry(id) end return end
+  local e = S.entries[id]
+  if S.known[id] and not (e and e.all) then hurry(id) end
+  if not e then return end
   local holder = w.VerticalBox_Details
   if not alive(holder) then return end
   local mine -- our lines in this window; the game throws old windows away, so never look at them through a kept reference
@@ -866,7 +947,7 @@ local function oreWindow(t, pawn)
     local c = holder:GetChildAt(i)
     if alive(c) and c:GetAddress() == S.extraAt then mine = c end
   end
-  local key = w:GetAddress() .. id .. S.mode.id
+  local key = w:GetAddress() .. id .. S.mode.id .. #e.order
   if mine and S.windowKey == key then return end
   if mine then mine:RemoveFromParent() end
   S.windowKey, S.extra = key, construct("VerticalBox", w)
@@ -919,6 +1000,319 @@ local function begin(t, pawn, st)
   if t.bAwaitingOreSelection then pawn.VoxelWorldCtlCLicked = nil; log("the game did not start faceting") end
 end
 
+---------------------------------------------------------------- what a cut leaves of an ore
+
+-- All that takes long is to find out how much of an ore a cut leaves: the game looks for the largest gem of that shape in the
+-- ore, about 17 ms each time. That share depends on the two shapes only, and price and weight follow from it. So the game's own
+-- function works it out in the background, many cuts at a time, and the shares are written down for the next time.
+-- way: 2 in the background, 1 the same one after the other, 0 the game's whole estimate one after the other, without anything of
+-- this section.
+local way, proved, tried -- the one in use; the one that has worked in this version of the game; the one being tried out right now
+local path, version, trial = nil, nil, nil -- the file, its line about the version of the game and its last one about a way
+local kept, unsaved = {}, {} -- what the file says, by ore; ores with something new
+local samples, wrong = 0, 0 -- shares from the file that were worked out once more since the game was started; those that came out different
+local HEAD = "# FacetPlanner: what each cut leaves of your ores, so that it is worked out only once. You can delete this file.\n"
+local GAME = { "GCMC-Win64-Shipping.exe", "../../Content/Paks/GCMC-Windows.utoc", "../../Content/Paks/GCMC-Windows.ucas" }
+local ANEW = {} -- an error that only means: open the page again
+
+local function write(mode, ...)
+  local f = path and io.open(path, mode)
+  if f and f:write(...) and f:close() then return true end
+  path = nil
+  return false
+end
+local function newFile(lines) return write("w", HEAD, version, "\n", trial or "", "\n", table.concat(lines, "\n"), "\n") end
+
+-- Before a way is used for the first time there is a line about it in the file, and another one when it has worked. If that
+-- one is missing, the game did not survive it, and the next time the way below is used. After an error it is tried again.
+local function note(n, how)
+  trial = ("way %d %s"):format(n, how)
+  return write("a", "\n", trial, "\n")
+end
+
+-- what an earlier version of the game worked out does not count, and neither what did not work there
+local function readFile()
+  local base, lines, valid, f = os.getenv("LOCALAPPDATA"), {}, false, nil
+  way, path, version = 2, ROOT .. "FacetPlanner.txt", "game 1"
+  if base then -- better next to the game's own settings, so that updates of the mod do not touch it
+    base = base .. "\\GCMC\\Saved\\FacetPlanner.txt"
+    f = io.open(base, "a") -- not every user name can be opened from here
+    if f then f:close(); path = base end
+  end
+  for _, name in ipairs(GAME) do -- after an update these have other sizes
+    f = io.open(name, "rb")
+    version = version .. " " .. tostring(f and f:seek("end"))
+    if f then f:close() end
+  end
+  f = io.open(path, "r")
+  if f then
+    for line in f:lines() do
+      if line == version then valid = true elseif line:find("^way %d %l+$") then trial = line
+      elseif line:find("^%x+ [^;]+;$") then lines[#lines + 1] = line end
+    end
+    f:close()
+  end
+  if not valid then trial, lines = nil, {} end
+  if trial then
+    way = tonumber(trial:match("%d"))
+    if trial:find("ok") then proved = way elseif trial:find("try") then way = way - 1; log("the game stopped while way %d was tried out, now way %d", way + 1, way) end
+  end
+  for _, line in ipairs(lines) do kept[line:sub(1, 32)] = line end -- the last line about an ore counts
+  if not valid or #lines > 1500 then newFile(table.move(lines, math.max(1, #lines - 999), #lines, 1, {})) end
+end
+
+local function save()
+  local out = { "" } -- ends a line that was cut short, should the game have been stopped there
+  for id in pairs(unsaved) do
+    local line = { ("%s %.9g %.9g %.9g %.9g:"):format(id, table.unpack(kept[id].looks)) }
+    for cut, share in pairs(kept[id].share) do line[#line + 1] = ("%s=%.12g"):format(cut, share) end
+    out[#out + 1] = table.concat(line, " "):gsub(",", ".") .. ";"
+  end
+  unsaved = {}
+  if out[2] then write("a", table.concat(out, "\n"), "\n") end
+end
+
+local function putAway() -- the page is left; a way that had no time to work did not fail
+  if tried then note(tried, "left"); tried = nil end
+  save()
+end
+
+-- what is known about an ore, as long as it still looks the same
+local function recall(id, looks)
+  local r = kept[id]
+  if type(r) == "string" then
+    local a, b = r:match("^%x+ ([^:]*):(.*);$")
+    r = { looks = {}, share = {}, old = true }
+    for n in (a or ""):gmatch("%S+") do r.looks[#r.looks + 1] = tonumber(n) end
+    for cut, n in (b or ""):gmatch("(%S+)=(%S+)") do
+      n = tonumber(n)
+      if n and n >= 0 and n <= 1 then r.share[cut] = n end
+    end
+  end
+  for k, n in ipairs(looks) do if r and not (r.looks[k] and near(r.looks[k], n, 1e-3)) then r = nil end end
+  kept[id] = r or { looks = looks, share = {} }
+  return kept[id]
+end
+
+local function number(x, name) if type(x) ~= "number" then error("no number: " .. name, 0) end return x end
+local function has(o, name) -- an update of the game may take a function away
+  local f = o[name]
+  local ok, there = pcall(function() return f:IsValid() end)
+  if f == nil or ok and there == false then error("no function: " .. name, 0) end
+end
+
+-- the numbers in the game's price formula; an error if something is missing that this section needs
+local density, growth, full
+local function formula(t)
+  if full then return end
+  local c, curve = first("BP_ConfigSubsystem_C"), t.Curve_ScoreToSellPrice
+  if not c or not alive(curve) then error("no BP_ConfigSubsystem_C or no curve", 0) end
+  has(t, "PrepareFacetEstimateStone"); has(t, "GetVoxelWorldGemSellPriceAndPower")
+  density, growth = number(c.DefaultVoxelDensity, "density"), number(c.GemValueGrowthFactor, "growth")
+  full = number(curve:GetFloatValue(100.0), "curve")
+end
+
+-- a hidden stone with the shape of this ore, as the game makes one for its own estimates; nothing if the ore has no shape
+local function newStone(t, ore)
+  if not proved and not tried then
+    if not note(way, "try") then error("the file cannot be written", 0) end
+    tried = way
+  end
+  local stone = with(t, { [ORE] = ore, EstimateStone = false, EstimateOre = false }, function() t:PrepareFacetEstimateStone({}); return t.EstimateStone end)
+  return alive(stone) and stone or nil
+end
+local function discard(stone) if stone and alive(stone) then stone:K2_DestroyActor() end end
+
+-- what the shape of an ore is known by; nothing while the game is still measuring it
+local function shape(ore)
+  local out, data = {}, ore["Output Data"]
+  ore:GetNetWeight(out)
+  local net = number(select(2, next(out)), "weight")
+  if net > 0 then return { net, number(data.TotalVoxelNum, "size"), number(ore.FacetTarget_AspectRatio, "aspect"), number(ore.FacetTarget_Convexity, "convexity") } end
+end
+
+-- What a gem of the whole ore would bring in if its cut added nothing to the price. The game says it for a stone that has lost
+-- nothing: S.gauge.
+local function worth(t, ore)
+  local out = {}
+  with(t, { [ORE] = ore }, function() t:GetVoxelWorldGemSellPriceAndPower(true, S.cuts[1].asset, S.gauge, out, {}) end)
+  return number(select(2, next(out)), "price") / (1 + S.cuts[1].bonus) * full
+end
+
+-- o: an ore that is worked on: id, face (its name and colour), known (about its shape), worth, stone, need (the cuts to work out),
+-- next (the first of them that is not handed over yet), sent (those without an answer), last (the one the stone was asked for last,
+-- until it has answered), at (when that was), looks (for its answer since then), done (those with an answer), seen (the frame of
+-- the last look at the stone)
+
+-- the entry for the list, from the shares that are known
+local function entry(o)
+  local e = { value = {}, all = true }
+  for k, v in pairs(o.face) do e[k] = e[k] or v end
+  for i, c in ipairs(S.cuts) do
+    local share = o.worth == 0 and 0 or o.known.share[c.key]
+    if share then e.value[i] = { price = math.floor(o.worth * (1 + c.bonus) * share ^ growth + 0.5), weight = o.known.looks[1] * density * share }
+    else e.all = false end
+  end
+  return order(e)
+end
+
+local function publish(id, e)
+  if e.all and same(S.entries[id], e, #S.cuts) then return end -- it is on the list already
+  S.entries[id], S.fresh = e, true
+  if e.all then cache[id] = { cuts = S.cutNames, entry = e } end
+end
+
+-- the share that the cut leaves for which the stone was asked last; nothing while the background is busy with it
+local function answer(o, i)
+  local s = o.stone
+  local volume, whole = s.FinalReferenceBoundVolume, s.SourceMarchingCubeMeshVolume
+  if volume < 0 then return end
+  if volume == 0 then return 0 end -- it does not fit
+  if whole > 1e-6 and s.bMeshVolumeValid == true then return math.max(0, math.min(1, s.FinalReferenceMeshVolume / whole)) end
+  return S.cuts[i].inBox * volume / o.known.looks[1]
+end
+
+-- asks the stone for a cut. What the game knows already it says at once, for the rest a thread of the background sets to work. The
+-- stone only shows the answer to the last question, so the others are asked once more when that one is there.
+local function ask(o, i)
+  o.stone.FinalReferenceBoundVolume = -1.0
+  o.stone:FindOptimalFitting(S.cuts[i].mesh, way == 2, 1.0, true)
+  o.last, o.at, o.looks = i, os.clock(), 0
+  return answer(o, i)
+end
+
+local function learn(o, i, share)
+  local all, key = o.known.share, S.cuts[i].key
+  if all[key] and not near(all[key], share) then
+    wrong = wrong + 1
+    if wrong > 1 then -- one can happen, see near, but not two out of three
+      log("the file does not agree with the game and is made anew")
+      kept, unsaved, cache, wrong = {}, {}, {}, 0
+      newFile({})
+      error(ANEW, 0)
+    end
+  end
+  if not (all[key] and near(all[key], share)) then all[key], unsaved[o.id] = share, true end
+  o.done[i], o.sent[i], o.last = true, nil, nil
+  S.flying, S.count = S.flying - 1, S.count + 1
+end
+
+-- the ore with this number; the game's list is new in every frame, but its order hardly ever changes
+local function oreOf(ores, id)
+  for _ = 1, 2 do
+    local ore = S.spot[id] and listed(ores, S.spot[id])
+    if ore and guid(ore.Guid) == id then return ore end
+    for k = 1, #ores do ore = listed(ores, k); if ore then S.spot[guid(ore.Guid)] = k end end
+  end
+end
+local function lose(id) if S.known[id] then S.known[id], S.waiting, S.dirty = nil, true, true end end -- it is not there yet, refresh looks again
+
+-- what is known about an ore goes to the list at once
+local function survey(t, id, ore)
+  local looks = shape(ore)
+  if not looks then return lose(id) end
+  if not S.gauge then
+    S.gauge = newStone(t, ore)
+    if S.gauge then
+      has(S.gauge, "FindOptimalFitting")
+      S.gauge.SourceMarchingCubeMeshVolume, S.gauge.FinalReferenceMeshVolume, S.gauge.bMeshVolumeValid = 1.0, 1.0, true
+    end
+  end
+  local o = { id = id, face = describe(t, ore), known = recall(id, looks), worth = S.gauge and worth(t, ore) or 0, need = {}, next = 1, sent = {}, done = {} }
+  local e = entry(o)
+  if next(e.value) then publish(id, e) end
+  if e.all and o.known.old and samples < 3 and e.order[1] then samples, o.need[1] = samples + 1, e.order[1] end
+  if not e.all then for i in ipairs(S.cuts) do if not e.value[i] then o.need[#o.need + 1] = i end end end
+  S.job[id] = o
+  if o.need[1] then S.open[#S.open + 1] = o end
+end
+
+local function start(t, ores, o)
+  local ore = oreOf(ores, o.id)
+  if not ore then return lose(o.id) end
+  o.stone, S.began = newStone(t, ore), S.began or os.clock()
+  if o.stone then S.busy[#S.busy + 1] = o else o.worth = 0; publish(o.id, entry(o)) end -- nothing fits into an ore without a shape
+end
+
+-- all cuts of an ore have an answer. The game's whole estimate has to say the same for the best one of them.
+local function finish(t, ores, o)
+  local e, ore = entry(o), oreOf(ores, o.id)
+  for _, i in ipairs(ore and e.order or {}) do
+    if o.done[i] then
+      local mine, game = e.value[i], estimate(t, { [ORE] = ore, EstimateStone = o.stone, EstimateOre = ore }, S.cuts[i])
+      if math.abs(game.price - mine.price) > 1 + 1e-6 * mine.price or not near(game.weight, mine.weight) then
+        error(("%s: %.0f for %.6g g, but the game says %.0f for %.6g g"):format(S.cuts[i].key, mine.price, mine.weight, game.price, game.weight), 0)
+      end
+      break
+    end
+  end
+  if tried then note(way, "ok"); proved, tried = way, nil end
+  publish(o.id, e)
+end
+
+local function retire(k)
+  local o = table.remove(S.busy, k)
+  for _ in pairs(o.sent) do S.flying = S.flying - 1 end
+  discard(o.stone)
+end
+
+local function working() return S.at <= #S.queue or #S.busy + #S.open > 0 end
+
+-- one small piece of work; false: there is nothing to do but to wait. ores(): the game's list; frame: the answers of the
+-- background arrive between two frames, so one look at a stone in each is enough
+local function step(t, ores, frame)
+  local id = S.queue[S.at]
+  if id then
+    S.at = S.at + 1
+    local ore = S.known[id] and oreOf(ores(), id)
+    if ore then survey(t, id, ore) else lose(id) end
+    if not S.queue[S.at] then S.dirty = true end -- everything that is known is on the list now
+    return true
+  end
+  for k, o in ipairs(S.busy) do
+    if not S.known[o.id] or S.job[o.id] ~= o then retire(k) return true end -- the ore has left the room
+    if not o.need[o.next] and o.seen ~= frame then -- everything is handed over
+      local i, share = o.last or next(o.sent), nil
+      if not i then finish(t, ores(), o); retire(k) return true end
+      if o.last then share = answer(o, i) else share = ask(o, i) end
+      if share then learn(o, i, share) return true end
+      o.seen, o.looks = frame, o.looks + 1
+      if os.clock() - o.at > 10 and o.looks > 100 then way = way - 1; error("no answer from the background", 0) end
+    end
+  end
+  for _, o in ipairs(S.busy) do
+    local i = o.need[o.next]
+    if i then
+      o.next, o.sent[i], S.flying = o.next + 1, true, S.flying + 1
+      local share = ask(o, i)
+      if share then learn(o, i, share) end
+      return true
+    end
+  end
+  if #S.open == 0 or #S.busy >= CONFIG.Ores or S.flying >= CONFIG.AtOnce then return false end
+  local best = 1 -- the ore the player looks at, or else the one that may bring in the most
+  for k, o in ipairs(S.open) do
+    local b = S.open[best]
+    if o.id == S.focus or b.id ~= S.focus and o.worth > b.worth then best = k end
+  end
+  local o = table.remove(S.open, best)
+  if S.known[o.id] and S.job[o.id] == o then start(t, ores(), o) end
+  return true
+end
+
+local function quickly(t, st)
+  if not working() then return end
+  local stop, list = os.clock() + CONFIG.FrameMs / 1000, nil
+  local function ores() list = list or placed(st) return list end
+  if S.gauge and not alive(S.gauge) then error("a stone is gone", 0) end
+  for _, o in ipairs(S.busy) do if not alive(o.stone) then error("a stone is gone", 0) end end
+  repeat until not step(t, ores, stop) or os.clock() >= stop
+  if working() then return end
+  if S.count > 0 then log("%d cuts worked out in %.1f s", S.count, os.clock() - S.began) end
+  S.count, S.began = 0, nil
+  save()
+end
+
 ---------------------------------------------------------------- running
 
 -- the faceting table, storage pawn and player, but only while the table waits for you to pick an ore
@@ -944,15 +1338,24 @@ local function close()
   if s.preset then undo = { cut = s.lastCut, held = s.held, at = os.clock() + 3 } end -- by then the table has the ore, if you picked one
   if s.ui and alive(s.ui.host) then s.ui.host:RemoveFromParent() end
   if s.over and alive(s.over.host) then s.over.host:RemoveFromParent() end
+  for _, o in ipairs(s.busy) do discard(o.stone) end
+  discard(s.gauge)
+  putAway()
   log("list closed")
 end
 
 local function open(t, st)
   if undo then restore() end
+  if not way then readFile() end
   language()
   S = { room = st:GetFullName(), cuts = ownedCuts(), entries = {}, queue = {}, known = {}, items = {}, tags = {}, ranked = {}, shown = {}, tints = {}, seen = {},
-    at = 1, cut = 1, page = 1, slow = 0, dirty = true, sell = saleFactor(t, false), deliver = saleFactor(t, true), lastCut = t.LastSelectedFacetMethod, held = onTable(t) }
-  local names, q = {}, first("BP_QuestSubsystem_C")
+    at = 1, cut = 1, page = 1, slow = 0, dirty = true, sell = saleFactor(t, false), deliver = saleFactor(t, true), lastCut = t.LastSelectedFacetMethod, held = onTable(t),
+    quests = first("BP_QuestSubsystem_C"), answers = {}, drawn = 0, spot = {}, job = {}, open = {}, busy = {}, flying = 0, count = 0 }
+  if way > 0 then
+    local ok, err = pcall(formula, t)
+    if not ok then way = 0; log("prices are worked out in way 0: %s", tostring(err)) end
+  end
+  local names, q = {}, S.quests
   for i, c in ipairs(S.cuts) do names[i] = c.name end
   S.cutNames = spoken .. ":" .. table.concat(names, ",") -- finished prices are kept for these cuts, in this language
   S.modes = q and gemRequests(q, t, S.cuts) or {}
@@ -981,7 +1384,8 @@ local function refresh(pawn, st)
   S.items = now
   if not changed and not S.waiting then return end
   S.dirty = S.dirty or changed
-  for id in pairs(S.known) do if not now[id] then S.known[id] = nil; S.entries[id] = nil end end
+  for id in pairs(S.known) do if not now[id] then S.known[id] = nil end end
+  for id in pairs(S.entries) do if not now[id] then S.entries[id] = nil end end
   local later, ores = {}, actors(st)
   S.waiting = false -- an ore that is still on its way has a place but no actor yet
   for id in pairs(now) do if not ores[id] then S.waiting = true end end
@@ -995,46 +1399,38 @@ local function refresh(pawn, st)
   for _, id in ipairs(later) do S.queue[#S.queue + 1] = id end -- known prices are shown at once and checked again last
 end
 
--- have the checks of every request ready before the ranking asks for them
-local function judge(t, e)
-  local q = first("BP_QuestSubsystem_C")
-  if not q then return end
-  for _, m in ipairs(S.modes) do
-    if m.id ~= "any" then for i, c in ipairs(S.cuts) do missing(q, t, e, i, c, m) end end
-  end
-end
-
--- the first n cuts bring in what they did before
-local function same(old, new, n)
-  for i = 1, n do
-    if not old or old.value[i].price ~= new.value[i].price or old.value[i].weight ~= new.value[i].weight then return false end
-  end
-  return true
-end
-
--- one ore after the other, cut by cut. Of ores whose prices are known, one is worked out again completely;
--- if that changes nothing, the first cut is enough for the others.
-function M.work(t, st)
-  if S.at > #S.queue or #S.cuts == 0 then return end
+-- Way 0: one ore after the other, cut by cut. Of ores whose prices are known, one is worked out again completely; if that changes
+-- nothing, the first cut is enough for the others.
+local function slowly(t, st)
+  if S.at > #S.queue then return end
   local stop, ores = os.clock() + CONFIG.FrameMs / 1000, actors(st)
   repeat
     local id = S.queue[S.at]
     local ore = S.known[id] and ores[id]
     if not ore then
-      if S.known[id] then S.known[id], S.waiting, S.dirty = nil, true, true end
+      lose(id)
       S.at, S.cut = S.at + 1, 1
     else
       if S.cut == 1 then S.next = describe(t, ore) end
-      S.next.value[S.cut] = estimate(t, ore, S.cuts[S.cut])
+      S.next.value[S.cut] = estimate(t, { [ORE] = ore }, S.cuts[S.cut])
       local last, kept = S.cut == #S.cuts, same(S.entries[id], S.next, S.cut)
-      if last and kept then S.checked = true
-      elseif last then
-        judge(t, S.next)
-        S.entries[id], cache[id], S.dirty = S.next, { cuts = S.cutNames, entry = S.next }, true
-      end
+      if last and kept then S.checked = true elseif last then S.next.all = true; publish(id, order(S.next)) end
       if last or kept and S.checked then S.at, S.cut = S.at + 1, 1 else S.cut = S.cut + 1 end
     end
   until S.at > #S.queue or os.clock() >= stop
+end
+
+function M.work(t, st)
+  if #S.cuts == 0 then return end
+  if way == 0 then return slowly(t, st) end
+  local before = way
+  local ok, err = pcall(quickly, t, st)
+  if ok then return end
+  if err ~= ANEW then
+    if way == before then way = 0 end
+    log("prices are worked out in way %d from now on: %s", way, tostring(err))
+  end
+  close() -- the next frame opens it again
 end
 
 -- A widget that is no longer on the screen is thrown away by the game within a minute, and using it after that
@@ -1062,6 +1458,8 @@ function M.tick()
     expire(S.ui and S.ui.host); expire(S.over and S.over.host)
   end
   M.work(t, st)
+  if not S then return end
+  if S.fresh and (now >= S.drawn + 0.2 or not working()) then S.dirty = true end -- not for every single ore
   if S.dirty then draw(t, pc) elseif S.more then drawTags(pc) end
   point()
   if S.start then begin(t, pawn, st) return end
@@ -1107,7 +1505,7 @@ if not FACET_PLANNER_LIBRARY then
   loadOptions()
   RegisterKeyBind(Key[hotkey], onKey(M.toggle))
   RegisterKeyBind(Key[hotkey], { ModifierKey.CONTROL }, onKey(function() M.nextRequest(1) end))
-  RegisterLoadMapPreHook(function() table_, pc_, S, undo = nil, nil, nil, nil end) -- everything from the old level is gone
+  RegisterLoadMapPreHook(function() table_, pc_, S, undo = nil, nil, nil, nil; pcall(putAway) end) -- everything from the old level is gone
   LoopInGameThreadWithDelay(1, function() safe(M.tick) end) -- every frame, so that the prices stay on their ores
   log("ready")
 end

@@ -49,6 +49,7 @@ On the storage page that opens from the **Gem Faceting Table**:
 - **On the ores**: price tags, and the rank of the ores on the current page. Ore that does not fit the chosen commission is dimmed.
 - **In an ore's info window**: what each of your cuts would bring in.
 - **Best cut preselected** when you pick an ore. **Double-click** a row to start faceting it.
+- **Quick, even with a lot of ore.** Many cuts are worked out at the same time, in the background. The results are kept in `%LOCALAPPDATA%\GCMC\Saved\FacetPlanner.txt`, not in your save, so the next time the list is there at once.
 - **F8** hides or shows everything. To use another key, change `key_prices=F8` in `options.txt` in the mod's folder and restart the game. The file is there after the first start.
 
 ![In the game: prices and ranks on the ores, and the list with the best cut for each](images/facet-en.jpg)
@@ -135,7 +136,7 @@ To check that the mods work, open `Win64\ue4ss\UE4SS.log` and look for `[Storage
 - Tested on game version 1.0.7 (Steam build 27480323) with UE4SS v4.0.0, by one player. A game update can break it; if the game misbehaves, remove the mods first.
 - The mods never edit save files. They move ore the way you would by hand, and the game saves the result as usual.
 - Not tested much yet: several storage rooms, making room for new ore, Ore Marks, Jewellery Lock and Gramophone, which are new.
-- Not tried in the game yet: the six new sort rules, the Russian, Korean and Traditional Chinese texts, and labelling an ore in the market.
+- Not tried in the game yet: the six new sort rules, the new, faster way Facet Planner works out its prices, the Russian, Korean and Traditional Chinese texts, and labelling an ore in the market.
 - Making room has one gap: when you swap the ore on the workbench for another one while loose pieces lie around it, the game decides on its own what fits. Put the ore back into the storage first, then take the other one.
 - Language follows the game: English, Simplified and Traditional Chinese, Russian and Korean. Other languages fall back to English. To translate, copy the `en` part of `Scripts\texts.lua` in each mod and name it after the game's language code (`de`, `fr`, `ja` ...). Corrections are welcome too, please open an issue.
 - `SmartAutoSort-FacetPlanner-with-UE4SS.zip` contains [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) (MIT license, see `ue4ss\LICENSE`) unchanged, except that its example mods are switched off in `mods.txt`. That is the setup these mods were tested with.
@@ -209,6 +210,7 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 - **矿石上**显示价格标签和当前页的名次；不符合所选委托的矿石会变暗。
 - **矿石信息窗口**里列出每种切法的价格。
 - 选矿石时**自动选好最佳切法**；**双击**列表中的一行直接开始刻面。
+- **矿石多也不用等很久。** 很多切法在后台同时算，算过的存在 `%LOCALAPPDATA%\GCMC\Saved\FacetPlanner.txt`，不写进存档，下次打开马上就有。
 - **F8** 显示或隐藏。想换键，就改 mod 文件夹里 `options.txt` 的 `key_prices=F8`，再重启游戏。这个文件在第一次启动后出现。
 
 ![游戏里的画面：矿石上标着价格和名次，右侧列表写出每块矿石最值钱的切法](images/facet-zh.jpg)
@@ -295,7 +297,7 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 - 只由一位玩家在游戏 1.0.7 版（Steam build 27480323）和 UE4SS v4.0.0 上测试过。游戏更新后可能失效；游戏出问题时请先移除 mod。
 - mod 从不修改存档，只是像手动拖动一样移动矿石，结果由游戏照常存档。
 - 测试还不多的情况：多个仓库房间、放不下时自动腾位，还有刚做好的矿石标记、首饰上锁和留声机。
-- 还没在游戏里试过的：六种新的排序规则，俄语、韩语和繁体中文的界面，还有在集市上贴标签。
+- 还没在游戏里试过的：六种新的排序规则，刻面估价新的、更快的算法，俄语、韩语和繁体中文的界面，还有在集市上贴标签。
 - 自动腾位有一个例外：工作台上的矿石旁边还有切下来的小块时，如果直接换另一块矿石，放不放得下由游戏自己决定。先把工作台上的矿石放回仓库，再拿另一块就行。
 - 界面语言跟随游戏，支持英文、简体中文、繁体中文、俄语和韩语，其他语言显示英文。想翻译的话，复制每个 mod 里 `Scripts\texts.lua` 的 `en` 部分，改成游戏的语言代码（`de`、`fr`、`ja` 等）再翻译即可。发现译得不对，也欢迎开 issue 告诉我。
 - `SmartAutoSort-FacetPlanner-with-UE4SS.zip` 里有原样的 [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)（MIT 许可，见 `ue4ss\LICENSE`），只是在 `mods.txt` 里关掉了它自带的示例 mod，这也是测试时用的设置。
