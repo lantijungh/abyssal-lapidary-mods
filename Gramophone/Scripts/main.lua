@@ -1217,13 +1217,15 @@ local function buildDisc(actor, material)
   C.motor, C.turn = motor, 0
 end
 
-local listening -- the function that tells about clicks, by its address: the game may load it anew with every level
+local listening = false -- for clicks
 local function furnish(cabinet)
   local lib, class, shape = find("/Script/Engine.Default__GameplayStatics"), fetch(THING), fetch(BODY)
-  local click = find(THING .. ":Interact"):GetAddress()
-  if listening ~= click then
-    RegisterHook(THING .. ":Interact", function(Self) if C and Self:get():GetAddress() == C.at then asked = true end end)
-    listening = click
+  find(THING .. ":Interact") -- without it nobody would hear of a click
+  -- Not with RegisterHook: once that listens to a single blueprint function, UE4SS 4.0.0 gathers the names of every one that the
+  -- game calls, and that happens all the time. This way it only looks whether the function is called "Interact".
+  if not listening then
+    RegisterCustomEvent("Interact", function(Self) if C and Self:get():GetAddress() == C.at then asked = true end end)
+    listening = true
   end
   local at, yaw = cabinet:K2_GetActorLocation(), cabinet:K2_GetActorRotation().Yaw
   local cos, sin = math.cos(math.rad(yaw)), math.sin(math.rad(yaw))
