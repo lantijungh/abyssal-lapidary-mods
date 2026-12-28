@@ -18,7 +18,7 @@
 -- key: number, low values belong close to line 0. Items with equal keys may trade places over the whole stretch of lines
 -- they share; among equal footprints the order of the list decides then.
 
-local M = {}
+local M = { BITS = 62 } -- cells that go into one number
 
 -- What makes a layout worse, all in the same unit: one cell that lies one line away from where it should be.
 local ORDER = 1 -- a cell away from its place in the wanted order
@@ -54,17 +54,55 @@ local function find(rows, U, full, first, du, dv)
   end
 end
 
+-- The same for lines that are too long for one number, as in the rooms of 80 x 55 cells that another mod makes: such a line
+-- is several numbers, rows[k][u] is the k-th of line u.
+local function findWide(rows, U, full, first, du, dv)
+  local K, last = #full, M.BITS - 1
+  for u = first, U - du do
+    local after = 0 -- free cells of the next number: a piece may lie across
+    for k = 0, K do
+      local f, g = after, 0
+      if k < K then
+        local row = rows[k + 1]
+        local used = row[u]
+        for r = u + 1, u + du - 1 do used = used | row[r] end
+        g = ~used & full[k + 1]
+        after = g
+      end
+      for _ = 2, dv do f, g = f & (f >> 1 | g << last), g & g >> 1 end
+      if f ~= 0 then return u, (k - 1) * M.BITS + low(f) end
+    end
+  end
+end
+local function fillWide(rows, u, v, du, dv)
+  for k = v // M.BITS, (v + dv - 1) // M.BITS do
+    local from, to = math.max(v - k * M.BITS, 0), math.min(v + dv - k * M.BITS, M.BITS)
+    local row, m = rows[k + 1], ((1 << to - from) - 1) << from
+    for r = u, u + du - 1 do row[r] = row[r] | m end
+  end
+end
+
 function M.solve(o)
   local U, V = o.U, o.V
-  assert(V >= 1 and V <= 62 and U >= 1, "grid size out of range")
-  local full, pause = (1 << V) - 1, o.pause or function() end
-  local base, room = {}, {} -- room: cells for items in the lines before this one
-  for u = 0, U - 1 do base[u] = 0 end
+  assert(V >= 1 and U >= 1, "grid size out of range")
+  local K, pause = (V - 1) // M.BITS + 1, o.pause or function() end -- K: numbers for one line, 1 in every room of the game
+  local wide = K > 1
+  local full, base, room = {}, {}, {} -- room: cells for items in the lines before this one
+  for k = 1, K do
+    full[k], base[k] = (1 << math.min(V - (k - 1) * M.BITS, M.BITS)) - 1, {}
+    for u = 0, U - 1 do base[k][u] = 0 end
+  end
   for _, c in ipairs(o.blocked or {}) do
-    if c.u >= 0 and c.u < U and c.v >= 0 and c.v < V then base[c.u] = base[c.u] | 1 << c.v end
+    if c.u >= 0 and c.u < U and c.v >= 0 and c.v < V then
+      local b = base[c.v // M.BITS + 1]
+      b[c.u] = b[c.u] | 1 << c.v % M.BITS
+    end
   end
   room[0] = 0
-  for u = 0, U - 1 do room[u + 1] = room[u] + V - ones(base[u]) end
+  for u = 0, U - 1 do
+    room[u + 1] = room[u] + V
+    for k = 1, K do room[u + 1] = room[u + 1] - ones(base[k][u]) end
+  end
 
   local items, area = {}, 0
   for i, it in ipairs(o.items) do items[i] = { it = it, a = it.du, b = it.dv, key = it.key, seq = i, turn = o.turn } end
@@ -111,10 +149,17 @@ function M.solve(o)
 
   -- Puts the footprints down in the given order; turn: 0 = whichever way ends closer to line 0, 1 = long side across the
   -- lines, 2 = along them. Returns the cost, or nothing and the area left over if they do not all fit.
-  local rows, small, count = {}, {}, 0
+  local rows, small, beyond, count = {}, {}, {}, 0
+  for k = 1, K do rows[k], small[k] = {}, {} end
+  local rows1, small1 = rows[1], small[1]
+  local look, grid, mask = find, rows1, full[1]
+  if wide then look, grid, mask = findWide, rows, full end
   local function lay(seq, turn)
     count = count + 1
-    for u = 0, U - 1 do rows[u] = base[u]; small[u] = 0 end
+    for k = 1, K do
+      local r, s, b = rows[k], small[k], base[k]
+      for u = 0, U - 1 do r[u] = b[u]; s[u] = 0 end
+    end
     for c = 1, C do local kind = list[c]; kind.used, kind.from1, kind.from2 = 0, 0, 0 end
     local failed, jumps, last, size = 0, 0, 0, 0 -- last, size: key and cells of the piece before
     for k = 1, n do
@@ -123,18 +168,23 @@ function M.solve(o)
       local u, v, du, dv
       -- cells only ever get filled, so the next piece of a kind cannot go before the last one
       if t ~= 2 or not kind.flips then
-        u, v = find(rows, U, full, kind.from1, a, b); du, dv = a, b
+        u, v = look(grid, U, mask, kind.from1, a, b); du, dv = a, b
         kind.from1 = u or U
       end
       if kind.flips and t ~= 1 then
-        local u2, v2 = find(rows, U, full, kind.from2, b, a)
+        local u2, v2 = look(grid, U, mask, kind.from2, b, a)
         kind.from2 = u2 or U
         if u2 and (not u or u2 + b < u + a or u2 + b == u + a and v2 < v) then u, v, du, dv = u2, v2, b, a end
       end
       if u then
-        local m = ((1 << dv) - 1) << v
-        for r = u, u + du - 1 do rows[r] = rows[r] | m end
-        if kind.area <= SMALL then for r = u, u + du - 1 do small[r] = small[r] | m end end
+        if wide then
+          fillWide(rows, u, v, du, dv)
+          if kind.area <= SMALL then fillWide(small, u, v, du, dv) end
+        else
+          local m = ((1 << dv) - 1) << v
+          for r = u, u + du - 1 do rows1[r] = rows1[r] | m end
+          if kind.area <= SMALL then for r = u, u + du - 1 do small1[r] = small1[r] | m end end
+        end
         local s, q = kind.used, kind.slots
         q[s + 1], q[s + 2], q[s + 3], q[s + 4] = u, v, du, dv
         kind.used = s + 4
@@ -159,18 +209,24 @@ function M.solve(o)
       end
       if kind.flips then mixed = mixed + math.min(along, n - along) * w end
     end
-    local gaps, lines, beyond, pieces, pairs_ = 0, 0, 0, 0, 0
+    local gaps, lines, pieces, pairs_ = 0, 0, 0, 0
+    for k = 1, K do beyond[k] = 0 end
     for u = U - 1, 0, -1 do
-      local own = rows[u] & ~base[u]
-      if own ~= 0 and lines == 0 then lines = u + 1 end
-      beyond = beyond | own
-      local before = own -- all cells with an item farther along in this line
-      for s = 0, 5 do before = before | before >> (1 << s) end
-      gaps = gaps + ones(~rows[u] & full & (beyond | before))
-      local m = small[u]
-      if m ~= 0 then
-        pieces = pieces + ones(m)
-        pairs_ = pairs_ + ones(m & (m >> 1)) + (u + 1 < U and ones(m & small[u + 1]) or 0)
+      local before = 0 -- all cells with an item farther along in this line
+      for k = K, 1, -1 do
+        local row, all = rows[k][u], full[k]
+        local own = row & ~base[k][u]
+        if own ~= 0 and lines == 0 then lines = u + 1 end
+        beyond[k] = beyond[k] | own
+        if before ~= 0 then before = all
+        else before = own; for s = 0, 5 do before = before | before >> (1 << s) end end
+        gaps = gaps + ones(~row & all & (beyond[k] | before))
+        local m = small[k][u]
+        if m ~= 0 then
+          pieces = pieces + ones(m)
+          local beside = k < K and small[k + 1][u] or 0 -- the first of its cells is the neighbour of the last one here
+          pairs_ = pairs_ + ones(m & (m >> 1 | beside << M.BITS - 1)) + (u + 1 < U and ones(m & small[k][u + 1]) or 0)
+        end
       end
     end
     local loose = pieces < 2 and 0 or math.max(0, 1 - pairs_ / (2 * pieces - 2 * math.sqrt(pieces))) * pieces
