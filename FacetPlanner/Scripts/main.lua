@@ -7,7 +7,8 @@
 --   the ore's window    what each of your cuts would bring in
 --   picking an ore      starts with its best cut already chosen
 --   F8                  show / hide            Ctrl+F8   next request            (another key: key_prices in options.txt)
--- Prices are the game's own estimate for a 100 point cut, plus your sale bonus. Nothing in the save changes.
+-- Prices are the game's own estimate for a 100 point cut, plus your sale bonus. Nothing in the save changes. If another mod has
+-- changed that estimate to the score you can expect, they are for that one, and the list says so.
 -- What takes long is worked out by the game's background threads and kept, see "what a cut leaves of an ore".
 -- The words are in texts.lua and follow the game's language.
 
@@ -263,6 +264,13 @@ local function saleFactor(t, request)
   local final, a, b = {}, {}, {}
   find(LIBRARY):GetFinalPrice({}, GEM_ITEM, false, 1000.0, false, request, false, t, final, a, b)
   return final.FinalPrice1 / 1000
+end
+
+-- Another mod can change the game's estimate: with this setting of its own on, a price is for the score that you can expect with your
+-- bonuses instead of 100, and it is in the answer of GetVoxelWorldGemSellPriceAndPower already.
+function M.expected()
+  local lib, name = find("/Script/AutoSettings.Default__ConsoleUtils"), FName("LapidaryAssist.DynamicPrice")
+  return lib:IsCVarRegistered(name) and lib:GetBoolCVar(name)
 end
 
 -- the game's own check behind its "compare with request" page: 1 met, 0 not met, -1 not about the gem
@@ -757,7 +765,7 @@ local function drawList(pc)
   set(ui.pages, #rows > 0 and string.format("%d - %d / %d", from + 1, math.min(#rows, from + CONFIG.Rows), #rows)
     or not S.ready and "" or #S.cuts == 0 and T.noCuts or m.id == "any" and T.noOre or T.noMatch)
   -- shown by mark(), which puts the mouse actions there while you point at a row
-  S.foot = not S.ready and T.working:format(S.done, S.all) or withKey(gem and T.reward100 or T.price100)
+  S.foot = not S.ready and T.working:format(S.done, S.all) or withKey(T[(gem and "reward" or "price") .. (S.expected and "Expected" or "100")])
 end
 
 ---------------------------------------------------------------- on the ores
@@ -1131,15 +1139,24 @@ local function shape(ore)
   if net > 0 then return { net, number(data.TotalVoxelNum, "size"), number(ore.FacetTarget_AspectRatio, "aspect"), number(ore.FacetTarget_Convexity, "convexity") } end
 end
 
--- What a gem of the whole ore would bring in if its cut added nothing to the price. The game says it for a stone that has lost
--- nothing: S.gauge.
+-- What a gem of the whole ore would bring in if its cut added nothing to the price, for every cut. The game says it for a stone that
+-- has lost nothing: S.gauge. It is the same for all cuts, but for a score that you can expect (see M.expected) with free faceting:
+-- that one goes by your best result with each cut.
 local function worth(t, ore)
-  local out = {}
-  with(t, { [ORE] = ore }, function() t:GetVoxelWorldGemSellPriceAndPower(true, S.cuts[1].asset, S.gauge, out, {}) end)
-  return number(select(2, next(out)), "price") / (1 + S.cuts[1].bonus) * full
+  local out, each = {}, S.expected and t.FreeFacetEnabled == true
+  with(t, { [ORE] = ore }, function()
+    for i, c in ipairs(S.cuts) do
+      local price = {}
+      if i == 1 or each then
+        t:GetVoxelWorldGemSellPriceAndPower(true, c.asset, S.gauge, price, {})
+        out[i] = number(select(2, next(price)), "price") / (1 + c.bonus) * (S.expected and 1 or full)
+      else out[i] = out[1] end
+    end
+  end)
+  return out
 end
 
--- o: an ore that is worked on: id, face (its name and colour), known (about its shape), worth, stone, need (the cuts to work out),
+-- o: an ore that is worked on: id, face (its name and colour), known (about its shape), worth (by cut), stone, need (the cuts to work out),
 -- next (the first of them that is not handed over yet), sent (those without an answer), last (the one the stone was asked for last,
 -- until it has answered), at (when that was), looks (for its answer since then), done (those with an answer), seen (the frame of
 -- the last look at the stone)
@@ -1149,8 +1166,9 @@ local function entry(o)
   local e = { value = {}, all = true }
   for k, v in pairs(o.face) do e[k] = e[k] or v end
   for i, c in ipairs(S.cuts) do
-    local share = o.worth == 0 and 0 or o.known.share[c.key]
-    if share then e.value[i] = { price = math.floor(o.worth * (1 + c.bonus) * share ^ growth + 0.5), weight = o.known.looks[1] * density * share }
+    local full = o.worth[i] or 0
+    local share = full == 0 and 0 or o.known.share[c.key]
+    if share then e.value[i] = { price = math.floor(full * (1 + c.bonus) * share ^ growth + 0.5), weight = o.known.looks[1] * density * share }
     else e.all = false end
   end
   return order(e)
@@ -1218,7 +1236,7 @@ local function survey(t, id, ore)
       S.gauge.SourceMarchingCubeMeshVolume, S.gauge.FinalReferenceMeshVolume, S.gauge.bMeshVolumeValid = 1.0, 1.0, true
     end
   end
-  local o = { id = id, face = describe(t, ore), known = recall(id, looks), worth = S.gauge and worth(t, ore) or 0, need = {}, next = 1, sent = {}, done = {} }
+  local o = { id = id, face = describe(t, ore), known = recall(id, looks), worth = S.gauge and worth(t, ore) or {}, need = {}, next = 1, sent = {}, done = {} }
   local e = entry(o)
   if next(e.value) then publish(id, e) end
   if e.all and o.known.old and samples < 3 and e.order[1] then samples, o.need[1] = samples + 1, e.order[1] end
@@ -1231,7 +1249,7 @@ local function start(t, ores, o)
   local ore = oreOf(ores, o.id)
   if not ore then return lose(o.id) end
   o.stone, S.began = newStone(t, ore), S.began or os.clock()
-  if o.stone then S.busy[#S.busy + 1] = o else o.worth = 0; publish(o.id, entry(o)) end -- nothing fits into an ore without a shape
+  if o.stone then S.busy[#S.busy + 1] = o else o.worth = {}; publish(o.id, entry(o)) end -- nothing fits into an ore without a shape
 end
 
 -- all cuts of an ore have an answer. The game's whole estimate has to say the same for the best one of them.
@@ -1293,7 +1311,7 @@ local function step(t, ores, frame)
   local best = 1 -- the ore the player looks at, or else the one that may bring in the most
   for k, o in ipairs(S.open) do
     local b = S.open[best]
-    if o.id == S.focus or b.id ~= S.focus and o.worth > b.worth then best = k end
+    if o.id == S.focus or b.id ~= S.focus and (o.worth[1] or 0) > (b.worth[1] or 0) then best = k end
   end
   local o = table.remove(S.open, best)
   if S.known[o.id] and S.job[o.id] == o then start(t, ores(), o) end
@@ -1351,13 +1369,15 @@ local function open(t, st)
   S = { room = st:GetFullName(), cuts = ownedCuts(), entries = {}, queue = {}, known = {}, items = {}, tags = {}, ranked = {}, shown = {}, tints = {}, seen = {},
     at = 1, cut = 1, page = 1, slow = 0, dirty = true, sell = saleFactor(t, false), deliver = saleFactor(t, true), lastCut = t.LastSelectedFacetMethod, held = onTable(t),
     quests = first("BP_QuestSubsystem_C"), answers = {}, drawn = 0, spot = {}, job = {}, open = {}, busy = {}, flying = 0, count = 0 }
+  local ok, yes = pcall(M.expected)
+  S.expected = ok and yes == true
   if way > 0 then
     local ok, err = pcall(formula, t)
     if not ok then way = 0; log("prices are worked out in way 0: %s", tostring(err)) end
   end
   local names, q = {}, S.quests
   for i, c in ipairs(S.cuts) do names[i] = c.name end
-  S.cutNames = spoken .. ":" .. table.concat(names, ",") -- finished prices are kept for these cuts, in this language
+  S.cutNames = ("%s %s:"):format(spoken, S.expected) .. table.concat(names, ",") -- finished prices are kept for these cuts, this language and score
   S.modes = q and gemRequests(q, t, S.cuts) or {}
   S.modes[#S.modes + 1] = { id = "any", name = T.any }
   log("list opened")

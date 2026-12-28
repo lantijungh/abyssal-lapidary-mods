@@ -5,7 +5,8 @@
 --   X         the same for the piece the mouse points at in the list, or else for the chosen one (another key: key_lock in options.txt)
 --   list      a locked piece has a small padlock at the end of its line
 -- While a locked piece is chosen, the game's button that would sell it, register it as a lot, deliver it or place it in a
--- stele is off and says so. Wearing it, showing it in the cabinet and setting a locked gem work as always.
+-- stele is off and says so, and so are Discard and Dismantle, which other mods add to the page. Wearing it, showing it in the
+-- cabinet and setting a locked gem work as always.
 -- The presets are only read. What was locked or unlocked by hand is kept in a small file of its own; nothing in the save
 -- changes. The words are in texts.lua and follow the game's language.
 
@@ -33,6 +34,9 @@ local M = { texts = TEXTS }
 local BAG = 1 -- ECharacterWindowField: the page with the player's things
 local BUYING = 2 -- ECharacterWindowState: the list shows a merchant's goods
 local EXITS = { [9] = "a buyer", [13] = "a commission", [14] = "the auction", [15] = "a stele" } -- in these the chosen piece can go
+local LOOKING = 0 -- here the player only looks at the things. The game has no way out then, but other mods add two buttons:
+local AWAY = {} -- Discard, by the game's own word in each of its languages, and Dismantle
+for word in ("Discard Wegwerfen Descartar Jeter 捨てる 버리기 Выбросить 丢弃 丟棄 Dismantle 拆解"):gmatch("%S+") do AWAY[word] = true end
 local GEM, JEWELRY = 3, 4 -- EItemType
 local ITEM_ID = "GUID_44_CF0465C64EEA089B43C7A499DA43F817"
 local BUTTON = "/Game/AGCMC/UIMisc/WBPs/WBP_GCMCButton.WBP_GCMCButton_C"
@@ -389,8 +393,9 @@ end
 
 -- The heart of it: with a locked piece chosen, the game's buttons that would give it away are off. The game makes them anew
 -- for each choice, so there is nothing to put back but after unlocking.
-local function guard(page, exit, id)
-  local shut = exit and id and locked(id)
+local function guard(page, state, id)
+  local exit = EXITS[state]
+  local shut = (exit or state == LOOKING) and id and locked(id)
   if not shut and not next(P.held) then return end
   local column, held = part(page, "VerticalBox_ItemButtons"), {}
   for i = 0, column:GetChildrenCount() - 1 do
@@ -399,13 +404,12 @@ local function guard(page, exit, id)
     if alive(b) then
       local name = b:GetFullName()
       local h = P.held[name]
-      if shut then
-        h = h or { on = false }
+      if shut and (h or exit or AWAY[b.Text:ToString()]) then
+        h = h or { on = false, text = b.Text:ToString() }
         held[name] = h
         if b:GetIsEnabled() then h.on = true; b:SetEnable(false) end
-        h.text = h.text or b.Text:ToString()
         if h.says ~= T.button then h.says = T.button; setText(b, "Text", T.button); b:Refresh_1() end
-        once("kept from %s: the button is off", exit)
+        once("kept from %s: the button is off", exit or "being thrown away")
       elseif h then
         setText(b, "Text", h.text); b:Refresh_1()
         b:SetEnable(h.on)
@@ -464,7 +468,7 @@ function M.tick()
   end
   draw("button", drawButton, page, id)
   draw("list", drawLines, page, mine)
-  try("exits", guard, page, EXITS[state], id)
+  try("exits", guard, page, state, id)
 end
 
 function M.state() return { page = P, hand = hand, presets = presets, file = file, key = hotkey } end

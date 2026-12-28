@@ -56,7 +56,7 @@ On the storage page that opens from the **Gem Faceting Table**:
 
 ![In the game: with a commission chosen, ores that don't fit are dimmed; the window of an ore lists the price of each cut](images/facet-request-en.jpg)
 
-Prices are the game's own estimate for a cut with a score of 100, including your sale bonus. Your actual cutting score changes the final price. In testing, a real hand-in paid exactly the predicted amount.
+Prices are the game's own estimate for a cut with a score of 100, including your sale bonus. Your actual cutting score changes the final price. In testing, a real hand-in paid exactly the predicted amount. If another mod changes that estimate to the score it expects, the list goes by that one and says "Expected price".
 
 ## Ore Marks (OreMarks)
 
@@ -76,7 +76,7 @@ Puts a lock on the jewellery and faceted gems you want to keep, so that you do n
 
 - **Jewellery Presets:** every piece in one of your presets is locked by itself. Take it out of the preset, and the lock is gone, too.
 - **By hand:** click the padlock next to the name of a piece in the inventory, or point at a line of the list and press **X**. The same again unlocks it.
-- **While a locked piece is chosen**, the game's button to sell it, register it as a lot, deliver it or place it in a stele says "Locked" and is off. Wearing it, showing it in the Display Case and setting a locked gem work as always.
+- **While a locked piece is chosen**, the game's button to sell it, register it as a lot, deliver it or place it in a stele says "Locked" and is off. The same goes for "Discard" and "Dismantle", if another mod adds them. Wearing it, showing it in the Display Case and setting a locked gem work as always.
 - In the list, every locked piece has a small padlock at the end of its line.
 - To use another key, change `key_lock=X` in `options.txt` in the mod's folder and restart the game. The file is there after the first start. What you lock and unlock by hand is kept in `%LOCALAPPDATA%\GCMC\Saved\JewelryLock.txt`, not in your save.
 
@@ -133,11 +133,11 @@ To check that the mods work, open `Win64\ue4ss\UE4SS.log` and look for `[Storage
 
 ## Good to know
 
-- Tested on game version 1.0.7 (Steam build 27480323) with UE4SS v4.0.0, by one player. A game update can break it; if the game misbehaves, remove the mods first.
+- Tested on game version 1.0.7 (Steam build 27480323) with UE4SS v4.0.0, by one player. For 1.0.8c (Steam build 27716229) everything the mods need was compared with the files of the new version, but they have not been played there yet. A game update can break them; if the game misbehaves, remove the mods first.
 - The mods never edit save files. They move ore the way you would by hand, and the game saves the result as usual.
 - **Subscribed to a lot of mods?** The game takes everything from the Workshop for a jewellery design and reports each mod in three lines. With a dozen mods there was no room left for the designs under Steam Workshop at the Jewellery Bench. Every mod here turns those lines into one number, such as "Mods: 12", and the designs are back. One of them is enough.
 - Not tested much yet: several storage rooms, making room for new ore, Ore Marks, Jewellery Lock and Gramophone, which are new.
-- Not tried in the game yet: designs in the list under Steam Workshop at the Jewellery Bench (only mods were subscribed); with the six new sort rules, commission ore staying in front and a second storage room; Facet Planner working out only the changed ore again after a cut; labelling an ore in the market, and a label staying on an ore you buy; the Russian, Korean and Traditional Chinese texts. Sorting by quickening, corruption or impurity rate works, but the order was not compared with the numbers on the cards.
+- Not tried in the game yet: designs in the list under Steam Workshop at the Jewellery Bench (only mods were subscribed); with the six new sort rules, commission ore staying in front and a second storage room; Facet Planner working out only the changed ore again after a cut; labelling an ore in the market, and a label staying on an ore you buy; Facet Planner with a mod that changes the price estimate, and Jewellery Lock with one that adds Discard and Dismantle; the Russian, Korean and Traditional Chinese texts. Sorting by quickening, corruption or impurity rate works, but the order was not compared with the numbers on the cards.
 - Making room has one gap: when you swap the ore on the workbench for another one while loose pieces lie around it, the game decides on its own what fits. Put the ore back into the storage first, then take the other one.
 - Language follows the game: English, Simplified and Traditional Chinese, Russian and Korean. Other languages fall back to English. To translate, copy the `en` part of `Scripts\texts.lua` in each mod and name it after the game's language code (`de`, `fr`, `ja` ...). Corrections are welcome too, please open an issue.
 - `SmartAutoSort-FacetPlanner-with-UE4SS.zip` contains [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0) (MIT license, see `ue4ss\LICENSE`) unchanged, except that its example mods are switched off in `mods.txt`. That is the setup these mods were tested with.
@@ -218,7 +218,7 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 
 ![游戏里的画面：按委托筛选的列表，和一块矿石各种切法的售价](images/facet-request-zh.jpg)
 
-价格是游戏自己对 100 分切割的估价，已经算上你的售价加成；实际切割分数会影响最终价格。测试中一次真实交付拿到的钱和预测的完全一样。
+价格是游戏自己对 100 分切割的估价，已经算上你的售价加成；实际切割分数会影响最终价格。测试中一次真实交付拿到的钱和预测的完全一样。装了会改估价的模组时，按它的预计分数算，列表底下会写“预计分数”。
 
 ### 矿石标记（OreMarks）
 
@@ -238,7 +238,7 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 
 - **穿戴方案：** 存进方案的饰品会自己锁上。从方案里拿掉，锁也跟着没了。
 - **手动锁：** 在物品栏里点名字旁边的挂锁，或者鼠标指着列表里的一行按 **X**。再来一次就解锁。
-- **选中锁着的东西时**，出售、登记拍品、交付委托、放进石碑的按钮会变成「已上锁」，点不了。穿戴、放进展示柜、镶宝石都和平时一样。
+- **选中锁着的东西时**，出售、登记拍品、交付委托、放进石碑的按钮会变成「已上锁」，点不了。别的模组加的「丢弃」「拆解」也一样。穿戴、放进展示柜、镶宝石都和平时一样。
 - 列表里，锁着的那几行右边有个小挂锁。
 - 想换键，就改 mod 文件夹里 `options.txt` 的 `key_lock=X`，再重启游戏。这个文件在第一次启动后出现。手动锁过、解过的存在 `%LOCALAPPDATA%\GCMC\Saved\JewelryLock.txt`，不写进存档。
 
@@ -295,11 +295,11 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 
 ### 注意
 
-- 只由一位玩家在游戏 1.0.7 版（Steam build 27480323）和 UE4SS v4.0.0 上测试过。游戏更新后可能失效；游戏出问题时请先移除 mod。
+- 只由一位玩家在游戏 1.0.7 版（Steam build 27480323）和 UE4SS v4.0.0 上测试过。1.0.8c 版（Steam build 27716229）对照新版的游戏文件检查过，还没在游戏里试。游戏更新后可能失效；游戏出问题时请先移除 mod。
 - mod 从不修改存档，只是像手动拖动一样移动矿石，结果由游戏照常存档。
 - **订阅的模组多？** 游戏把创意工坊里订阅的都当成饰品方案，每个模组报三行。订阅十几个，首饰工作台里「创意工坊」的饰品就被挤没了。这里的每个模组都会把这些提示缩成一个数，比如「模组 12 项」，饰品就能选了。装一个就行。
 - 测试还不多的情况：多个仓库房间、放不下时自动腾位，还有刚做好的矿石标记、首饰上锁和留声机。
-- 还没在游戏里试过的：「创意工坊」的列表里有饰品的时候（试的时候只订阅了模组）；用六种新规则时，委托要的矿石排在最前，还有第二个仓库；刻面估价切完一块矿石后只重新算那一块；在集市上贴标签，还有买回来以后标签还在；俄语、韩语和繁体中文的界面。按活化率、腐化率、杂质率能排，但没有和卡片上的数字逐块对过。
+- 还没在游戏里试过的：「创意工坊」的列表里有饰品的时候（试的时候只订阅了模组）；用六种新规则时，委托要的矿石排在最前，还有第二个仓库；刻面估价切完一块矿石后只重新算那一块；在集市上贴标签，还有买回来以后标签还在；装了会改估价的模组时的刻面估价，装了会加「丢弃」「拆解」的模组时的首饰上锁；俄语、韩语和繁体中文的界面。按活化率、腐化率、杂质率能排，但没有和卡片上的数字逐块对过。
 - 自动腾位有一个例外：工作台上的矿石旁边还有切下来的小块时，如果直接换另一块矿石，放不放得下由游戏自己决定。先把工作台上的矿石放回仓库，再拿另一块就行。
 - 界面语言跟随游戏，支持英文、简体中文、繁体中文、俄语和韩语，其他语言显示英文。想翻译的话，复制每个 mod 里 `Scripts\texts.lua` 的 `en` 部分，改成游戏的语言代码（`de`、`fr`、`ja` 等）再翻译即可。发现译得不对，也欢迎开 issue 告诉我。
 - `SmartAutoSort-FacetPlanner-with-UE4SS.zip` 里有原样的 [UE4SS v4.0.0](https://github.com/UE4SS-RE/RE-UE4SS/releases/tag/v4.0.0)（MIT 许可，见 `ue4ss\LICENSE`），只是在 `mods.txt` 里关掉了它自带的示例 mod，这也是测试时用的设置。
