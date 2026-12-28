@@ -1,5 +1,5 @@
-Jewellery Lock (Beta)   v0.9.3   Lanti
-Beta: only tried a little in the real game so far. Back up your save first, the manager has a button for it: "Back up saves".
+Jewellery Lock   v1.0.0   Lanti
+Only tried a little in the real game so far. Back up your save first, the manager has a button for it: "Back up saves".
 
 Puts a lock on the jewellery you want to wear yourself, so that you do not sell it or hand it in by accident. With a
 valuable piece, still have a look yourself before you sell.

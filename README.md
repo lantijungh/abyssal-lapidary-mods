@@ -10,10 +10,10 @@ Small mods for **Abyssal Lapidary** (Steam), best installed with the [Mods Manag
 | [Facet Planner](#facet-planner-facetplanner) | Which ore and which cut pays most, also for commissions |
 | [Ore Marks](#ore-marks-oremarks) | Labels for your ore |
 | [Auto-Sort Animation](#auto-sort-animation-sortanimation) | Only the animation, for the game's own Auto-Sort |
-| [Jewellery Lock (Beta)](#jewellery-lock-jewelrylock-beta) | Jewellery and gems you want to keep are not sold by accident |
-| [Gramophone (Beta)](#gramophone-beta) | Choose the music in your shop |
+| [Jewellery Lock](#jewellery-lock-jewelrylock) | Jewellery and gems you want to keep are not sold by accident |
+| [Gramophone](#gramophone) | Choose the music in your shop |
 
-**Beta** means that a mod has only been tried a little in the real game so far. Back up your save before you use it: the manager has a button for it, **Back up saves**.
+Jewellery Lock and Gramophone have only been tried a little in the real game so far. Back up your save before you use them: the manager has a button for it, **Back up saves**.
 
 ![Much better smart auto-sort and Facet Planner: tidy storage, best-paying ore first](images/main-en.jpg)
 
@@ -68,9 +68,9 @@ Put a label on an ore when you buy it, and in the storage you still know what it
 - **Cut an ore**, and the pieces keep its label. Pieces from the crusher lose "Crush".
 - Names and keys are also in `options.txt` in the mod's folder, which is there after the first start. The labels on your ores are kept in `%LOCALAPPDATA%\GCMC\Saved\OreMarks.txt`, not in your save.
 
-## Jewellery Lock (JewelryLock, Beta)
+## Jewellery Lock (JewelryLock)
 
-**This is a beta, only tried a little in the real game so far. Back up your save first.** Tried there: locking by preset, with the padlock and with X, the locks were still there after a restart, and a locked piece could not be registered at the auction. Not yet: selling, delivering and the Display Case. So with a valuable piece, still have a look yourself before you sell.
+**Only tried a little in the real game so far, so back up your save first.** Tried there: locking by preset, with the padlock and with X, the locks were still there after a restart, and a locked piece could not be registered at the auction. Not yet: selling, delivering and the Display Case. So with a valuable piece, still have a look yourself before you sell.
 
 Puts a lock on the jewellery and faceted gems you want to keep, so that you do not sell them or hand them in by accident.
 
@@ -80,9 +80,9 @@ Puts a lock on the jewellery and faceted gems you want to keep, so that you do n
 - In the list, every locked piece has a small padlock at the end of its line.
 - To use another key, change `key_lock=X` in `options.txt` in the mod's folder and restart the game. The file is there after the first start. What you lock and unlock by hand is kept in `%LOCALAPPDATA%\GCMC\Saved\JewelryLock.txt`, not in your save.
 
-## Gramophone (Beta)
+## Gramophone
 
-**This is a beta, only tried a little in the real game so far. Back up your save first.** Tried there: the page, its records, your own mp3, m4a, wav and flac files, the gramophone in the shop, and turning it off again. Not yet: an auction and the new buttons for the music app.
+**Only tried a little in the real game so far, so back up your save first.** Tried there: the page, its records, your own mp3, m4a, wav and flac files, the gramophone in the shop, and turning it off again. Not yet: an auction, the new buttons for the music app, and the click on the gramophone in the shop, which works in a new way since v1.0.0.
 
 Choose the music in your shop. Press **M** anywhere in the shop, or click the gramophone on the cabinet by the wall between the Ore Workbench and the Gem Faceting Table.
 
@@ -172,10 +172,10 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 | [刻面估价](#刻面估价facetplanner) | 哪块矿石、哪种切法最值钱，委托也能算 |
 | [矿石标记](#矿石标记oremarks) | 给矿石贴标签 |
 | [整理动画](#整理动画sortanimation) | 只要动画，整理还用原版的 |
-| [首饰上锁（测试版）](#首饰上锁jewelrylock测试版) | 想留着的首饰和宝石，免得误卖误交 |
-| [留声机（测试版）](#留声机gramophone测试版) | 店里放什么音乐，自己挑 |
+| [首饰上锁](#首饰上锁jewelrylock) | 想留着的首饰和宝石，免得误卖误交 |
+| [留声机](#留声机gramophone) | 店里放什么音乐，自己挑 |
 
-**测试版**就是在真游戏里只简单试过。用之前先备份存档，管理器里有「备份存档」。
+首饰上锁和留声机在真游戏里只简单试过，用之前先备份存档，管理器里有「备份存档」。
 
 ![更好的整理和刻面估价：矿石排整齐，先切最值钱的](images/main-zh.jpg)
 
@@ -230,9 +230,9 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 - **矿石切开以后**，碎块还带着原来的标签。从破碎机里出来的会去掉“粉碎”。
 - 名字和按键也在 mod 文件夹的 `options.txt` 里，第一次启动后出现。矿石上的标签存在 `%LOCALAPPDATA%\GCMC\Saved\OreMarks.txt`，不写进存档。
 
-### 首饰上锁（JewelryLock，测试版）
+### 首饰上锁（JewelryLock）
 
-**这是测试版，在真游戏里只简单试过。用之前先备份存档。** 试过的：穿戴方案自动上锁、点挂锁、按 X，重启以后锁还在，锁着的登记不了拍品。没试过的：出售、交付委托和展示柜。贵重的首饰，卖之前还是自己看一眼。
+**在真游戏里只简单试过，用之前先备份存档。** 试过的：穿戴方案自动上锁、点挂锁、按 X，重启以后锁还在，锁着的登记不了拍品。没试过的：出售、交付委托和展示柜。贵重的首饰，卖之前还是自己看一眼。
 
 给想留着的首饰和刻面宝石上锁，免得一不小心卖掉、交出去。
 
@@ -242,9 +242,9 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 - 列表里，锁着的那几行右边有个小挂锁。
 - 想换键，就改 mod 文件夹里 `options.txt` 的 `key_lock=X`，再重启游戏。这个文件在第一次启动后出现。手动锁过、解过的存在 `%LOCALAPPDATA%\GCMC\Saved\JewelryLock.txt`，不写进存档。
 
-### 留声机（Gramophone，测试版）
+### 留声机（Gramophone）
 
-**这是测试版，在真游戏里只简单试过。用之前先备份存档。** 试过的：面板、自带唱片、放自己的 mp3、m4a、wav 和 flac、店里那台留声机、关掉以后游戏的音乐回来。没试过的：拍卖会、新改的音乐软件按钮。
+**在真游戏里只简单试过，用之前先备份存档。** 试过的：面板、自带唱片、放自己的 mp3、m4a、wav 和 flac、店里那台留声机、关掉以后游戏的音乐回来。没试过的：拍卖会、新改的音乐软件按钮，还有 1.0.0 里改过的「点店里那台留声机」。
 
 店里放什么音乐，自己挑。在店里任何地方按 **M** 就能打开，点矿石加工台和宝石刻面台中间靠墙柜子上的那台也行。
 
