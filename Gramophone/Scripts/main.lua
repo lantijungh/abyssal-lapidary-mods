@@ -107,9 +107,9 @@ end
 ---------------------------------------------------------------- what is remembered from one evening to the next
 
 -- volume: 0 to 1. mode: all, shuffle or one. shelf and track: the last record. on: it was playing. used: the page has been
--- opened before, so nobody needs to be told about it any more. trying, without and version: see careful below.
+-- opened before, so nobody needs to be told about it any more. The file has three more lines, see trial below.
 local MODES, SHELVES = { "all", "shuffle", "one" }, { "light", "game", "mine", "app" }
-local kept = { volume = 0.5, mode = "all", shelf = "light", track = "", on = false, used = false, trying = "", without = "", version = "" }
+local kept = { volume = 0.5, mode = "all", shelf = "light", track = "", on = false, used = false }
 M.kept = kept
 local keepFile, unsaved -- where that is; since when there is something new
 local VERSION do
@@ -117,6 +117,19 @@ local VERSION do
   VERSION = f and f:read("a"):match('"version"%s*:%s*"([^"]*)"') or "?"
   if f then f:close() end
 end
+-- What is new to a game can end it, at once or a moment later, without an error that could be caught here. So each of these parts
+-- is written down when it is tried, until the game has lived with it for two seconds. Is it still written there at the next start?
+-- Then it was perhaps too much for the game. Or something else was, or the player closed the game just then: so nothing is left
+-- out for good after one time. The file has a number for each part:
+--   none  never tried with this version of the mod
+--   0     it works
+--   1     it did, but then the game ended: it is tried again
+--   2     left out this time. After a minute in the shop without it that becomes 3
+--   3     the last try
+--   4     left out until there is another version of the mod
+-- The player can ask for a part that is left out, then it is tried at once. Everything else works without it.
+local trial = { parts = {}, out = {}, met = {}, on = {} } -- out: left out. met: tried since the start. on: until when it is watched
+M.trial = trial
 local function loadKept()
   local base = os.getenv("LOCALAPPDATA") -- next to the game's own settings, so that updates of the mod do not touch it
   for _, path in ipairs({ base and base .. "\\GCMC\\Saved\\Gramophone.txt" or DIR .. "Gramophone.txt", DIR .. "Gramophone.txt" }) do
@@ -124,19 +137,29 @@ local function loadKept()
     keepFile = keepFile or path
     if f then
       keepFile = path
+      local version, trying = nil, ""
       for line in f:lines() do
         local k, v = line:gsub("\r$", ""):match("^(%a+)=(.*)$")
         if k == "volume" then kept.volume = math.max(0, math.min(1, tonumber(v) or kept.volume))
         elseif k == "on" or k == "used" then kept[k] = v == "1"
         elseif k == "mode" then for _, m in ipairs(MODES) do if v == m then kept.mode = m end end
-        elseif k and type(kept[k]) == "string" then kept[k] = v end
+        elseif k == "shelf" or k == "track" then kept[k] = v
+        elseif k == "parts" then for what, n in v:gmatch("(%w+):(%d)") do trial.parts[what] = tonumber(n) end
+        elseif k == "trying" then trying = v
+        elseif k == "version" then version = v end
       end
       f:close()
       if not table.concat(SHELVES, " "):find(kept.shelf, 1, true) then kept.shelf = "light" end
-      if kept.version ~= VERSION then kept.trying, kept.without = "", "" end -- what did not work before may work now
-      if kept.trying ~= "" then
-        kept.trying, kept.without, unsaved = "", kept.without .. kept.trying .. " ", 0
-        log("the game ended while this was tried, so it is left out from now on: %s", kept.without)
+      if version ~= VERSION then trying, trial.parts = "", {} end -- what did not work before may work now
+      for what in trying:gmatch("%w+") do
+        local n = (trial.parts[what] or 1) + 1
+        trial.parts[what], unsaved = n, 0
+        log("last time the game ended while this was new to it: %s. %s", what, n == 1 and "It has worked before, so it is tried again"
+          or n < 4 and "It is left out this time" or "It is left out from now on")
+      end
+      for what, n in pairs(trial.parts) do
+        if n == 2 or n > 3 then trial.out[what] = true end
+        trial.rest = trial.rest or n == 2
       end
       return
     end
@@ -144,8 +167,12 @@ local function loadKept()
 end
 local function saveKept()
   unsaved = nil
-  local out = ("volume=%.2f\nmode=%s\nshelf=%s\ntrack=%s\non=%d\nused=%d\ntrying=%s\nwithout=%s\nversion=%s\n"):format(kept.volume,
-    kept.mode, kept.shelf, kept.track, kept.on and 1 or 0, kept.used and 1 or 0, kept.trying, kept.without, VERSION)
+  local on, parts = {}, {}
+  for what in pairs(trial.on) do on[#on + 1] = what end
+  for what, n in pairs(trial.parts) do parts[#parts + 1] = what .. ":" .. n end
+  table.sort(on); table.sort(parts)
+  local out = ("volume=%.2f\nmode=%s\nshelf=%s\ntrack=%s\non=%d\nused=%d\ntrying=%s\nparts=%s\nversion=%s\n"):format(kept.volume,
+    kept.mode, kept.shelf, kept.track, kept.on and 1 or 0, kept.used and 1 or 0, table.concat(on, " "), table.concat(parts, " "), VERSION)
   for _, path in ipairs({ keepFile, DIR .. "Gramophone.txt" }) do
     local f = io.open(path, "w")
     if f and f:write(out) and f:close() then keepFile = path return end
@@ -156,22 +183,21 @@ local function keep(k, v)
   if kept[k] == v then return end
   kept[k], unsaved = v, unsaved or os.clock()
 end
--- What is new to a game can end it, at once or a moment later, without an error that could be caught here. So these parts are
--- written down before they are tried, and one that the game did not survive for two seconds is left out from its next start on.
--- The rest works without it. Another version of the mod tries everything again.
-local met = {} -- what has been tried since the game was started
-local sure -- when the last one of them counts as survived
-local function trying(what)
-  kept.trying, sure = what, os.clock() + 2
+function trial.begin(what, seconds)
+  trial.met[what], trial.on[what] = true, os.clock() + (seconds or 2)
   saveKept()
 end
-local function survived()
-  kept.trying, sure = "", nil
-  saveKept()
+function trial.over(now) -- in every frame: what has the game lived with for long enough?
+  local any = false
+  for what, till in pairs(trial.on) do if now > till then trial.on[what], trial.parts[what], any = nil, 0, true end end
+  if any then saveKept() end
 end
-local function careful(what, fn, ...)
-  if kept.without:find(what, 1, true) then return end
-  if not met[what] then met[what] = true; trying(what) end
+function trial.again(what) -- the player asks for it
+  if trial.out[what] then trial.out[what], trial.parts[what] = nil, 3 end
+end
+local function careful(what, fn, ...) -- the way to try something new
+  if trial.out[what] then return end
+  if not trial.met[what] then trial.begin(what) end
   return try(what, fn, ...)
 end
 
@@ -364,8 +390,8 @@ local function tell(what) -- play or pause, only to an app that is there. toggle
   if what == "play" or what == "pause" then A.far, A.at, A.status = played(now), now, what == "play" and 2 or 1 end
 end
 local function resume() A.wish = os.clock() + 3 end -- play, as soon as it is known that the app is there and silent
-local function another() -- the player means another app than the one that is shown
-  link.other()
+local function another() -- the player means another app than the one that is shown. Without a link: try again to get one
+  if link then link.other() else trial.again("link"); link, A.since = nil, os.clock() end
   A.seen, A.want = nil, nil
 end
 local function hear(now) -- the news: nine lines, byte by byte
@@ -389,11 +415,11 @@ local function hear(now) -- the news: nine lines, byte by byte
 end
 local function ask(now) -- a few times a second, while the page or the record wants to know
   if not linked() or now < (A.look or 0) then return end
-  if not A.tried then A.tried = true; trying("link") end -- until its first news: only then the whole of it has worked once
+  if not A.tried then A.tried = true; trial.begin("link", 12) end -- the whole of it has worked once when there is news
   if now - (A.look or -99) > 3 then A.since, A.counter, A.status = now, nil, 0 end
   A.look = now + 0.2
   local news = link.look()
-  A.news = A.news or news > 0
+  if news > 0 and not A.news then A.news = true; if trial.on.link then trial.on.link = now + 2 end end
   if now - A.since < 0.8 then return end -- it has slept until now and may only have old news
   if A.again and now > A.again then A.again, A.counter = nil, nil end
   if news > 0 and news ~= A.counter then A.counter = news; hear(now) end
@@ -476,18 +502,26 @@ local function openFile(file, by)
   player:SetDesiredPlayerName(FName(by))
   return player:OpenFile(file)
 end
+local LEFT = "the part for it is left out this time"
+local function need(what, fn, ...) -- something without which the record cannot be played
+  if trial.out[what] then
+    if not D.chosen then error(LEFT, 0) end -- it is only the one from last time, or the next one
+    trial.again(what)
+  end
+  return careful(what, fn, ...)
+end
 local function lower(r, now) -- and put another one on
   lift()
   D.now, D.began, D.heard, D.length, D.limit, D.quiet, D.reported, D.ask = r, now, 0, r.length, r.length, nil, false, 0
   local ok = true
   if r.file then
-    if not player then careful("player", buildPlayer) end
+    if not player then need("player", buildPlayer) end
     if not player then error("there is no player for files", 0) end
     if not voice:IsPlaying() then voice:Start() end
     local by = PLAYABLE[r.file:match("%w*$"):lower()] or "None"
-    if by == "None" then ok = openFile(r.file, by) else ok = careful("mp3", openFile, r.file, by) end
+    if by == "None" then ok = openFile(r.file, by) else ok = need("mp3", openFile, r.file, by) end
   elseif r.sound then
-    if not wave then careful("wave", buildWave) end
+    if not wave then need("wave", buildWave) end
     if not wave then error("there is no player for the game's pieces", 0) end
     local sound = fetch(r.sound)
     D.length, D.limit = sound.Duration, sound.Duration
@@ -500,8 +534,8 @@ local function lower(r, now) -- and put another one on
   return ok
 end
 
-function M.play(shelf, r) -- the player has chosen a record
-  D.on, D.paused, D.next, D.shelf, D.chosen = true, false, r, shelf, true
+function M.play(shelf, r, byItself) -- otherwise the player has chosen the record
+  D.on, D.paused, D.next, D.shelf, D.chosen = true, false, r, shelf, not byItself
   keep("shelf", shelf); keep("track", r.id); keep("on", true)
 end
 function M.stop() -- the game's own music comes back
@@ -529,7 +563,7 @@ function M.toggle() -- the big button
   if r then M.play(shelf, r) end
 end
 -- the next record on the shelf, or with step = -1 the one before
-local function skip(step)
+local function skip(step, byItself)
   local shelf = D.shelf or kept.shelf
   local list = shelves[shelf]
   if #list == 0 then return M.stop() end
@@ -538,7 +572,7 @@ local function skip(step)
     local n = math.random(i and #list - 1 or #list)
     i = i and n >= i and n + 1 or n
   else i = ((i or (step > 0 and 0 or 1)) + step - 1) % #list + 1 end
-  M.play(shelf, list[i])
+  M.play(shelf, list[i], byItself)
 end
 function M.skip(step) -- the two buttons beside it
   if not theirs() then return skip(step) end
@@ -547,6 +581,13 @@ function M.skip(step) -- the two buttons beside it
 end
 
 local function failed(why)
+  if why == LEFT then -- nothing is wrong with the record. Next time it goes on
+    log("%s is not played: %s", D.now.id, why)
+    D.on, D.next = false, nil
+    lift()
+    say(T.left:format(hotkey), 12)
+    return
+  end
   log("ERROR %s cannot be played: %s", D.now and D.now.id or "?", why)
   if D.now then D.now.bad = true end
   D.fails = D.fails + 1
@@ -556,7 +597,7 @@ local function failed(why)
     M.stop()
     say(T.broken, 10)
   else
-    skip(1)
+    skip(1, true)
     say(T.skipped, 6)
   end
 end
@@ -566,7 +607,7 @@ local function over(now) -- the engine has stopped
     D.look, D.began, D.quiet = now + 3, now, nil
     wave:Play(D.heard)
   elseif D.now.file and D.heard < 1 then failed("it ends at once")
-  elseif kept.mode == "one" then D.next = D.now else skip(1) end
+  elseif kept.mode == "one" then D.next = D.now else skip(1, true) end
 end
 -- The engine knows how long one of the player's own songs is once it has opened it, but for some files that is only a guess.
 local function measure(now)
@@ -618,7 +659,7 @@ local function spin(now, dt, real)
     if not D.started then D.started, D.since = true, now end
     D.quiet = nil
     if D.limit and D.limit > 0 and D.heard > D.limit + 1 then over(now) return end -- a piece that would go round and round
-    if D.now.file and not D.length and not sure and now > D.ask and now - D.since < 30 then measure(now) end
+    if D.now.file and not D.length and not next(trial.on) and now > D.ask and now - D.since < 30 then measure(now) end
     if not D.reported and now - D.since > 2 then
       D.reported, D.fails = true, 0
       if D.now.file then log("it plays: ready %s, heard %s", tostring(player:IsReady()), tostring(voice:IsPlaying())) end
@@ -1060,6 +1101,15 @@ local function drawList(U, list)
   end
 end
 
+-- the page of the music app as long as none shows up: why, and what the player can do
+local function advice(on)
+  if link and A.apps == 0 and (A.step or "3") == "3" then
+    return on and T.appOnMore .. "\n" .. T.appSwitch or T.appNone .. "\n" .. T.appSwitch .. "\n" .. T.appWithout
+  end
+  local why = not link and (trial.out.link and T.appLeft or T.appBlocked) or A.apps > 0 and T.appChosen or T.appSilent
+  return why .. (on and "\n" .. T.appOnMore or not link and "\n" .. T.appMore or why == T.appSilent and "\n" .. T.appWithout or "")
+end
+
 local function title(r) return r.name ~= "" and r.name .. (r.by ~= "" and " · " .. r.by or "") or appName() end
 local function clock(s) return ("%d:%02d"):format(s // 60, math.floor(s % 60)) end
 
@@ -1112,18 +1162,19 @@ local function page(now, dt)
     U.footSlot:SetSize({ X = U.shelf == "mine" and 300 or LIST.w - 8, Y = 20 }) -- there it has two buttons beside it
   end
   local list, app, there = shelves[U.shelf], U.shelf == "app", A.status > 0
-  local waits = link ~= false and not there and now - (A.since or now) < 1.5
+  local waits = not there and now - (A.since or link == false and -99 or now) < 1.5
   local empty = #list == 0
   show(U, U.scroll, not (app or empty), true)
   show(U, U.words, app or empty, true)
   show(U, U.quiet.w, app, true)
   show(U, U.tools, U.shelf == "mine", true)
-  show(U, U.other.w, app and A.apps > 0, true)
+  show(U, U.other.w, app and (link == false or A.apps > 0), true)
   if app then
     local on = D.on and D.shelf == "app"
     set(U, U.head, there and (on and T.appHere:format(appName()) or "♪ " .. title(A)) or on and T.appOn or T.appTitle)
-    set(U, U.more, there and (on and T.appHereMore or T.appThere):format(appName()) or waits and T.appWait or on and T.appOnMore or link and (A.step or "3") == "3" and T.appNone or T.appMore)
+    set(U, U.more, there and (on and T.appHereMore or T.appThere):format(appName()) or waits and T.appWait or advice(on))
     set(U, U.quiet.text, on and T.stop or there and T.appPlay or T.quiet)
+    set(U, U.other.text, link == false and T.appAgain or T.appOther)
   elseif empty then set(U, U.head, T.empty[U.shelf]); set(U, U.more, U.shelf == "mine" and (not mineThere and (byHand or link == false) and T.howThere or T.how) or "")
   else drawList(U, list) end
   local s = toast and now < toast.till and toast.text
@@ -1298,8 +1349,8 @@ function M.tick()
   local real = now - (last or now)
   local dt = math.min(real, 0.1)
   last = now
-  if kept.trying == "link" then ask(now) end
-  if sure and now > sure and (kept.trying ~= "link" or A.news or not link) then survived() end
+  if A.tried and trial.on.link then ask(now) end
+  trial.over(now)
   if now < look then return end
   if not alive(pc) then pc = first("BP_GCMCPlayerController_C") end
   if pc and not alive(mgr) then
@@ -1323,6 +1374,10 @@ function M.tick()
   if turn ~= goal then turn = goal > turn and math.min(goal, turn + 220 * dt) or math.max(goal, turn - 160 * dt) end
   workshop(now)
   local here = ours(now)
+  if trial.rest and here and now - arrived > 60 then -- it goes well without them, so they get one more try next time
+    trial.rest = false
+    for what, n in pairs(trial.parts) do if n == 2 then trial.parts[what], unsaved = 3, unsaved or now end end
+  end
   if asked then log("the gramophone in the workshop was clicked") end
   if pressed or asked then
     if P then if pressed then closePage() end
@@ -1384,7 +1439,7 @@ LoopInGameThreadWithDelay(1, function()
   pcall(drawToast, 0)
   pcall(lift)
   pcall(unhush)
-  if sure then pcall(survived) end
+  pcall(trial.over, math.huge)
   log("off after 3 errors until the next start of the game")
 end)
 dofile(DIR .. "Scripts/workshop.lua")("Gramophone", log) -- a small thing that all of our mods do, see there

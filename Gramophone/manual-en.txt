@@ -1,4 +1,4 @@
-Gramophone   v1.0.0   Lanti
+Gramophone   v1.0.1   Lanti
 Only tried a little in the real game so far. Back up your save first, the manager has a button for it: "Back up saves".
 
 You choose the music in your shop.
@@ -14,7 +14,7 @@ M             opens the gramophone and closes it again
 - Music app: play a song in Spotify, NetEase Cloud Music, QQ Music or another app and it shows up on this page. The buttons
   on the left pause it and change the song. Click "Play it here" to play it in the shop, and "Another app" if the wrong one
   is shown. If your app does not show up, the buttons work like the media keys on a keyboard, and "Make the shop quiet"
-  makes room for your music. NetEase Cloud Music shows up once SMTC is switched on in its settings.
+  makes room for your music. NetEase Cloud Music and QQ Music show up once SMTC is switched on in their settings.
 - At an auction and in the story the gramophone stops by itself and leaves the music to the game. It goes on when you are
   back in the shop.
 - To get the old music back, click "Turn it off".
