@@ -1,4 +1,4 @@
-Facet Planner   v1.4.2   Lanti
+Facet Planner   v1.5.0   Lanti
 
 F8         Show or hide Facet Planner
 Ctrl+F8    Switch between your commissions and plain selling
@@ -8,6 +8,12 @@ Ctrl+F8    Switch between your commissions and plain selling
 - With a commission chosen, it shows only ores and cuts that meet the requirements, and what the hand-in pays.
 - Ores show their price and rank. The info window of an ore lists the price of each cut.
 - Double-click a row to start faceting it.
+- Click "With sale bonus" at the bottom of the list for the prices without your bonus, the ones that the Jewellery Bench
+  shows. That makes it easy to see whether the other gems of a piece add up to more than 50% of its main stone.
+  The mod remembers your choice.
+- Ores that sell for more as raw stone than as a faceted gem are marked: the price is red, with a "↓" on the ore, and the
+  list shows both prices. As in the game, you see the price of raw stone once you have learned the talent Know It by Heart
+  and every mineral in the ore is identified. Fragments left over from the cut are not counted.
 - What has been worked out is kept in %LOCALAPPDATA%\GCMC\Saved\FacetPlanner.txt, so it is there at once the next time.
   It never edits save files.
 - To use another key than F8, change key_prices=F8 in options.txt in the folder of the mod, for example to key_prices=F9,

@@ -8,7 +8,9 @@
 --   picking an ore      starts with its best cut already chosen
 --   F8                  show / hide            Ctrl+F8   next request            (another key: key_prices in options.txt)
 -- Prices are the game's own estimate for a 100 point cut, plus your sale bonus. Nothing in the save changes. If another mod has
--- changed that estimate to the score you can expect, they are for that one, and the list says so.
+-- changed that estimate to the score you can expect, they are for that one, and the list says so. The line at the bottom of the
+-- list leaves the bonus out, as the game does at the faceting table and at the jewellery bench.
+-- An ore that brings in more as it is than with its best cut is red, with an arrow down, and the list has both prices.
 -- What takes long is worked out by the game's background threads and kept, see "what a cut leaves of an ore".
 -- The words are in texts.lua and follow the game's language.
 
@@ -68,25 +70,47 @@ end
 local KEYS = { key_prices = "F8" }
 local KEY_NOTE = "# 快捷键，改好后重启游戏。The hotkey, restart the game after a change: F1 - F12, A - Z, NUM_ONE, HOME ..."
 local hotkey = KEYS.key_prices -- the one in use
-
-local function loadOptions()
-  local lines, name = {}, nil
-  local f = io.open(ROOT .. "options.txt", "r")
-  if f then
-    for line in f:lines() do
-      lines[#lines + 1] = line
-      name = line:gsub("^\239\187\191", ""):match("^%s*key_prices%s*=%s*([%w_]*)") or name -- some editors put a mark in front of the first line
+M.bonus = true -- the prices have your sale bonus in them: the switch below the list, sale_bonus in options.txt
+local loadOptions
+do
+  local BONUS_NOTE = "# 价格含售价加成：1 含，0 不含。The prices with your sale bonus: 1 with it, 0 without it"
+  local function read()
+    local lines, f = {}, io.open(ROOT .. "options.txt", "r")
+    if f then
+      for line in f:lines() do lines[#lines + 1] = line end
+      f:close()
     end
-    f:close()
+    return lines
   end
-  if not name then -- the first start: put the setting there, so that the player finds it
-    lines[#lines + 1] = KEY_NOTE; lines[#lines + 1] = "key_prices=" .. hotkey
-    f = io.open(ROOT .. "options.txt", "w")
+  local function write(lines)
+    local f = io.open(ROOT .. "options.txt", "w")
     if not f then log("could not save the options") return end
     f:write(table.concat(lines, "\n"), "\n")
     f:close()
-  elseif Key[name:upper()] then hotkey = name:upper()
-  else log("options.txt: there is no key called \"%s\", using %s", name, hotkey) end
+  end
+  -- what a line says about a setting; some editors put a mark in front of the first line
+  local function value(line, name) return line:gsub("^\239\187\191", ""):match("^%s*" .. name .. "%s*=%s*([%w_]*)") end
+
+  function loadOptions()
+    local lines, name = read(), nil
+    for _, line in ipairs(lines) do
+      name = value(line, "key_prices") or name
+      local bonus = value(line, "sale_bonus")
+      if bonus then M.bonus = bonus ~= "0" end
+    end
+    if not name then -- the first start: put the setting there, so that the player finds it
+      lines[#lines + 1] = KEY_NOTE; lines[#lines + 1] = "key_prices=" .. hotkey
+      write(lines)
+    elseif Key[name:upper()] then hotkey = name:upper()
+    else log("options.txt: there is no key called \"%s\", using %s", name, hotkey) end
+  end
+
+  function M.saveBonus()
+    local lines, new, there = read(), "sale_bonus=" .. (M.bonus and 1 or 0), false
+    for i, line in ipairs(lines) do if value(line, "sale_bonus") then lines[i], there = new, true end end
+    if not there then lines[#lines + 1] = BONUS_NOTE; lines[#lines + 1] = new end
+    write(lines)
+  end
 end
 
 -- Calling a method on a null object crashes the whole game, pcall does not help. Check first, always.
@@ -416,13 +440,13 @@ local function order(e)
   return e
 end
 
--- one row per ore with its best paying cut among those that ok(entry, i) allows, best first
+-- one row per ore with its best paying cut among those that ok(entry, i) allows, best first; raw: what the ore brings in as it is
 local function rank(entries, cuts, ok)
   local rows = {}
   for id, e in pairs(entries) do
     for _, i in ipairs(e.order) do
       if not ok or ok(e, i) then
-        rows[#rows + 1] = { id = id, name = e.name, color = e.color, i = i, cut = cuts[i].short, price = e.value[i].price, weight = e.value[i].weight }
+        rows[#rows + 1] = { id = id, name = e.name, color = e.color, i = i, cut = cuts[i].short, price = e.value[i].price, weight = e.value[i].weight, raw = e.all and e.raw }
         break
       end
     end
@@ -596,6 +620,13 @@ function M.turnPage(step)
   S.page, S.dirty = (S.page - 1 + step) % pages + 1, true
 end
 
+-- with your sale bonus or without it
+function M.switchBonus()
+  if not S then return end
+  M.bonus, S.dirty = not M.bonus, true
+  M.saveBonus()
+end
+
 -- one click on a row keeps its ore marked, a second one right after it starts faceting
 function M.choose(id)
   local now = os.clock()
@@ -635,9 +666,10 @@ local function clicks(ui)
 end
 
 local function point()
-  S.onList, S.hover = S.ui.back:IsHovered(), nil
+  S.onList, S.hover, S.onBonus = S.ui.back:IsHovered(), nil, false
   if not S.onList then return end
   for _, row in ipairs(S.ui.rows) do if row.id and row.w:IsHovered() then S.hover = row.id end end
+  S.onBonus = not S.hover and S.ui.bonus.w:IsHovered()
 end
 
 ---------------------------------------------------------------- the list
@@ -689,16 +721,19 @@ local function buildList(pc)
   local head, foot = construct("HorizontalBox", col), construct("HorizontalBox", col)
   local ui = { host = host, back = back, rows = {}, title = text(head, T.nameSize, GOLD), cut = text(col, 11, WHITE), note = text(col, 10, GREY, "Medium"), pages = text(foot, 10, WHITE, "Medium"), foot = text(col, 9, GREY, "Medium"),
     prev = arrow(head, "‹", function() M.nextRequest(-1) end), next = arrow(head, "›", function() M.nextRequest(1) end),
-    up = arrow(foot, "‹", function() M.turnPage(-1) end), down = arrow(foot, "›", function() M.turnPage(1) end) }
+    up = arrow(foot, "‹", function() M.turnPage(-1) end), down = arrow(foot, "›", function() M.turnPage(1) end),
+    bonus = { w = button(col, nil, BRASS), run = function() M.switchBonus() end } }
+  ui.bonus.text = text(ui.bonus.w, 10, WHITE, "Medium")
+  put(ui.bonus.w, ui.bonus.text, { pad = pad(4, 0, 4, 1), h = CENTER, v = CENTER })
   for _, tb in ipairs({ ui.title, ui.cut, ui.note }) do tb:SetAutoWrapText(true) end
   for _, tb in ipairs({ ui.title, ui.cut, ui.note, ui.pages, ui.foot }) do tb:SetJustification(1) end
   put(head, ui.prev.w, { v = CENTER }); put(head, ui.title, { fill = true, v = CENTER }); put(head, ui.next.w, { v = CENTER })
   put(foot, ui.up.w, { v = CENTER }); put(foot, ui.pages, { fill = true, v = CENTER }); put(foot, ui.down.w, { v = CENTER })
   put(col, head); put(col, ui.cut, { pad = pad(4, 0, 4, 0) }); put(col, ui.note, { pad = pad(4, 0, 4, 3) })
   for i = 1, CONFIG.Rows do ui.rows[i] = listRow(col) end
-  put(col, foot, { pad = pad(0, 2, 0, 0) }); put(col, ui.foot)
+  put(col, foot, { pad = pad(0, 2, 0, 0) }); put(col, ui.bonus.w, { pad = pad(22, 2, 22, 3) }); put(col, ui.foot)
   put(back, col, { pad = pad(5, 4, 5, 5), h = FILL, v = FILL })
-  ui.buttons = { ui.prev, ui.next, ui.up, ui.down, table.unpack(ui.rows) }
+  ui.buttons = { ui.prev, ui.next, ui.up, ui.down, ui.bonus, table.unpack(ui.rows) }
   ui.flags = construct("VerticalBox", col) -- see listen
   ui.flags:SetVisibility(COLLAPSED)
   put(col, ui.flags)
@@ -715,11 +750,22 @@ local function buildList(pc)
   return ui
 end
 
--- what this price is paid for: handing the gem in, or selling it
-local function pay(price)
+-- What a gem of this price brings in: handed in for the request, or sold. Without the bonus it is the number that the game has for the
+-- gem at the faceting table and at the jewellery bench. There it matters what the side stones are worth compared to the main stone:
+-- if all of them together go beyond half of it, the piece brings in less than its stones.
+local function pay(price, sold)
   local m = S.mode
-  return m.type == REQUEST_GEM and price * S.deliver * m.factor or price * S.sell
+  if m.type == REQUEST_GEM and not sold then return price * m.factor * (M.bonus and S.deliver or 1) end
+  return price * (M.bonus and S.sell or 1)
 end
+
+-- What an ore brings in as it is, if that is more than the best cut does, which has this price. What you are paid in the end counts, so
+-- this is always with the bonus: ores and gems can have different ones.
+function M.lost(raw, price)
+  if raw and S.talent and S.mode.id == "any" and raw > math.floor(price * S.sell + 0.5) then return raw end
+end
+-- that price next to the one of the cut. Without the bonus the two may not fit together, so there it is only an arrow: more
+local function uncutPrice(raw) return M.bonus and money(raw) or "↑" end
 
 local function rowsFor(t, m)
   if S.ranked[m.id] then return S.ranked[m.id] end
@@ -755,15 +801,17 @@ local function drawList(pc)
     if r then
       set(row.rank, tostring(from + i)); tint(row.rank, top and GOLD or GREY)
       set(row.name, r.name); set(row.cut, r.cut)
-      set(row.price, money(pay(r.price))); tint(row.price, top and GOLD or WHITE)
-      show(row.extra, gem)
-      if gem then set(row.extra, T.sale:format(money(r.price * S.sell))) end
+      local raw = M.lost(r.raw, r.price)
+      set(row.price, money(pay(r.price))); tint(row.price, raw and RED or top and GOLD or WHITE)
+      show(row.extra, gem or raw); tint(row.extra, raw and RED or GREY)
+      if gem then set(row.extra, T.sale:format(money(pay(r.price, true)))) elseif raw then set(row.extra, T.uncut:format(uncutPrice(raw))) end
       if S.tints[row.strip] ~= r.color then S.tints[row.strip] = r.color; row.strip:SetBrushColor(r.color) end
     end
   end
   show(ui.up.w, pages > 1, VISIBLE); show(ui.down.w, pages > 1, VISIBLE)
   set(ui.pages, #rows > 0 and string.format("%d - %d / %d", from + 1, math.min(#rows, from + CONFIG.Rows), #rows)
     or not S.ready and "" or #S.cuts == 0 and T.noCuts or m.id == "any" and T.noOre or T.noMatch)
+  set(ui.bonus.text, M.bonus and T.withBonus or T.withoutBonus); tint(ui.bonus.text, M.bonus and WHITE or GOLD)
   -- shown by mark(), which puts the mouse actions there while you point at a row
   S.foot = not S.ready and T.working:format(S.done, S.all) or withKey(T[(gem and "reward" or "price") .. (S.expected and "Expected" or "100")])
 end
@@ -800,7 +848,8 @@ local function drawTags(pc)
     if not g and room > 0 then room = room - 1; g = buildTag(canvas); S.tags[r.id] = g end
     if g then
       local top, listed = S.ready and i <= 3, S.ready and i > from and i <= from + CONFIG.Rows
-      set(g.price, money(pay(r.price))); tint(g.price, top and GOLD or WHITE)
+      local raw = M.lost(r.raw, r.price)
+      set(g.price, (raw and "↓ " or "") .. money(pay(r.price))); tint(g.price, raw and RED or top and GOLD or WHITE)
       show(g.strip, true); show(g.badge, listed)
       if listed then set(g.rank, tostring(i)); tint(g.rank, top and GOLD or WHITE) end
     else S.more = true end
@@ -897,7 +946,7 @@ local function mark(now)
     f.w:SetRenderOpacity(0.7 + 0.3 * math.sin(now * 7))
   end
   for _, row in ipairs(S.ui.rows) do show(row.glow, row.id and (row.id == S.focus or row.id == S.pinned)) end
-  set(S.ui.foot, S.hover and T.mouse or S.foot)
+  set(S.ui.foot, S.hover and T.mouse or S.onBonus and T.bonusHint or S.foot)
 end
 
 -- the list steps back while the window of an ore lies over it
@@ -927,9 +976,11 @@ local function cutLines(t, id)
   table.sort(list, function(a, b) if a[2] ~= b[2] then return a[2] > b[2] end return a[1] < b[1] end)
   local lines = {}
   for i = 1, math.min(#list, CONFIG.WindowCuts) do lines[i] = { list[i][1], money(list[i][2]), i == 1 and GOLD or WHITE } end
+  local raw = top and M.lost(e.all and e.raw, e.value[top].price)
+  if raw then table.insert(lines, 1, { T.sellUncut, uncutPrice(raw), RED }) end
   if #list > 0 then return lines, S.mode.type == REQUEST_GEM and T.rewards or T.prices, GREY end
   for i, k in ipairs(least or {}) do lines[i] = { k and find(WORDS):RequestConditionFailureText(k, false):ToString() or T.expired, "", WHITE } end
-  if #lines > 0 and top then lines[#lines + 1] = { T.sell .. S.cuts[top].name, money(e.value[top].price * S.sell), GREY } end
+  if #lines > 0 and top then lines[#lines + 1] = { T.sell .. S.cuts[top].name, money(pay(e.value[top].price, true)), GREY } end
   return lines, #lines > 0 and T.unfit or T.noUsable, RED
 end
 
@@ -955,7 +1006,7 @@ local function oreWindow(t, pawn)
     local c = holder:GetChildAt(i)
     if alive(c) and c:GetAddress() == S.extraAt then mine = c end
   end
-  local key = w:GetAddress() .. id .. S.mode.id .. #e.order
+  local key = table.concat({ w:GetAddress(), id, S.mode.id, #e.order, tostring(e.all and e.raw), tostring(M.bonus) }, " ")
   if mine and S.windowKey == key then return end
   if mine then mine:RemoveFromParent() end
   S.windowKey, S.extra = key, construct("VerticalBox", w)
@@ -1109,6 +1160,50 @@ local function has(o, name) -- an update of the game may take a function away
   if f == nil or ok and there == false then error("no function: " .. name, 0) end
 end
 
+-- What an ore brings in as it is, the same number as in its window. The game shows it there only with one of the talents and only for
+-- an ore in which nothing is left to identify, so without that this mod keeps quiet about it as well. If something is wrong here,
+-- the list does without these prices.
+do
+  local TALENT = "/Game/AGCMC/CharacterAndItem/Ability/DAs_Talent/MineralProcess/Talent_了然于胸.Talent_了然于胸"
+  local function talent()
+    local s, key, lit = first("BP_CharacterSubsystem_C"), StaticFindObject(TALENT), {}
+    if not s then return false end
+    if not alive(key) then -- it has moved, or its Chinese name does not get through: the player's list has all talents
+      local name = TALENT:match("[^.]+$")
+      s.Talents:ForEach(function(k)
+        local o = k:get()
+        if alive(o) and o:GetFName():ToString() == name then key = o end
+      end)
+    end
+    if not alive(key) then error("not there: " .. TALENT, 0) end
+    has(s, "IsTalentLighted")
+    s:IsTalentLighted(key, lit)
+    return select(2, next(lit)) == true
+  end
+  local function price(t, ore)
+    local data, worth, final = ore["Output Data"], {}, {}
+    if not alive(data) or not find("/Script/Voxel.Default__VoxelGCMC"):AreAllContinuousMineralGroupsIdentified(data) then return end
+    ore:GetOreValue(nil, false, worth, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) -- nobody in particular buys it, and not for a request
+    worth = number(select(2, next(worth)), "worth")
+    if not (worth > 0 and worth < 1e12) then return end
+    find(LIBRARY):GetFinalPrice({}, 0, true, worth, false, false, false, t, final, {}, {})
+    return math.ceil(number(final.FinalPrice1, "price"))
+  end
+  local function safe(fn, ...)
+    local ok, res = pcall(fn, ...)
+    if ok then return res end
+    S.talent = false
+    log("the prices of uncut ores are left out: %s", tostring(res))
+  end
+  function M.learnTalent() S.talent = safe(talent) end
+  -- for an ore that is on the list already, too: your bonus may be another one than at the last visit, but its cuts are the same
+  function M.uncut(t, id, ore)
+    local raw, e = S.talent and safe(price, t, ore) or nil, S.entries[id]
+    if e and e.raw ~= raw then e.raw, S.fresh = raw, true end
+    return raw
+  end
+end
+
 -- the numbers in the game's price formula; an error if something is missing that this section needs
 local density, growth, full
 local function formula(t)
@@ -1236,7 +1331,9 @@ local function survey(t, id, ore)
       S.gauge.SourceMarchingCubeMeshVolume, S.gauge.FinalReferenceMeshVolume, S.gauge.bMeshVolumeValid = 1.0, 1.0, true
     end
   end
-  local o = { id = id, face = describe(t, ore), known = recall(id, looks), worth = S.gauge and worth(t, ore) or {}, need = {}, next = 1, sent = {}, done = {} }
+  local face = describe(t, ore)
+  face.raw = M.uncut(t, id, ore)
+  local o = { id = id, face = face, known = recall(id, looks), worth = S.gauge and worth(t, ore) or {}, need = {}, next = 1, sent = {}, done = {} }
   local e = entry(o)
   if next(e.value) then publish(id, e) end
   if e.all and o.known.old and samples < 3 and e.order[1] then samples, o.need[1] = samples + 1, e.order[1] end
@@ -1371,6 +1468,7 @@ local function open(t, st)
     quests = first("BP_QuestSubsystem_C"), answers = {}, drawn = 0, spot = {}, job = {}, open = {}, busy = {}, flying = 0, count = 0 }
   local ok, yes = pcall(M.expected)
   S.expected = ok and yes == true
+  M.learnTalent()
   if way > 0 then
     local ok, err = pcall(formula, t)
     if not ok then way = 0; log("prices are worked out in way 0: %s", tostring(err)) end
@@ -1431,7 +1529,7 @@ local function slowly(t, st)
       lose(id)
       S.at, S.cut = S.at + 1, 1
     else
-      if S.cut == 1 then S.next = describe(t, ore) end
+      if S.cut == 1 then S.next = describe(t, ore); S.next.raw = M.uncut(t, id, ore) end
       S.next.value[S.cut] = estimate(t, { [ORE] = ore }, S.cuts[S.cut])
       local last, kept = S.cut == #S.cuts, same(S.entries[id], S.next, S.cut)
       if last and kept then S.checked = true elseif last then S.next.all = true; publish(id, order(S.next)) end

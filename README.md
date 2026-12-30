@@ -48,6 +48,8 @@ On the storage page that opens from the **Gem Faceting Table**:
 - **Commissions.** For accepted gem and jewellery commissions, the list shows only ores and cuts that meet the requirements (cut shape, quality, weight and so on) and what the hand-in pays. Use the arrows at the top, or Ctrl+F8, to switch between commissions and plain selling.
 - **On the ores**: price tags, and the rank of the ores on the current page. Ore that does not fit the chosen commission is dimmed.
 - **In an ore's info window**: what each of your cuts would bring in.
+- **With or without your sale bonus.** Click the line at the bottom of the list. Without the bonus the prices are the ones that the Jewellery Bench shows, so you can see whether the other gems of a piece add up to more than 50% of its main stone.
+- **Better sold as raw stone.** Ores that sell for more as raw stone than as a faceted gem have a red price and an arrow down, and the list shows both prices. As in the game, you see the price of raw stone once you have learned the talent *Know It by Heart* and every mineral in the ore is identified. Fragments left over from the cut are not counted.
 - **Best cut preselected** when you pick an ore. **Double-click** a row to start faceting it.
 - **Quick, even with a lot of ore.** Many cuts are worked out at the same time, in the background. The results are kept in `%LOCALAPPDATA%\GCMC\Saved\FacetPlanner.txt`, not in your save, so the next time the list is there at once.
 - **F8** hides or shows everything. To use another key, change `key_prices=F8` in `options.txt` in the mod's folder and restart the game. The file is there after the first start.
@@ -56,7 +58,7 @@ On the storage page that opens from the **Gem Faceting Table**:
 
 ![In the game: with a commission chosen, ores that don't fit are dimmed; the window of an ore lists the price of each cut](images/facet-request-en.jpg)
 
-Prices are the game's own estimate for a cut with a score of 100, including your sale bonus. Your actual cutting score changes the final price. In testing, a real hand-in paid exactly the predicted amount. If another mod changes that estimate to the score it expects, the list goes by that one and says "Expected price".
+Prices are the game's own estimate for a cut with a score of 100, including your sale bonus unless you switch it off. Your actual cutting score changes the final price. In testing, a real hand-in paid exactly the predicted amount. If another mod changes that estimate to the score it expects, the list goes by that one and says "Expected price".
 
 ## Ore Marks (OreMarks)
 
@@ -208,6 +210,8 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 - **委托。** 对已接的宝石和饰品委托，只列出满足要求（切法形状、品质、重量等）的矿石和切法，并显示交付价。用列表顶部的箭头或 Ctrl+F8 在各个委托和“不限委托”之间切换。
 - **矿石上**显示价格标签和当前页的名次；不符合所选委托的矿石会变暗。
 - **矿石信息窗口**里列出每种切法的价格。
+- **售价加成可以开关。** 点列表底下那一行就行。关掉后，价格和首饰工作台上显示的一样，其他宝石加起来有没有超过主石的 50%，对着看就知道。
+- **直接卖原石更值钱的矿石会标出来。** 价格是红色的，矿石上多一个“↓”，列表里两个价格都写着。和游戏里一样，要先学会天赋“了然于胸”，矿石里的矿物也都鉴定过，才看得到原石的价格。切下来的余料没有算进去。
 - 选矿石时**自动选好最佳切法**；**双击**列表中的一行直接开始刻面。
 - **矿石多也不用等很久。** 很多切法在后台同时算，算过的存在 `%LOCALAPPDATA%\GCMC\Saved\FacetPlanner.txt`，不写进存档，下次打开马上就有。
 - **F8** 显示或隐藏。想换键，就改 mod 文件夹里 `options.txt` 的 `key_prices=F8`，再重启游戏。这个文件在第一次启动后出现。
@@ -216,7 +220,7 @@ The mods are by **Lanti**, [MIT license](LICENSE). The recordings of the gramoph
 
 ![游戏里的画面：按委托筛选的列表，和一块矿石各种切法的售价](images/facet-request-zh.jpg)
 
-价格是游戏自己对 100 分切割的估价，已经算上你的售价加成；实际切割分数会影响最终价格。测试中一次真实交付拿到的钱和预测的完全一样。装了会改估价的模组时，按它的预计分数算，列表底下会写“预计分数”。
+价格是游戏自己对 100 分切割的估价，已经算上你的售价加成（可以关掉）；实际切割分数会影响最终价格。测试中一次真实交付拿到的钱和预测的完全一样。装了会改估价的模组时，按它的预计分数算，列表底下会写“预计分数”。
 
 ### 矿石标记（OreMarks）
 
