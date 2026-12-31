@@ -1067,7 +1067,7 @@ end
 -- way: 2 in the background, 1 the same one after the other, 0 the game's whole estimate one after the other, without anything of
 -- this section.
 local way, proved, tried -- the one in use; the one that has worked in this version of the game; the one being tried out right now
-local path, version, trial = nil, nil, nil -- the file, its line about the version of the game and its last one about a way
+local path, version, trial = nil, nil, {} -- the file, its line about the version of the game and its last ones about what was tried out
 local kept, unsaved = {}, {} -- what the file says, by ore; ores with something new
 local samples, wrong = 0, 0 -- shares from the file that were worked out once more since the game was started; those that came out different
 local HEAD = "# FacetPlanner: what each cut leaves of your ores, so that it is worked out only once. You can delete this file.\n"
@@ -1080,19 +1080,22 @@ local function write(mode, ...)
   path = nil
   return false
 end
-local function newFile(lines) return write("w", HEAD, version, "\n", trial or "", "\n", table.concat(lines, "\n"), "\n") end
+local function newFile(lines) return write("w", HEAD, version, "\n", trial.uncut or "", "\n", trial.way or "", "\n", table.concat(lines, "\n"), "\n") end
 
 -- Before a way is used for the first time there is a line about it in the file, and another one when it has worked. If that
 -- one is missing, the game did not survive it, and the next time the way below is used. After an error it is tried again.
-local function note(n, how)
-  trial = ("way %d %s"):format(n, how)
-  return write("a", "\n", trial, "\n")
+-- The same goes for the price of an uncut ore ("uncut try", "uncut ok"): without the second line these prices stay off, and no way is
+-- to blame.
+local function note(what, how)
+  local line = what .. " " .. how
+  trial[what:match("%l+")] = line
+  return write("a", "\n", line, "\n")
 end
 
 -- what an earlier version of the game worked out does not count, and neither what did not work there
 local function readFile()
-  local base, lines, valid, f = os.getenv("LOCALAPPDATA"), {}, false, nil
-  way, path, version = 2, ROOT .. "FacetPlanner.txt", "game 1"
+  local base, lines, valid, last, f = os.getenv("LOCALAPPDATA"), {}, false
+  way, path, version = 2, ROOT .. "FacetPlanner.txt", "game 2" -- 1 was up to 1.5.0: its crash looked as if a way had failed
   if base then -- better next to the game's own settings, so that updates of the mod do not touch it
     base = base .. "\\GCMC\\Saved\\FacetPlanner.txt"
     f = io.open(base, "a") -- not every user name can be opened from here
@@ -1106,15 +1109,17 @@ local function readFile()
   f = io.open(path, "r")
   if f then
     for line in f:lines() do
-      if line == version then valid = true elseif line:find("^way %d %l+$") then trial = line
+      if line == version then valid = true elseif line:find("^way %d %l+$") or line:find("^uncut %l+$") then trial[line:match("%l+")], last = line, line
       elseif line:find("^%x+ [^;]+;$") then lines[#lines + 1] = line end
     end
     f:close()
   end
-  if not valid then trial, lines = nil, {} end
-  if trial then
-    way = tonumber(trial:match("%d"))
-    if trial:find("ok") then proved = way elseif trial:find("try") then way = way - 1; log("the game stopped while way %d was tried out, now way %d", way + 1, way) end
+  if not valid then trial, lines = {}, {} end
+  if trial.uncut == "uncut try" then log("the prices of uncut ores are left out: the game stopped when it was asked for the first one") end
+  if trial.way then
+    way = tonumber(trial.way:match("%d"))
+    if trial.way:find("ok") then proved = way
+    elseif trial.way:find("try") and last ~= "uncut try" then way = way - 1; log("the game stopped while way %d was tried out, now way %d", way + 1, way) end
   end
   for _, line in ipairs(lines) do kept[line:sub(1, 32)] = line end -- the last line about an ore counts
   if not valid or #lines > 1500 then newFile(table.move(lines, math.max(1, #lines - 999), #lines, 1, {})) end
@@ -1132,7 +1137,7 @@ local function save()
 end
 
 local function putAway() -- the page is left; a way that had no time to work did not fail
-  if tried then note(tried, "left"); tried = nil end
+  if tried then note("way " .. tried, "left"); tried = nil end
   save()
 end
 
@@ -1180,14 +1185,24 @@ do
     s:IsTalentLighted(key, lit)
     return select(2, next(lit)) == true
   end
-  local function price(t, ore)
-    local data, worth, final = ore["Output Data"], {}, {}
+  -- The game's own answer for its sorting by price. It only gives one while the room is sorted by that, so the room is, for the moment
+  -- of the question. Never ask GetOreValue here: it has eleven results, UE4SS 4.0.0 has room for ten, and the game stops (1.5.0 did that).
+  local BY_PRICE = 5 -- EStorageAutoArrangeRule
+  local function price(ore)
+    local data, there, worth = ore["Output Data"], {}, {}
     if not alive(data) or not find("/Script/Voxel.Default__VoxelGCMC"):AreAllContinuousMineralGroupsIdentified(data) then return end
-    ore:GetOreValue(nil, false, worth, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}) -- nobody in particular buys it, and not for a request
+    local _, pawn, st = M.page()
+    if not pawn then return end
+    has(pawn, "GetArrangeQuote")
+    local rule, new = number(st.AutoArrangeRule, "rule"), trial.uncut ~= "uncut ok"
+    if new and not note("uncut", "try") then error("the file cannot be written", 0) end
+    local ok, err = pcall(function() st.AutoArrangeRule = BY_PRICE; pawn:GetArrangeQuote(ore, 0, there, worth) end)
+    st.AutoArrangeRule = rule
+    if new then note("uncut", "ok") end
+    if not ok then error(err, 0) end
+    if select(2, next(there)) ~= true then return end
     worth = number(select(2, next(worth)), "worth")
-    if not (worth > 0 and worth < 1e12) then return end
-    find(LIBRARY):GetFinalPrice({}, 0, true, worth, false, false, false, t, final, {}, {})
-    return math.ceil(number(final.FinalPrice1, "price"))
+    if worth > 0 and worth < 1e12 then return math.ceil(worth) end
   end
   local function safe(fn, ...)
     local ok, res = pcall(fn, ...)
@@ -1195,10 +1210,10 @@ do
     S.talent = false
     log("the prices of uncut ores are left out: %s", tostring(res))
   end
-  function M.learnTalent() S.talent = safe(talent) end
+  function M.learnTalent() S.talent = trial.uncut ~= "uncut try" and safe(talent) end
   -- for an ore that is on the list already, too: your bonus may be another one than at the last visit, but its cuts are the same
-  function M.uncut(t, id, ore)
-    local raw, e = S.talent and safe(price, t, ore) or nil, S.entries[id]
+  function M.uncut(id, ore)
+    local raw, e = S.talent and safe(price, ore) or nil, S.entries[id]
     if e and e.raw ~= raw then e.raw, S.fresh = raw, true end
     return raw
   end
@@ -1218,7 +1233,7 @@ end
 -- a hidden stone with the shape of this ore, as the game makes one for its own estimates; nothing if the ore has no shape
 local function newStone(t, ore)
   if not proved and not tried then
-    if not note(way, "try") then error("the file cannot be written", 0) end
+    if not note("way " .. way, "try") then error("the file cannot be written", 0) end
     tried = way
   end
   local stone = with(t, { [ORE] = ore, EstimateStone = false, EstimateOre = false }, function() t:PrepareFacetEstimateStone({}); return t.EstimateStone end)
@@ -1332,7 +1347,7 @@ local function survey(t, id, ore)
     end
   end
   local face = describe(t, ore)
-  face.raw = M.uncut(t, id, ore)
+  face.raw = M.uncut(id, ore)
   local o = { id = id, face = face, known = recall(id, looks), worth = S.gauge and worth(t, ore) or {}, need = {}, next = 1, sent = {}, done = {} }
   local e = entry(o)
   if next(e.value) then publish(id, e) end
@@ -1361,7 +1376,7 @@ local function finish(t, ores, o)
       break
     end
   end
-  if tried then note(way, "ok"); proved, tried = way, nil end
+  if tried then note("way " .. way, "ok"); proved, tried = way, nil end
   publish(o.id, e)
 end
 
@@ -1529,7 +1544,7 @@ local function slowly(t, st)
       lose(id)
       S.at, S.cut = S.at + 1, 1
     else
-      if S.cut == 1 then S.next = describe(t, ore); S.next.raw = M.uncut(t, id, ore) end
+      if S.cut == 1 then S.next = describe(t, ore); S.next.raw = M.uncut(id, ore) end
       S.next.value[S.cut] = estimate(t, { [ORE] = ore }, S.cuts[S.cut])
       local last, kept = S.cut == #S.cuts, same(S.entries[id], S.next, S.cut)
       if last and kept then S.checked = true elseif last then S.next.all = true; publish(id, order(S.next)) end
